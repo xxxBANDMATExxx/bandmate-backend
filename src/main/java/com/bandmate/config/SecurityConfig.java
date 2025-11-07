@@ -21,7 +21,7 @@ public class SecurityConfig {
             .csrf(csrf -> csrf.disable())  // REST API는 CSRF 비활성화
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))  // CORS 설정
             .authorizeHttpRequests(auth -> auth
-                .anyRequest().permitAll()  // 모든 요청 허용
+                .anyRequest().permitAll()  // 모든 요청 허용.
             );
         
         return http.build();
