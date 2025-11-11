@@ -1,66 +1,32 @@
-//package com.bandmate.auth.dto;
-//
-//import java.time.LocalDate;
-//import java.time.LocalDateTime;
-//
-//import org.springframework.security.core.userdetails.UserDetails;
-//
-//import lombok.Builder;
-//import lombok.Getter;
-//import lombok.NoArgsConstructor;
-//
-//public class Account {
-//
-//	@Entity
-//	@Getter
-//	@NoArgsConstructor
-//	public class Account implements UserDetails {
-//		
-//		@Id
-//		private String mbrId;
-//		
-//		private String mbrPswd;
-//		
-//		private String mbrEml;
-//		
-//		@Column(name = "MBR_GRD_CD")
-//		private String mbrGrdCd;
-//		
-//		@Column(name = "NKNM", nullable = false, unique = true)
-//		private String nknm;
-//
-//		@Column(name = "BRDT")
-//		private LocalDate brdt;
-//		
-//		@Column(name = "WHDWL_YN")
-//		private char whdwlYn;
-//		
-//		@Column(name = "PROFILE_FILE_ID")
-//		private Long profileFileId;
-//		
-//		@Column(name = "ACT_AREA_CD")
-//		private String actAreaCd;
-//		
-//		@Column(name = "SEXDSTN_CD")
-//		private String sexdstnCd;
-//		
-//		@Column(name = "JOIN_DT")
-//		private LocalDateTime joinDt;
-//		
-//		@Column(name = "LAST_LGN_DT")
-//		private LocalDateTime lastLgnDt;
-//		
-//		@Column(name = "POSITION_CD")
-//		private String positionCd;
-//
-//		@Builder
-//		public Member(String memberId, String mbrPswd, String mbrEml, String nknm, String mbrGrdCd) {
-//			this.mbrId = mbrId;
-//			this.mbrPswd = mbrPswd;
-//			this.mbrEml = mbrEml;
-//			this.nknm = nknm;
-//	        this.mbrGrdCd = mbrGrdCd;
-//	        this.whdwlYn = 'N';
-//	        this.joinDt = LocalDateTime.now();
-//		}
-//}
+package com.bandmate.auth.dto;
+
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+
+/**
+ * 계정(회원가입/로그인) 관련 DTO
+ */
+public record Account(
+
+        @NotBlank(message = "이메일은 필수 입력값입니다.")
+        @Email(message = "이메일 형식이 올바르지 않습니다.")
+        String memberEmail,
+
+        @NotBlank(message = "비밀번호는 필수 입력값입니다.")
+        @Size(min = 8, max = 20, message = "비밀번호는 8자 이상 20자 이하로 입력해주세요.")
+        // 정규식을 추가하여 복잡도(영문, 숫자, 특수문자 조합)를 강제할 수도 있습니다.
+        // @Pattern(regexp = "^(?=.*[A-Za-z])(?=.*\\d)(?=.*[@$!%*#?&])[A-Za-z\\d@$!%*#?&]{8,}$")
+        String memberPassword,
+
+        @NotBlank(message = "닉네임은 필수 입력값입니다.")
+        @Size(min = 2, max = 10, message = "닉네임은 2자 이상 10자 이하로 입력해주세요.")
+        String nickname,
+
+        @NotBlank(message = "생년월일은 필수 입력값입니다.")
+        @Pattern(regexp = "^\\d{4}-\\d{2}-\\d{2}$", message = "생년월일 형식이 올바르지 않습니다. (YYYY-MM-DD)")
+        String birthDate
+) {
+
+}

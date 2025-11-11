@@ -1,5 +1,5 @@
 package com.bandmate.member.service;
 
-public class UserService {
+public class MemberService {
 
 }
