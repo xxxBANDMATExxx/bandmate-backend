@@ -1,4 +1,4 @@
-package com.bandmate.user.mapper;
+package com.bandmate.member.mapper;
 
 import org.apache.ibatis.annotations.Mapper;
 

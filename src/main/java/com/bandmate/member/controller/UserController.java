@@ -1,4 +1,4 @@
-package com.bandmate.user.controller;
+package com.bandmate.member.controller;
 
 import java.util.HashMap;
 import java.util.Map;
