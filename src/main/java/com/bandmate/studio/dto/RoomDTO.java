@@ -1,5 +1,5 @@
 package com.bandmate.studio.dto;
 
-public class StudioDTO {
+public class RoomDTO {
 
 }
