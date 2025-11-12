@@ -1,0 +1,19 @@
+package com.bandmate.studio.entity;
+
+import java.sql.Time;
+
+import lombok.Data;
+
+@Data
+public class Studio {
+	
+    private Long studioSn;            		// STUDIO_SN
+    private String studioName;          	// STUDIO_NM
+    private Time studioBeginTime;       	// STUDIO_BGNG_TM
+    private Time studioEndTime;         	// STUDIO_END_TM
+    private String studioTelephoneNumber; 	// STUDIO_TELNO
+    private String studioAddress;       	// STUDIO_ADDR
+    private String studioDetailAddress; 	// STUDIO_DTL_ADDR
+    private String studioStatusCode;    	// STUDIO_STTS_CD
+    
+}

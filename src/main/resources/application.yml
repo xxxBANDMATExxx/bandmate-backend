@@ -10,6 +10,12 @@ spring:
     url: jdbc:log4jdbc:mysql://168.107.8.210:3306/bandmatedb?serverTimezone=UTC&characterEncoding=UTF-8
     username: ks56team02id
     password: ks56team02pw
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 10MB
+      max-request-size: 50MB
+      file-size-threshold: 1MB
 
 # Server Port	
 server:
@@ -24,3 +30,7 @@ jwt:
   secret-key: tYXJlo8h5kCzp5mu1Adqknp6MmniITZ2UUjKUFyAtnMPXsMLtqmeEKh+a2uX+YfkqLLo5Xw3pzGWRLre5hsJqQ==
   expiration-ms: 3600000
 
+# file path setting
+file:
+  upload:
+    path: /home/bandmate
