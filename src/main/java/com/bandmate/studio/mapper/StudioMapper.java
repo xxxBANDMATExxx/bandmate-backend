@@ -1,8 +1,33 @@
 package com.bandmate.studio.mapper;
 
+import java.util.List;
+
 import org.apache.ibatis.annotations.Mapper;
+
+import com.bandmate.studio.entity.Studio;
+import com.bandmate.studio.entity.StudioFacility;
+import com.bandmate.studio.entity.StudioRoom;
 
 @Mapper
 public interface StudioMapper {
 
+	// 스튜디오 등록
+	int insertStudio(Studio studio);
+	
+	// 방 등록
+	int insertRoom(StudioRoom room);
+	
+	// 스튜디오 시설 등록
+	int insertFacility(StudioFacility facility);
+	
+	// 스튜디오 정보 조회(studioSn)
+	Studio getStudioInfoById(Long studioSn);
+	
+	// 스튜디오 방 정보 조회(studioSn)	
+	List<StudioRoom> getStudioRoomsInfoById(Long studioSn);
+	
+	// 스튜디오 시설 정보 조회(studioSn)	
+	List<StudioFacility> getStudioFacilitiesInfoById(Long studioSn);
+	
+	
 }

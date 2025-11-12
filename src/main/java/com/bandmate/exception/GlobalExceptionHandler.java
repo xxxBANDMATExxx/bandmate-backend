@@ -57,6 +57,35 @@ public class GlobalExceptionHandler {
     }
 	
 	/**
+	 * 사용자 예외처리
+	 * @param CustomException
+	 * @param request
+	 * @return ResponseEntity
+	 */
+	@ExceptionHandler(BaseException.class)
+	public ResponseEntity<ApiResponse<?>> handleValidationExceptions(BaseException ex, HttpServletRequest request) {
+		
+		String uri = request.getRequestURI();
+		
+		StackTraceElement[] stackTrace = ex.getStackTrace();
+		StackTraceElement origin = stackTrace[0];
+		log.error("[Exception] {}\n[Method]:{} ({}:{}) - message={}"
+				  , origin.getClassName()
+				  , origin.getMethodName()
+				  , origin.getFileName()
+				  , origin.getLineNumber()
+				  , ex.getMessage()
+		);
+		ErrorCode errorCode = ex.getErrorCode();
+		ApiResponse<String> response = ApiResponse.error(
+				errorCode.status().value(),
+				ex.getMessage(),
+				uri
+		);
+		
+		return ResponseEntity.internalServerError().body(response);
+	}
+	/**
 	 * 전체 예외처리
 	 * @param ex
 	 * @param request
@@ -70,18 +99,18 @@ public class GlobalExceptionHandler {
 		StackTraceElement[] stackTrace = ex.getStackTrace();
 		StackTraceElement origin = stackTrace[0];
 		log.error("[Exception] {}\n[Method]:{} ({}:{}) - message={}"
-				  , origin.getClassName()
-				  , origin.getMethodName()
-				  , origin.getFileName()
-				  , origin.getLineNumber()
-				  , ex.getMessage()
-		);
+				, origin.getClassName()
+				, origin.getMethodName()
+				, origin.getFileName()
+				, origin.getLineNumber()
+				, ex.getMessage()
+				);
 		
 		ApiResponse<String> response = ApiResponse.error(
 				500,
 				"관리자에게 문의하세요",
 				uri
-		);
+				);
 		
 		return ResponseEntity.internalServerError().body(response);
 	}
