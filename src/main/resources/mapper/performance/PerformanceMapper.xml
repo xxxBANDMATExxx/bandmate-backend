@@ -3,4 +3,26 @@
   PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
   "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.bandmate.performance.mapper.PerformanceMapper">
+
+    <!-- COMTNBBS insert -->
+    <insert id="insertComtnBbs" parameterType="com.bandmate.performance.dto.EventBBSWriteRequestDTO"
+            useGeneratedKeys="true" keyProperty="postNo">
+        INSERT INTO COMTNBBS (POST_TTL, POST_CN, WRTR_MBR_ID)
+        VALUES (#{postTtl}, #{postCn}, #{wrtrMbrId})
+    </insert>
+
+    <!-- EVENTBBS insert -->
+    <insert id="insertEventBbs" parameterType="map" useGeneratedKeys="true" keyProperty="eventPostNo">
+        INSERT INTO EVENTBBS
+            (EVENT_PLC_ADDR, EVENT_PLC_DTL_ADDR, EVENT_BGNG_DT, EVENT_END_DT, EVENT_FEE_AMT, EVENT_LINK_URL, POST_NO)
+        VALUES
+            (#{eventPlcAddr}, #{eventPlcAddrDetail}, #{eventBgingDt}, #{eventEndDt}, #{eventFeeAmt}, #{eventLinkUrl}, #{postNo})
+    </insert>
+
+    <!-- EVENTGENRE insert -->
+    <insert id="insertEventGenre" parameterType="map">
+        INSERT INTO EVENTGENRE (EVENT_POST_NO, GENRE_CD)
+        VALUES (#{eventPostNo}, #{genreCd})
+    </insert>
+
 </mapper>
