@@ -30,6 +30,6 @@ public class AuthService {
 								 .build();
 		memberMapper.saveAccount(saveAccount);
 		
-		return account; 
+		return saveAccount; 
 	}
 }
