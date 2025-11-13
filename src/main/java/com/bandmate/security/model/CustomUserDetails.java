@@ -30,10 +30,7 @@ public class CustomUserDetails implements UserDetails{
 
 	@Override
 	public Collection<? extends GrantedAuthority> getAuthorities() {
-
-		String role = "ROLE_USER";
-		
-		return Collections.singletonList(new SimpleGrantedAuthority(role));
+		return Collections.singletonList(new SimpleGrantedAuthority(memberInfo.getMemberGradeCode()));
 	}
 
 	@Override

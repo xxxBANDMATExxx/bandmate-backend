@@ -7,7 +7,7 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.web.authentication.HttpMessageConverterAuthenticationSuccessHandler.AuthenticationSuccess;
+import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -18,6 +18,8 @@ import com.bandmate.auth.dto.LoginRequest;
 import com.bandmate.auth.dto.LoginResponse;
 import com.bandmate.auth.service.AuthService;
 import com.bandmate.common.response.ApiResponse;
+import com.bandmate.exception.CustomException;
+import com.bandmate.exception.ErrorCode;
 import com.bandmate.security.model.CustomUserDetails;
 import com.bandmate.security.utils.JwtProvider;
 
@@ -64,7 +66,25 @@ public class AuthController {
 					  .header("Authorization", "Bearer " + jwtToken)
 					  .body(ApiResponse.success( LoginResponse.of(jwtToken, "Bearer", memberEmail, role) , "로그인 성공"));
 	}
+	@PostMapping("/logout")
+	public ResponseEntity<?> logout(HttpServletRequest request){
+		
+		String bearerToken = request.getHeader("Authorization");
+		
+		if(!StringUtils.hasText(bearerToken) || !bearerToken.startsWith("Bearer ")) {
+			throw new CustomException(ErrorCode.TOKEN_NOT_FOUND);
+		}
+		
+		String accessToken = bearerToken.substring(7);
+		
+		authService.logout(accessToken);
+		
+		return ResponseEntity
+						.ok()
+					    .body(ApiResponse.success(null, "로그아웃 성공"));
+	}
 }
+	
 
 
 

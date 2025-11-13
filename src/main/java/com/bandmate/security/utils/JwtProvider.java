@@ -1,22 +1,31 @@
 package com.bandmate.security.utils;
 
-import io.jsonwebtoken.*;
-import io.jsonwebtoken.io.Decoders;
-import io.jsonwebtoken.security.Keys;
-import io.jsonwebtoken.security.SignatureException;
-import jakarta.annotation.PostConstruct;
+import java.util.Date;
+
+import javax.crypto.SecretKey;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import javax.crypto.SecretKey;
-import java.util.Date;
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.ExpiredJwtException;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.MalformedJwtException;
+import io.jsonwebtoken.UnsupportedJwtException;
+import io.jsonwebtoken.io.Decoders;
+import io.jsonwebtoken.security.Keys;
+import io.jsonwebtoken.security.SignatureException;
+import jakarta.annotation.PostConstruct;
+import lombok.RequiredArgsConstructor;
 
 @Component
+@RequiredArgsConstructor
 public class JwtProvider {
 
     private static final Logger log = LoggerFactory.getLogger(JwtProvider.class);
+    
 
     @Value("${jwt.secret-key}")
     private String secretString;
@@ -75,7 +84,7 @@ public class JwtProvider {
      * @param token
      * @return 사용자 이름
      */
-    public String getUsernameFromToken(String token) {
+    public String getMemberEmailFromToken(String token) {
         return getClaims(token).getSubject();
     }
 
@@ -117,4 +126,14 @@ public class JwtProvider {
         }
         return false;
     }
+    
+    public Date getExpirationDate(String token) {
+    	return Jwts.parser()
+    			   .verifyWith(key)
+    			   .build()
+    			   .parseSignedClaims(token)
+    			   .getPayload()
+    			   .getExpiration();
+    }
+    
 }
