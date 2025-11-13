@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+  PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.bandmate.auth.mapper.AuthMapper">
+
+	<insert id="insertBlacklist" >
+		INSERT INTO COMTNTOKENBLACKLIST (
+			TOKEN_VAL
+           ,MBR_ID
+           ,EXPRA_DT
+           ,FRST_REGIST_DT
+		) VALUES (
+			#{tokenValue},
+        	#{memberId}
+           ,#{expirationTime},
+        	NOW()
+		)
+	</insert>
+	
+	<select id="existsInBlackList" parameterType="String" resultType="boolean">
+		SELECT EXISTS (
+			SELECT 
+				1
+			FROM
+				COMTNTOKENBLACKLIST
+			WHERE
+				TOKEN_VAL = #{tokenValue}
+		)
+	</select>
+	
+	<delete id="deleteExpiredBlackList">
+		DELETE
+		FROM
+			COMTNTOKENBLACKLIST
+		WHERE
+			EXPRA_DT &lt; NOW()
+	</delete>
+	
+</mapper>

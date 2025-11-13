@@ -14,7 +14,7 @@ public class Member {
     /**
      * 회원 ID
      */
-    private String memberId;
+    private Long memberId;
 
     /**
      * 회원 비밀번호
