@@ -2,27 +2,45 @@ package com.bandmate.common.config;
 
 import java.util.Arrays;
 
+import org.springframework.boot.autoconfigure.security.servlet.PathRequest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Primary;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.annotation.web.configuration.WebSecurityCustomizer;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import com.bandmate.security.filter.JwtAuthenticationFilter;
+import com.bandmate.security.handler.jwt.JwtAccessDeniedHandler;
+import com.bandmate.security.handler.jwt.JwtAuthenticationEntryPoint;
+
+import lombok.RequiredArgsConstructor;
+
 @Configuration
 @EnableWebSecurity
+@EnableMethodSecurity
+@RequiredArgsConstructor
 public class SecurityConfig {
 	
 	private static String[] PERMIT_REQUSET_URI = {
 			 "/api/auth/join"
 			,"/api/auth/login"
+			,"/mapper/**"
 	};
-
+	
+	private final JwtAuthenticationFilter jwtAuthenticationFilter; 
+	private final JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint;
+	private final JwtAccessDeniedHandler jwtAccessDeniedHandler;
+	
 	/*
     private final AuthController authController;
 
@@ -37,12 +55,25 @@ public class SecurityConfig {
             .csrf(csrf -> csrf.disable())  // REST API는 CSRF 비활성화
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))  // CORS 설정
             .authorizeHttpRequests(auth -> auth
-                .anyRequest().permitAll()  // 모든 요청 허용.
+            	.requestMatchers(PERMIT_REQUSET_URI).permitAll()
+            	.requestMatchers("/api/auth/logout").authenticated()
+                .anyRequest().authenticated()  // 허용된 주소외에는 인증설정	
+            )
+            .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+            .exceptionHandling(error -> error
+            							.authenticationEntryPoint(jwtAuthenticationEntryPoint) // 401에러처리
+            						    .accessDeniedHandler(jwtAccessDeniedHandler) //403에러처리
             );
         
         return http.build();
     }
-    
+
+	@Bean
+	AuthenticationManager authenticationManager(AuthenticationConfiguration authenticationConfiguration)
+	        throws Exception {
+	    return authenticationConfiguration.getAuthenticationManager();
+	}
+	
     @Bean
     PasswordEncoder passwordEncoder(){
     	// DelegatingPasswordEncoder를 생성하여 반환합니다.
@@ -63,5 +94,16 @@ public class SecurityConfig {
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);
         return source;
+    }
+    
+    /**
+     * 정적 리소스(static resources) 제외 설정
+     * 설정된 경로는 Security Filter Chain을 아예 타지 않습니다.
+     */
+    @Bean
+    public WebSecurityCustomizer webSecurityCustomizer() {
+        return (web) -> web.ignoring()
+                .requestMatchers(PathRequest.toStaticResources().atCommonLocations()) // 정적 리소스 기본 위치 (css, js, images 등)
+                .requestMatchers("/favicon.*", "/resources/**", "/error");
     }
 }

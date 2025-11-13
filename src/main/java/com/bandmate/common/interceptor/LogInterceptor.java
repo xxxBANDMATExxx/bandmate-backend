@@ -57,7 +57,7 @@ public class LogInterceptor implements HandlerInterceptor{
 			log.info("PARAMETER 		:::: 		{}", param);
 		}
 		if(requestBody != null) {
-			log.info("Request Body 	:::: 		{}", requestBody.replace(" ", "").replace("\n", "").replace("\t",""));
+			log.info("Request Body 	:::: 		{}", requestBody.replaceAll("\\s+", ""));
 		}
 		log.info("=======================Access Log End=============================");
 				

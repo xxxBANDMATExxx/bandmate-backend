@@ -4,8 +4,100 @@
   "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.bandmate.studio.mapper.StudioMapper">
 
-	<insert id="">
-	
+	<!-- Studio 저장 -->
+	<insert id="insertStudio" parameterType="com.bandmate.studio.entity.Studio" 
+	useGeneratedKeys="true" keyProperty="studioSn" keyColumn="STUDIO_SN">
+	    INSERT INTO STUDIO (
+		    STUDIO_NM,
+		    STUDIO_BGNG_TM,
+		    STUDIO_END_TM,
+		    STUDIO_TELNO,
+		    STUDIO_ADDR,
+		    STUDIO_DTL_ADDR,
+		    STUDIO_STTS_CD
+		) VALUES (
+		    #{studioName},
+		    #{studioBeginningTime},
+		    #{studioEndTime},
+		    #{studioTelephoneNumber},
+		    #{studioAddress},
+		    #{studioDetailAddress},
+		    #{studioStatusCode}
+		);
 	</insert>
+
+    <!-- Room 저장 -->
+    <insert id="insertRoom" parameterType="com.bandmate.studio.entity.StudioRoom"
+            useGeneratedKeys="true" keyProperty="roomSn" keyColumn="ROOM_SN">
+        INSERT INTO STUDIOROOM (
+            STUDIO_SN,
+            ROOM_NM,
+            ROOM_CN,
+            AREA,
+            ROOM_SE_CODE,
+            HR_UNTPRC,
+            MIN_RSVT_HR_BLCK
+        ) VALUES (
+            #{studioSn},
+            #{roomName},
+            #{roomContent},
+            #{area},
+            #{roomSeparationCode},
+            #{hourUnitPrice},
+            #{minimumReservationHourBlock}
+        );
+    </insert>
+
+    <!-- Facility 저장 -->
+    <insert id="insertFacility" parameterType="com.bandmate.studio.entity.StudioFacility"
+            useGeneratedKeys="true" keyProperty="studioFacilitySn" keyColumn="STUDIO_FCLT_SN">
+        INSERT INTO STUDIOFCLT (
+            STUDIO_SN,
+            STUDIO_FCLT_CD
+        ) VALUES (
+            #{studioSn},
+            #{studioFacilityCode}
+        );
+    </insert>
+
+    <!-- Studio 조회 -->
+    <select id="getStudioInfoById" parameterType="long" resultType="com.bandmate.studio.entity.Studio">
+        SELECT 
+            STUDIO_SN 			AS studioSn,
+            STUDIO_NM 			AS studioName,
+            STUDIO_BGNG_TM 		AS studioBeginningTime,
+            STUDIO_END_TM 		AS studioEndTime,
+            STUDIO_TELNO 		AS studioTelephoneNumber,
+            STUDIO_ADDR 		AS studioAddress,
+            STUDIO_DTL_ADDR 	AS studioDetailAddress,
+            STUDIO_STTS_CD 		AS studioStatusCode
+        FROM STUDIO
+        WHERE STUDIO_SN = #{studioSn};
+    </select>
+    
+    <!-- Studio의 Room 리스트 조회 -->
+    <select id="getStudioRoomsInfoById" parameterType="long" resultType="com.bandmate.studio.entity.StudioRoom">
+        SELECT 
+            ROOM_SN 			AS roomSn,
+            STUDIO_SN 			AS studioSn,
+            ROOM_NM 			AS roomName,
+            ROOM_CN 			AS roomContent,
+            AREA 				AS area,
+            ROOM_SE_CODE 		AS roomSeparationCode,
+            HR_UNTPRC 			AS hourUnitPrice,
+            MIN_RSVT_HR_BLCK	AS minimumReservationHourBlock
+        FROM STUDIOROOM
+        WHERE STUDIO_SN = #{studioSn};
+    </select>
+
+	<!-- Studio의 Facility 리스트 조회 -->
+	<select id="getStudioFacilitiesInfoById" parameterType="long" resultType="com.bandmate.studio.entity.StudioFacility">
+        SELECT 
+            STUDIO_FCLT_SN 		AS studioFacilitySn,
+            STUDIO_SN 			AS studioSn,
+            STUDIO_FCLT_CD 		AS studioFacilityCode
+        FROM STUDIOFCLT
+        WHERE STUDIO_SN = #{studioSn};
+	</select>
 
 </mapper>
