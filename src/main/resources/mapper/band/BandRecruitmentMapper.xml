@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+  PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.bandmate.band.mapper.BandRecruitmentMapper">
+
+  <insert id="insertBandRecruitment">
+    INSERT INTO BANDRCRMTBBS (
+      BAND_RCRMT_POST_NO,
+      BAND_ID,
+      PRF_BGNG_AGE_CD,
+      PRF_END_AGE_CD,
+      AREA_CD,
+      POST_NO,
+      USE_YN
+    )
+    VALUES (
+      #{bandRcrmtPostNo},
+      #{bandId},
+      #{prfBgngAgeCd},
+      #{prfEndAgeCd},
+      #{areaCd},
+      #{postNo},
+      #{useYn}
+    )
+  </insert>
+
+  <!-- ✅ selectAll : resultMap만 남기기 -->
+  <select id="selectAll" resultMap="BandRecruitmentMap">
+    SELECT * FROM BANDRCRMTBBS
+  </select>
+
+  <resultMap id="BandRecruitmentMap" type="com.bandmate.band.entity.BandRecruitment">
+    <id property="bandRcrmtPostNo" column="BAND_RCRMT_POST_NO"/>
+    <result property="bandId" column="BAND_ID"/>
+    <result property="prfBgngAgeCd" column="PRF_BGNG_AGE_CD"/>
+    <result property="prfEndAgeCd" column="PRF_END_AGE_CD"/>
+    <result property="areaCd" column="AREA_CD"/>
+    <result property="postNo" column="POST_NO"/>
+    <result property="useYn" column="USE_YN"/>
+  </resultMap>
+
+  <select id="selectById" resultMap="BandRecruitmentMap">
+    SELECT * FROM BANDRCRMTBBS WHERE BAND_RCRMT_POST_NO = #{bandRcrmtPostNo}
+  </select>
+
+  <update id="updateBandRecruitment">
+    UPDATE BANDRCRMTBBS
+    SET BAND_ID = #{bandId},
+        PRF_BGNG_AGE_CD = #{prfBgngAgeCd},
+        PRF_END_AGE_CD = #{prfEndAgeCd},
+        AREA_CD = #{areaCd},
+        POST_NO = #{postNo},
+        USE_YN = #{useYn}
+    WHERE BAND_RCRMT_POST_NO = #{bandRcrmtPostNo}
+  </update>
+
+  <delete id="deleteBandRecruitment">
+    DELETE FROM BANDRCRMTBBS WHERE BAND_RCRMT_POST_NO = #{bandRcrmtPostNo}
+  </delete>
+
+</mapper>
