@@ -4,8 +4,38 @@
   "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.bandmate.common.mapper.FileMapper">
 
-	<insert id="">
-	
-	</insert>
+    <!-- 파일 정보 저장 -->
+    <insert id="insertFile" parameterType="com.bandmate.common.entity.ComtnFile"
+            useGeneratedKeys="true" keyProperty="fileNo" keyColumn="FILE_NO">
+        INSERT INTO COMTNFILE (
+            ORGNL_FILE_NM,
+            STRG_FILE_NM,
+            FILE_PATH,
+            FILE_SZ,
+            FILE_REG_YMD
+        ) VALUES (
+            #{originalFileName},
+            #{storageFileName},
+            #{filePath},
+            #{fileSize},
+            #{fileRegistrationDate}
+        );
+    </insert>
+    
+    <!-- 파일 관계 저장 -->
+    <insert id="insertFileRelation" parameterType="com.bandmate.common.entity.ComtnFileRel"
+            useGeneratedKeys="true" keyProperty="fileRelationSerial" keyColumn="FILE_REL_SN">
+        INSERT INTO COMTNFILEREL (
+            TRGT_TYPE_ID,
+            FILE_NO,
+            TBL_NM,
+            TYPE_CD
+        ) VALUES (
+            #{targetTypeId},
+            #{fileNo},
+            #{tableName},
+            #{typeCode}
+        );
+    </insert>
 
 </mapper>
