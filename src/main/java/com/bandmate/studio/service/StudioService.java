@@ -44,12 +44,12 @@ public class StudioService {
         Studio studio = new Studio();
         
         studio.setStudioName(requestDTO.getStudioName());
-        studio.setStudioBeginTime(requestDTO.getStudioBeginningTime());
+        studio.setStudioBeginningTime(requestDTO.getStudioBeginningTime());
         studio.setStudioEndTime(requestDTO.getStudioEndTime());
-        studio.setStudioTelephoneNumber(requestDTO.getStudioAddress());
+        studio.setStudioTelephoneNumber(requestDTO.getStudioTelephoneNumber());
         studio.setStudioAddress(requestDTO.getStudioAddress());
         studio.setStudioDetailAddress(requestDTO.getStudioDetailAddress());
-        studio.setStudioStatusCode(isTemp ? "TEMP" : "COMPLETE");
+        studio.setStudioStatusCode(isTemp ? "studio_status_02" : "studio_status_01");
         
         int count = studioMapper.insertStudio(studio); // useGeneratedKeys로 studioSn 자동 세팅
         if(count > 0) log.info("스튜디오 등록 수 : {}", count);
@@ -141,7 +141,7 @@ public class StudioService {
         return new StudioResponseDTO(
 	        studio.getStudioSn(),
 	        studio.getStudioName(),
-	        studio.getStudioBeginTime(),
+	        studio.getStudioBeginningTime(),
 	        studio.getStudioEndTime(),
 	        studio.getStudioTelephoneNumber(),
 	        studio.getStudioAddress(),
