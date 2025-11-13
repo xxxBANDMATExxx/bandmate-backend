@@ -9,7 +9,7 @@ public class Studio {
 	
     private Long studioSn;            		// STUDIO_SN
     private String studioName;          	// STUDIO_NM
-    private Time studioBeginTime;       	// STUDIO_BGNG_TM
+    private Time studioBeginningTime;       // STUDIO_BGNG_TM
     private Time studioEndTime;         	// STUDIO_END_TM
     private String studioTelephoneNumber; 	// STUDIO_TELNO
     private String studioAddress;       	// STUDIO_ADDR

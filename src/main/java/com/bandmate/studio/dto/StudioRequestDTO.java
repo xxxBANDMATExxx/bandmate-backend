@@ -10,7 +10,7 @@ public class StudioRequestDTO {
 	private String studioName;
 	private Time studioBeginningTime;
 	private Time studioEndTime;
-	private String studioTellephoneNumber;
+	private String studioTelephoneNumber;
 	private String studioAddress;
 	private String studioDetailAddress; 
 	private List<RoomRequestDTO> rooms;

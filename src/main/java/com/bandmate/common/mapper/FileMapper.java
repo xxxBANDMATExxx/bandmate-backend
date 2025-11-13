@@ -12,6 +12,6 @@ public interface FileMapper {
 	int insertFile(ComtnFile comtnFile);
 	
 	// 파일 관계 저장
-	int insertFileRelation(ComtnFileRel fileRel);
+	int insertFileRelation(ComtnFileRel comtnFileRel);
 	
 }
