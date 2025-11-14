@@ -4,19 +4,21 @@
   "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.bandmate.studio.mapper.StudioMapper">
 
-	<!-- Studio 저장 -->
+	<!-- 스튜디오 저장 -->
 	<insert id="insertStudio" parameterType="com.bandmate.studio.entity.Studio" 
 	useGeneratedKeys="true" keyProperty="studioSn" keyColumn="STUDIO_SN">
+	    /* 스튜디오 저장 */
 	    INSERT INTO STUDIO (
+		    MBR_ID,
 		    STUDIO_NM,
 		    STUDIO_BGNG_TM,
 		    STUDIO_END_TM,
 		    STUDIO_TELNO,
 		    STUDIO_ADDR,
 		    STUDIO_DTL_ADDR,
-		    STUDIO_STTS_CD,
-		    MBR_ID
+		    STUDIO_STTS_CD
 		) VALUES (
+		    #{mbrId},
 		    #{studioName},
 		    #{studioBeginningTime},
 		    #{studioEndTime},
@@ -24,13 +26,13 @@
 		    #{studioAddress},
 		    #{studioDetailAddress},
 		    #{studioStatusCode}
-		    #{mbrId}
 		);
 	</insert>
 
-    <!-- Room 저장 -->
+    <!-- 방 정보 저장 -->
     <insert id="insertRoom" parameterType="com.bandmate.studio.entity.StudioRoom"
             useGeneratedKeys="true" keyProperty="roomSn" keyColumn="ROOM_SN">
+        /* 방 정보 저장 */
         INSERT INTO STUDIOROOM (
             STUDIO_SN,
             ROOM_NM,
@@ -50,9 +52,10 @@
         );
     </insert>
 
-    <!-- Facility 저장 -->
+    <!-- 시설정보 저장 -->
     <insert id="insertFacility" parameterType="com.bandmate.studio.entity.StudioFacility"
             useGeneratedKeys="true" keyProperty="studioFacilitySn" keyColumn="STUDIO_FCLT_SN">
+        /* 시설정보 저장 */
         INSERT INTO STUDIOFCLT (
             STUDIO_SN,
             STUDIO_FCLT_CD
@@ -62,8 +65,9 @@
         );
     </insert>
 
-    <!-- Studio 조회 -->
+    <!-- 스튜디오 조회 -->
     <select id="getStudioInfoById" parameterType="long" resultType="com.bandmate.studio.entity.Studio">
+        /* 스튜디오 조회 */
         SELECT 
             MBR_ID	 			AS mbrId,
             STUDIO_SN 			AS studioSn,
@@ -78,8 +82,9 @@
         WHERE STUDIO_SN = #{studioSn};
     </select>
     
-    <!-- Studio의 Room 리스트 조회 -->
+    <!-- 스튜디오 방 목록 조회 -->
     <select id="getStudioRoomsInfoById" parameterType="long" resultType="com.bandmate.studio.entity.StudioRoom">
+        /* 스튜디오 방 목록 조회 */
         SELECT 
             ROOM_SN 			AS roomSn,
             STUDIO_SN 			AS studioSn,
@@ -93,8 +98,9 @@
         WHERE STUDIO_SN = #{studioSn};
     </select>
 
-	<!-- Studio의 Facility 리스트 조회 -->
+	<!-- 스튜디오 시설 목록 조회 -->
 	<select id="getStudioFacilitiesInfoById" parameterType="long" resultType="com.bandmate.studio.entity.StudioFacility">
+        /* 스튜디오 시설 목록 조회 */
         SELECT 
             STUDIO_FCLT_SN 		AS studioFacilitySn,
             STUDIO_SN 			AS studioSn,
@@ -105,21 +111,57 @@
 
 	<!-- 임시저장 조회 -->
 	<select id="getTempByMbrId" parameterType="long" resultType="com.bandmate.studio.entity.Studio">
+	    /* 임시저장 조회 */
 	    SELECT 
-	        STUDIO_SN 			AS studioSn,
-		        MBR_ID 			AS mbrId,
-		        STUDIO_NM 		AS studioName,
-		        STUDIO_BGNG_TM 	AS studioBeginTime,
-		        STUDIO_END_TM 	AS studioEndTime,
-		        STUDIO_TELNO 	AS studioTelephoneNumber,
-		        STUDIO_ADDR 	AS studioAddress,
-		        STUDIO_DTL_ADDR AS studioDetailAddress,
-		        STUDIO_STTS_CD 	AS studioStatusCode
+	    	 STUDIO_SN 			AS studioSn,
+	         MBR_ID 			AS mbrId,
+	         STUDIO_NM 			AS studioName,
+	         STUDIO_BGNG_TM 	AS studioBeginTime,
+	         STUDIO_END_TM 		AS studioEndTime,
+	         STUDIO_TELNO 		AS studioTelephoneNumber,
+	         STUDIO_ADDR 		AS studioAddress,
+	         STUDIO_DTL_ADDR 	AS studioDetailAddress,
+	         STUDIO_STTS_CD 	AS studioStatusCode
 	    FROM STUDIO
 	    WHERE MBR_ID = #{mbrId}
 	      AND STUDIO_STTS_CD = 'studio_status_02'
 	    ORDER BY STUDIO_SN DESC
-	    LIMIT 1
+	    LIMIT 1;
 	</select>
+
+	<!-- 스튜디오 수정 -->
+	<update id="updateStudio" parameterType="com.bandmate.studio.entity.Studio">
+		/* 스튜디오 수정 */
+	    UPDATE STUDIO
+	    SET STUDIO_NM = #{studioName},
+	        STUDIO_BGNG_TM = #{studioBeginningTime},
+	        STUDIO_END_TM = #{studioEndTime},
+	        STUDIO_TELNO = #{studioTelephoneNumber},
+	        STUDIO_ADDR = #{studioAddress},
+	        STUDIO_DTL_ADDR = #{studioDetailAddress},
+	        STUDIO_STTS_CD = #{studioStatusCode}
+	    WHERE STUDIO_SN = #{studioSn};
+	</update>
+	
+	<!-- 스튜디오 방 전체 삭제 -->
+	<delete id="deleteRoomsById" parameterType="long">
+		/* 스튜디오 방 전체 삭제 */
+	    DELETE FROM STUDIOROOM
+	    WHERE STUDIO_SN = #{studioSn};
+	</delete>
+	
+	<!-- 스튜디오 시설정보 전체 삭제 -->
+	<delete id="deleteFacilitiesById" parameterType="long">
+		/* 스튜디오 시설정보 전체 삭제 */	
+	    DELETE FROM STUDIOFCLT
+	    WHERE STUDIO_SN = #{studioSn};
+	</delete>
+
+	<!-- Studio 삭제 -->
+	<delete id="deleteStudioById" parameterType="long">
+		/* 스튜디오 삭제 */
+	    DELETE FROM STUDIO
+	    WHERE STUDIO_SN = #{studioSn};
+	</delete>
 
 </mapper>
