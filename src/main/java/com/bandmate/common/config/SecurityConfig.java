@@ -39,6 +39,7 @@ public class SecurityConfig {
 			,"/api/performance/**"
 			,"/api/studio/**"
 			,"/api/guest/**"
+			,"/api/auth/reissue"
 	};
 	
 	private final JwtAuthenticationFilter jwtAuthenticationFilter; 

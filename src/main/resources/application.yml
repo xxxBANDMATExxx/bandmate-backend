@@ -28,7 +28,10 @@ mybatis:
 # jwt 설정
 jwt:
   secret-key: tYXJlo8h5kCzp5mu1Adqknp6MmniITZ2UUjKUFyAtnMPXsMLtqmeEKh+a2uX+YfkqLLo5Xw3pzGWRLre5hsJqQ==
-  expiration-ms: 3600000
+  expiration-min: 15
+  refresh-expiration-days: 7	
+
+
 
 # file path setting
 file:

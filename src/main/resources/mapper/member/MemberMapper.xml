@@ -12,7 +12,7 @@
 	    <result property="nickname" 		column="NKNM" />
 	    <result property="birthDate" 		column="BRDT" />
 	    <result property="withdrawalYn" 	column="WHDWL_YN" />
-	    <result property="profileFileId" 	column="PROFILE_FILE_ID" />
+	    <result property="profileFileIdx" 	column="PROFILE_FILE_IDX" />
 	    <result property="activityAreaCode" column="ACT_AREA_CD" />
 	    <result property="genderCode" 		column="SEXDSTN_CD" />
 	    <result property="joinDate" 		column="JOIN_DT" />
@@ -44,7 +44,7 @@
 		   ,NKNM
 		   ,BRDT
 		   ,WHDWL_YN
-		   ,PROFILE_FILE_ID
+		   ,PROFILE_FILE_IDX
 		   ,ACT_AREA_CD
 		   ,SEXDSTN_CD
 		   ,JOIN_DT
