@@ -14,7 +14,8 @@
 		    STUDIO_TELNO,
 		    STUDIO_ADDR,
 		    STUDIO_DTL_ADDR,
-		    STUDIO_STTS_CD
+		    STUDIO_STTS_CD,
+		    MBR_ID
 		) VALUES (
 		    #{studioName},
 		    #{studioBeginningTime},
@@ -23,6 +24,7 @@
 		    #{studioAddress},
 		    #{studioDetailAddress},
 		    #{studioStatusCode}
+		    #{mbrId}
 		);
 	</insert>
 
@@ -63,6 +65,7 @@
     <!-- Studio 조회 -->
     <select id="getStudioInfoById" parameterType="long" resultType="com.bandmate.studio.entity.Studio">
         SELECT 
+            MBR_ID	 			AS mbrId,
             STUDIO_SN 			AS studioSn,
             STUDIO_NM 			AS studioName,
             STUDIO_BGNG_TM 		AS studioBeginningTime,
@@ -98,6 +101,25 @@
             STUDIO_FCLT_CD 		AS studioFacilityCode
         FROM STUDIOFCLT
         WHERE STUDIO_SN = #{studioSn};
+	</select>
+
+	<!-- 임시저장 조회 -->
+	<select id="getTempByMbrId" parameterType="long" resultType="com.bandmate.studio.entity.Studio">
+	    SELECT 
+	        STUDIO_SN 			AS studioSn,
+		        MBR_ID 			AS mbrId,
+		        STUDIO_NM 		AS studioName,
+		        STUDIO_BGNG_TM 	AS studioBeginTime,
+		        STUDIO_END_TM 	AS studioEndTime,
+		        STUDIO_TELNO 	AS studioTelephoneNumber,
+		        STUDIO_ADDR 	AS studioAddress,
+		        STUDIO_DTL_ADDR AS studioDetailAddress,
+		        STUDIO_STTS_CD 	AS studioStatusCode
+	    FROM STUDIO
+	    WHERE MBR_ID = #{mbrId}
+	      AND STUDIO_STTS_CD = 'studio_status_02'
+	    ORDER BY STUDIO_SN DESC
+	    LIMIT 1
 	</select>
 
 </mapper>
