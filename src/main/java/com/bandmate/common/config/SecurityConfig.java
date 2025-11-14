@@ -35,6 +35,7 @@ public class SecurityConfig {
 			 "/api/auth/join"
 			,"/api/auth/login"
 			,"/mapper/**"
+			,"/api/auth/reissue"
 	};
 	
 	private final JwtAuthenticationFilter jwtAuthenticationFilter; 

@@ -1,5 +1,7 @@
 package com.bandmate.auth.controller;
 
+import java.text.SimpleDateFormat;
+import java.util.Date;
 import java.util.stream.Collectors;
 
 import org.springframework.http.ResponseEntity;
@@ -16,6 +18,9 @@ import org.springframework.web.bind.annotation.RestController;
 import com.bandmate.auth.dto.Account;
 import com.bandmate.auth.dto.LoginRequest;
 import com.bandmate.auth.dto.LoginResponse;
+import com.bandmate.auth.dto.ReissueRequest;
+import com.bandmate.auth.dto.ReissueResponse;
+import com.bandmate.auth.mapper.AuthMapper;
 import com.bandmate.auth.service.AuthService;
 import com.bandmate.common.response.ApiResponse;
 import com.bandmate.exception.CustomException;
@@ -59,12 +64,19 @@ public class AuthController {
 		var memberEmail = principal.getUsername();
 		var role = authentication.getAuthorities().stream().map(GrantedAuthority::getAuthority)
 														   .collect(Collectors.joining(","));
-		String jwtToken = jwtProvider.createToken(memberEmail , role);
+		String jwtAccessToken = jwtProvider.createAccessToken(memberEmail , role);
+		String jwtRefreshToken = jwtProvider.createRefreshToken(memberEmail);
+		
+		Long memberId = principal.getMemberInfo().getMemberId();
+		Date expirationDate = jwtProvider.getExpirationDate(jwtRefreshToken);
+		SimpleDateFormat datetimeFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+		
+		authService.saveRefreshToken(jwtRefreshToken, memberId , datetimeFormat.format(expirationDate));
 		
 		return ResponseEntity
 					  .ok()
-					  .header("Authorization", "Bearer " + jwtToken)
-					  .body(ApiResponse.success( LoginResponse.of(jwtToken, "Bearer", memberEmail, role) , "로그인 성공"));
+					  .header("Authorization", "Bearer " + jwtAccessToken)
+					  .body(ApiResponse.success( LoginResponse.of(jwtAccessToken ,"Bearer", memberEmail, role , jwtRefreshToken) , "로그인 성공"));
 	}
 	@PostMapping("/logout")
 	public ResponseEntity<?> logout(HttpServletRequest request){
@@ -82,6 +94,16 @@ public class AuthController {
 		return ResponseEntity
 						.ok()
 					    .body(ApiResponse.success(null, "로그아웃 성공"));
+	}
+	// 토큰 재발급
+	@PostMapping("/reissue")
+	public ResponseEntity<?> reissue(@Valid @RequestBody ReissueRequest reissueRequest, HttpServletRequest request){
+		
+		ReissueResponse reponse = authService.reissue(reissueRequest);
+		
+		return ResponseEntity
+						.ok()
+						.body(ApiResponse.success(reponse, "토큰 재발급 성공"));
 	}
 }
 	

@@ -1,18 +1,23 @@
 package com.bandmate.auth.service;
 
-import java.time.LocalDateTime;
-import java.time.ZoneId;
+import java.text.SimpleDateFormat;
 import java.util.Date;
 
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.bandmate.auth.dto.Account;
+import com.bandmate.auth.dto.RefreshTokenInfo;
+import com.bandmate.auth.dto.ReissueRequest;
+import com.bandmate.auth.dto.ReissueResponse;
 import com.bandmate.auth.mapper.AuthMapper;
 import com.bandmate.exception.CustomException;
 import com.bandmate.exception.ErrorCode;
+import com.bandmate.member.dto.Role;
+import com.bandmate.member.entity.Member;
 import com.bandmate.member.mapper.MemberMapper;
 import com.bandmate.security.utils.JwtProvider;
 
@@ -27,6 +32,7 @@ public class AuthService {
 	private final MemberMapper memberMapper;
 	private final AuthMapper authMapper;
 	private final JwtProvider jwtProvider;
+	private final AuthenticationManager authenticationManager;
 	
 	public Account join(Account account) {
 		
@@ -53,11 +59,56 @@ public class AuthService {
 		
 		String email = jwtProvider.getMemberEmailFromToken(accessToken);
 		
-		Date expirationDate = jwtProvider.getExpirationDate(accessToken);
-		LocalDateTime expirationTime = expirationDate.toInstant()
-													 .atZone(ZoneId.systemDefault())
-													 .toLocalDateTime();
+		Member member = memberMapper.findByEmail(email)
+									.orElseThrow(() -> new CustomException(ErrorCode.NOT_FOUND)); 
 		
-//		authMapper.insertBlacklist(accessToken,  ,expirationTime );
+		Long memberId = member.getMemberId();
+		
+		
+		Date expirationDate = jwtProvider.getExpirationDate(accessToken);
+		
+		SimpleDateFormat datetimeFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+
+		authMapper.insertBlacklist(accessToken, datetimeFormat.format(expirationDate), memberId);
 	}
+	
+	
+	public void saveRefreshToken(String tokenValue , Long memberId, String expirationTime) {
+		authMapper.saveRefreshToken(tokenValue, memberId, expirationTime);
+	}
+	
+	public ReissueResponse reissue(ReissueRequest reissueRequest) {
+			String oldRefreshToken = reissueRequest.getRefreshToken();
+			
+			if(!jwtProvider.validateToken(oldRefreshToken)) {
+				throw new CustomException(ErrorCode.INVALID_TOKEN);
+			}
+			
+			System.out.println(">>> "+oldRefreshToken);
+			
+			RefreshTokenInfo refreshTokenInfo = authMapper.findRefreshToken(oldRefreshToken)
+														  .orElseThrow(()-> new CustomException(ErrorCode.TOKEN_NOT_FOUND));
+			
+			authMapper.deleteRefreshToken(oldRefreshToken);
+			
+			String memberEmail = jwtProvider.getMemberEmailFromToken(oldRefreshToken);
+			Member member = memberMapper.findByEmail(memberEmail)
+										.orElseThrow(() -> new CustomException(ErrorCode.NOT_FOUND));
+			
+			String roleName = Role.findByCode(member.getMemberGradeCode()).name();
+			
+			String newAccessToken = jwtProvider.createAccessToken(memberEmail , roleName);
+			String newRefreshToken = jwtProvider.createRefreshToken(memberEmail);
+			
+			Date expiratitonDate = jwtProvider.getExpirationDate(newRefreshToken);
+			SimpleDateFormat datetimeFormat = new SimpleDateFormat("yyyy-MM-dd hh:mm:ss");
+			
+			authMapper.saveRefreshToken(newRefreshToken, member.getMemberId(), datetimeFormat.format(expiratitonDate));
+			
+			return ReissueResponse.builder()
+								  .accessToken(newAccessToken)
+								  .tokenType("Bearer")
+								  .refreshToken(newRefreshToken)
+								  .build();
+		}
 }
