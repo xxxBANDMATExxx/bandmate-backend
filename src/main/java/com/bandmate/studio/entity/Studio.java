@@ -15,5 +15,6 @@ public class Studio {
     private String studioAddress;       	// STUDIO_ADDR
     private String studioDetailAddress; 	// STUDIO_DTL_ADDR
     private String studioStatusCode;    	// STUDIO_STTS_CD
+    private Long mbrId;	            		// MBR_ID
     
 }

@@ -29,5 +29,7 @@ public interface StudioMapper {
 	// 스튜디오 시설 정보 조회(studioSn)	
 	List<StudioFacility> getStudioFacilitiesInfoById(Long studioSn);
 	
+	// 임시저장 스튜디오 조회
+	Studio getTempByMbrId(Long mbrId);
 	
 }

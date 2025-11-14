@@ -42,6 +42,7 @@ public class StudioService {
     public StudioResponseDTO createStudio(StudioRequestDTO requestDTO, boolean isTemp) {
     	
         Studio studio = new Studio();
+        studio.setMbrId(1L);  // ← 임시로 고정값 (나중에 JWT에서 가져오기)
         
         studio.setStudioName(requestDTO.getStudioName());
         studio.setStudioBeginningTime(requestDTO.getStudioBeginningTime());
@@ -151,6 +152,21 @@ public class StudioService {
 	        facilityCodes        		
 		);
     	
+    }
+    
+    /**
+     * 임시저장 조회
+     */
+    public StudioResponseDTO getTempStudio(Long mbrId) {
+        // 1. 해당 유저의 임시저장(TEMP) 스튜디오 조회
+        Studio tempStudio = studioMapper.getTempByMbrId(mbrId);
+        
+        if (tempStudio == null) {
+            return null;
+        }
+        
+        // 2. Response DTO 변환 (3번 분리 조회)
+        return convertToResponseDTO(tempStudio.getStudioSn());
     }
 	
 }
