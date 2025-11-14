@@ -2,6 +2,7 @@
 <!DOCTYPE mapper
   PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
   "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
 <mapper namespace="com.bandmate.performance.mapper.PerformanceMapper">
 
     <!-- COMTNBBS insert -->
@@ -16,7 +17,7 @@
         INSERT INTO EVENTBBS
             (EVENT_PLC_ADDR, EVENT_PLC_DTL_ADDR, EVENT_BGNG_DT, EVENT_END_DT, EVENT_FEE_AMT, EVENT_LINK_URL, POST_NO)
         VALUES
-            (#{eventPlcAddr}, #{eventPlcAddrDetail}, #{eventBgingDt}, #{eventEndDt}, #{eventFeeAmt}, #{eventLinkUrl}, #{postNo})
+            (#{eventPlcAddr}, #{eventPlcAddrDetail}, #{eventBgngDt}, #{eventEndDt}, #{eventFeeAmt}, #{eventLinkUrl}, #{postNo})
     </insert>
 
     <!-- EVENTGENRE insert -->
@@ -24,5 +25,76 @@
         INSERT INTO EVENTGENRE (EVENT_POST_NO, GENRE_CD)
         VALUES (#{eventPostNo}, #{genreCd})
     </insert>
+
+    <!-- EVENTBBS update -->
+    <update id="updateEventBbs" parameterType="map">
+        UPDATE EVENTBBS
+        SET EVENT_PLC_ADDR = #{eventPlcAddr},
+            EVENT_PLC_DTL_ADDR = #{eventPlcAddrDetail},
+            EVENT_BGNG_DT = #{eventBgngDt},
+            EVENT_END_DT = #{eventEndDt},
+            EVENT_FEE_AMT = #{eventFeeAmt},
+            EVENT_LINK_URL = #{eventLinkUrl}
+        WHERE EVENT_POST_NO = #{eventPostNo}
+    </update>
+
+    <!-- EVENTGENRE update -->
+    <update id="updateEventGenre" parameterType="map">
+        UPDATE EVENTGENRE
+        SET GENRE_CD = #{genreCd}
+        WHERE EVENT_POST_NO = #{eventPostNo}
+    </update>
+
+    <!-- DELETE: EVENTGENRE -->
+    <delete id="deleteEventGenre">
+        DELETE FROM EVENTGENRE WHERE EVENT_POST_NO = #{eventPostNo}
+    </delete>
+
+    <!-- DELETE: 첨부파일 -->
+    <delete id="deleteAttachedFiles">
+        DELETE FROM ATTACHEDFILE WHERE EVENT_POST_NO = #{eventPostNo}
+    </delete>
+
+    <!-- DELETE: EVENTBBS -->
+    <delete id="deleteEventBbs">
+        DELETE FROM EVENTBBS WHERE EVENT_POST_NO = #{eventPostNo}
+    </delete>
+
+    <!-- DELETE: COMTNBBS -->
+    <delete id="deleteComtnBbs">
+        DELETE FROM COMTNBBS WHERE POST_NO = #{postNo}
+    </delete>
+
+    <!-- 조회용 -->
+    <select id="selectEventBbs" resultType="com.bandmate.performance.dto.EventBBSWriteRequestDTO">
+        SELECT e.EVENT_POST_NO, e.EVENT_PLC_ADDR, e.EVENT_PLC_DTL_ADDR, e.EVENT_BGNG_DT, 
+               e.EVENT_END_DT, e.EVENT_FEE_AMT, e.EVENT_LINK_URL, c.POST_NO, c.POST_TTL, c.POST_CN, c.WRTR_MBR_ID
+        FROM EVENTBBS e
+        JOIN COMTNBBS c ON e.POST_NO = c.POST_NO
+        WHERE e.EVENT_POST_NO = #{eventPostNo}
+    </select>
+
+    <select id="selectEventGenre" resultType="string">
+        SELECT GENRE_CD FROM EVENTGENRE WHERE EVENT_POST_NO = #{eventPostNo}
+    </select>
+
+    <select id="selectAttachedFiles" resultType="long">
+        SELECT FILE_ID FROM ATTACHEDFILE WHERE EVENT_POST_NO = #{eventPostNo}
+    </select>
+
+    <select id="selectEventList" resultType="com.bandmate.performance.dto.EventBBSWriteRequestDTO" parameterType="map">
+        SELECT e.EVENT_POST_NO, e.EVENT_PLC_ADDR, e.EVENT_PLC_DTL_ADDR, e.EVENT_BGNG_DT, 
+               e.EVENT_END_DT, e.EVENT_FEE_AMT, e.EVENT_LINK_URL, c.POST_NO, c.POST_TTL, c.POST_CN, c.WRTR_MBR_ID
+        FROM EVENTBBS e
+        JOIN COMTNBBS c ON e.POST_NO = c.POST_NO
+        LEFT JOIN EVENTGENRE g ON e.EVENT_POST_NO = g.EVENT_POST_NO
+        WHERE 1=1
+          <if test="genreCd != null">
+              AND g.GENRE_CD = #{genreCd}
+          </if>
+          <if test="startDate != null and endDate != null">
+              AND e.EVENT_BGNG_DT BETWEEN #{startDate} AND #{endDate}
+          </if>
+    </select>
 
 </mapper>

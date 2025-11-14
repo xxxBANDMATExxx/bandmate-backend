@@ -4,25 +4,22 @@ import java.time.LocalDate;
 
 public class BandRequestDTO {
 
-    private String bandNm;       // 밴드 이름
-    private String areaCd;       // 지역 코드
-    private String sexdstnCd;    // 성별 코드
-    private LocalDate bandFndnYmd; // 설립일
-    private Long rprsFileId;     // 대표 이미지 파일 ID (선택)
+    private String bandNm;          // 밴드 이름
+    private String areaCd;          // 지역 코드
+    private String sexdstnCd;       // 성별 코드
+    private LocalDate bandFndnYmd;  // 설립일
+    private Long rprsFileIdx;       // 대표 이미지 파일 ID (선택)
 
-    // 기본 생성자
     public BandRequestDTO() {}
 
-    // 모든 필드를 초기화하는 생성자
-    public BandRequestDTO(String bandNm, String areaCd, String sexdstnCd, LocalDate bandFndnYmd, Long rprsFileId) {
+    public BandRequestDTO(String bandNm, String areaCd, String sexdstnCd, LocalDate bandFndnYmd, Long rprsFileIdx) {
         this.bandNm = bandNm;
         this.areaCd = areaCd;
         this.sexdstnCd = sexdstnCd;
         this.bandFndnYmd = bandFndnYmd;
-        this.rprsFileId = rprsFileId;
+        this.rprsFileIdx = rprsFileIdx;
     }
 
-    // Getter & Setter
     public String getBandNm() { return bandNm; }
     public void setBandNm(String bandNm) { this.bandNm = bandNm; }
 
@@ -35,6 +32,6 @@ public class BandRequestDTO {
     public LocalDate getBandFndnYmd() { return bandFndnYmd; }
     public void setBandFndnYmd(LocalDate bandFndnYmd) { this.bandFndnYmd = bandFndnYmd; }
 
-    public Long getRprsFileId() { return rprsFileId; }
-    public void setRprsFileId(Long rprsFileId) { this.rprsFileId = rprsFileId; }
+    public Long getRprsFileIdx() { return rprsFileIdx; }
+    public void setRprsFileIdx(Long rprsFileIdx) { this.rprsFileIdx = rprsFileIdx; }
 }

@@ -1,7 +1,6 @@
 package com.bandmate.performance.dto;
 
 import java.time.LocalDateTime;
-import java.util.List;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.ToString;
@@ -12,23 +11,21 @@ import lombok.ToString;
 public class EventBBSWriteRequestDTO {
 
     // COMTNBBS
-    private Long postNo; // COMTNBBS PK (MyBatis useGeneratedKeys)
-    private String postTtl;
-    private String postCn;
-    private String wrtrMbrId; // MBR 테이블 이메일(MBR_EML)
+    private Long postNo;
+    private String postTtl;     // 게시글 제목
+    private String postCn;      // 게시글 내용
+    private Long wrtrMbrId;     // 회원 PK
+    private String bbsSeCd;     // 기존 COMTNCD 코드 사용
 
     // EVENTBBS
-    private Long eventPostNo; // EVENTBBS PK (useGeneratedKeys)
+    private Long eventPostNo;
     private String eventPlcAddr;
     private String eventPlcAddrDetail;
-    private LocalDateTime eventBgingDt;
+    private LocalDateTime eventBgngDt;
     private LocalDateTime eventEndDt;
     private Integer eventFeeAmt;
     private String eventLinkUrl;
 
     // EVENTGENRE
     private String genreCd;
-
-    // 첨부 파일
-    private List<Long> attachedFileIds;
 }
