@@ -4,36 +4,25 @@ import java.time.LocalDate;
 
 public class Band {
 
-    private Long bandId;          // DB PK (auto_increment)
-    private String bandNm;        // 밴드 이름
-    private String areaCd;        // 지역 코드
-    private String sexdstnCd;     // 성별 코드
-    private LocalDate bandFndnYmd; // 설립일
-    private Long rprsFileId;      // 대표 이미지 파일 ID
+    private Long bandId;            // PK
+    private String bandNm;
+    private String areaCd;
+    private String sexdstnCd;
+    private LocalDate bandFndnYmd;
+    private Long rprsFileIdx;
+    private LocalDate frstRegYmd;  // 등록일
 
-    // 기본 생성자
     public Band() {}
 
-    // 전체 필드 생성자 (bandId 포함)
-    public Band(Long bandId, String bandNm, String areaCd, String sexdstnCd, LocalDate bandFndnYmd, Long rprsFileId) {
-        this.bandId = bandId;
+    public Band(String bandNm, String areaCd, String sexdstnCd, LocalDate bandFndnYmd, Long rprsFileIdx) {
         this.bandNm = bandNm;
         this.areaCd = areaCd;
         this.sexdstnCd = sexdstnCd;
         this.bandFndnYmd = bandFndnYmd;
-        this.rprsFileId = rprsFileId;
+        this.rprsFileIdx = rprsFileIdx;
     }
 
-    // DB insert용 생성자 (bandId 제외)
-    public Band(String bandNm, String areaCd, String sexdstnCd, LocalDate bandFndnYmd, Long rprsFileId) {
-        this.bandNm = bandNm;
-        this.areaCd = areaCd;
-        this.sexdstnCd = sexdstnCd;
-        this.bandFndnYmd = bandFndnYmd;
-        this.rprsFileId = rprsFileId;
-    }
-
-    // --- Getter & Setter ---
+    // Getter & Setter
     public Long getBandId() { return bandId; }
     public void setBandId(Long bandId) { this.bandId = bandId; }
 
@@ -49,6 +38,9 @@ public class Band {
     public LocalDate getBandFndnYmd() { return bandFndnYmd; }
     public void setBandFndnYmd(LocalDate bandFndnYmd) { this.bandFndnYmd = bandFndnYmd; }
 
-    public Long getRprsFileId() { return rprsFileId; }
-    public void setRprsFileId(Long rprsFileId) { this.rprsFileId = rprsFileId; }
+    public Long getRprsFileIdx() { return rprsFileIdx; }
+    public void setRprsFileIdx(Long rprsFileIdx) { this.rprsFileIdx = rprsFileIdx; }
+
+    public LocalDate getFrstRegYmd() { return frstRegYmd; }
+    public void setFrstRegYmd(LocalDate frstRegYmd) { this.frstRegYmd = frstRegYmd; }
 }

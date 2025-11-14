@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+  PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.bandmate.band.mapper.BandJoinApplyMapper">
+
+    <!-- 1️⃣ 가입신청 추가 -->
+    <insert id="insertJoinApply" parameterType="com.bandmate.band.dto.BandJoinApplyRequestDTO" useGeneratedKeys="true" keyProperty="bandJoinAplyId">
+        INSERT INTO BANDJOINAPLY 
+        (band_rcrmt_post_no, mbr_id, join_stts_cd, band_join_aply_ymd, band_join_aply_cn)
+        VALUES 
+        (#{bandRcrmtPostNo}, #{mbrId}, #{joinSttsCd}, #{bandJoinAplyYmd}, #{bandJoinAplyCn})
+    </insert>
+
+    <!-- 2️⃣ 모집글별 신청 조회 -->
+    <select id="selectByRecruitmentPostNo" parameterType="long" resultType="com.bandmate.band.dto.BandJoinApplyResponseDTO">
+        SELECT band_join_aply_id, band_rcrmt_post_no, mbr_id, join_stts_cd, band_join_aply_ymd, band_join_aply_cn
+        FROM BANDJOINAPLY
+        WHERE band_rcrmt_post_no = #{bandRcrmtPostNo}
+    </select>
+
+    <!-- 3️⃣ 특정 가입신청 삭제 -->
+    <delete id="deleteById" parameterType="long">
+        DELETE FROM BANDJOINAPLY
+        WHERE band_join_aply_id = #{bandJoinAplySn}
+    </delete>
+
+    <!-- 4️⃣ 신청 상태 업데이트 -->
+    <update id="updateJoinStts" parameterType="com.bandmate.band.dto.BandJoinApplyRequestDTO">
+        UPDATE BANDJOINAPLY
+        SET join_stts_cd = #{joinSttsCd}
+        WHERE BAND_JOIN_APLY_SN = #{bandJoinAplySn}
+    </update>
+
+</mapper>

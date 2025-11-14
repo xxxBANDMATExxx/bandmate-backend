@@ -1,10 +1,7 @@
 package com.bandmate.band.controller;
 
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import com.bandmate.band.dto.BandRequestDTO;
 import com.bandmate.band.entity.Band;
@@ -20,19 +17,17 @@ public class BandController {
         this.bandService = bandService;
     }
 
-    @PostMapping("/bands")
+    @PostMapping("/band")
     public ResponseEntity<String> createBand(@RequestBody BandRequestDTO dto) {
 
-        // DTO를 Entity로 바꾸는 과정
         Band band = new Band(
             dto.getBandNm(),
             dto.getAreaCd(),
             dto.getSexdstnCd(),
             dto.getBandFndnYmd(),
-            dto.getRprsFileId()
+            dto.getRprsFileIdx()
         );
 
-        // Service 직원에게 맡기기
         bandService.createBand(band);
 
         return ResponseEntity.ok("밴드 생성 완료!");
