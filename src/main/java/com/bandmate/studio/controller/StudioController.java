@@ -1,10 +1,13 @@
 package com.bandmate.studio.controller;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -40,6 +43,7 @@ public class StudioController {
 		return ResponseEntity.status(201).body(ApiResponse.created(responseDTO, request.getRequestURI()));
 	}
 
+	
 	/**
 	 * 스튜디오 임시저장 조회 Get 
 	 * /api/studios/create/temp
@@ -61,6 +65,7 @@ public class StudioController {
 		return ResponseEntity.ok(ApiResponse.success(responseDTO, "/studio/create"));
 	}
 
+	
 	/**
 	 * 스튜디오 임시저장 저장 POST 
 	 * /api/studios/create/temp
@@ -75,4 +80,53 @@ public class StudioController {
 		return ResponseEntity.status(201).body(ApiResponse.created(responseDTO, request.getRequestURI()));
 	}
 
+	
+	/**
+	 * 스튜디오 임시저장 수정 PUT 
+	 * - 기존 임시저장을 수정
+	 * - complete=true면 임시저장 → 확정 전환
+	 */
+	@PutMapping("/create/temp")
+	public ResponseEntity<ApiResponse<StudioResponseDTO>> editTempStudio(
+	        @RequestParam("studioSn") Long studioSn,
+	        @RequestParam(value = "complete", defaultValue = "false") boolean complete,
+	        @ModelAttribute StudioRequestDTO studioRequestDTO) {
+		
+	    try {
+	        StudioResponseDTO response = studioService.updateTempStudio(studioSn, studioRequestDTO, complete);
+	        
+	        String message = complete ? "스튜디오가 등록되었습니다." : "임시저장이 수정되었습니다.";
+	        return ResponseEntity.ok(ApiResponse.success(response, message));
+	        
+	    } catch (IllegalArgumentException | IllegalStateException e) {
+	        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+	                .body(ApiResponse.error(400, e.getMessage(), "/api/studio/create/temp"));
+	    } catch (Exception e) {
+	        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+	                .body(ApiResponse.error(500, "임시저장 수정 실패: " + e.getMessage(), "/api/studio/create/temp"));
+	    }	
+	}
+	
+	/**
+	 * 임시저장 삭제
+	 */
+	@DeleteMapping("/create/temp")
+	public ResponseEntity<ApiResponse<Void>> deleteTempStudio(
+	        @RequestParam("studioSn") Long studioSn,
+		@RequestParam(required = false, defaultValue = "1") Long mbrId, // 임시
+		 HttpServletRequest request) {
+		
+	    try {
+	        studioService.deleteTempStudio(studioSn);
+	        return ResponseEntity.ok(ApiResponse.success(null, "임시저장이 삭제되었습니다."));
+	        
+	    } catch (IllegalArgumentException | IllegalStateException e) {
+	        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+	                .body(ApiResponse.error(400, e.getMessage(), "/api/studio/create/temp"));
+	    } catch (Exception e) {
+	        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+	                .body(ApiResponse.error(500, "임시저장 삭제 실패: " + e.getMessage(), "/api/studio/create/temp"));
+	    }
+	}	
+	
 }

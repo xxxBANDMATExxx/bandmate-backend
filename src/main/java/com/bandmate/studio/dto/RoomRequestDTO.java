@@ -14,6 +14,6 @@ public class RoomRequestDTO {
 	private BigDecimal area;
 	private String roomSeparationCode;
 	private Integer hourUnitPrice;
-	private Integer minReservationHourBlockl;
+	private Integer minimumReservationHourBlock;
 	private List<MultipartFile> images;
 }

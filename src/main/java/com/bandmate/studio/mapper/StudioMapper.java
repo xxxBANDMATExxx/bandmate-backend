@@ -31,5 +31,18 @@ public interface StudioMapper {
 	
 	// 임시저장 스튜디오 조회
 	Studio getTempByMbrId(Long mbrId);
+
+	// 스튜디오 업데이트
+	int updateStudio(Studio studio);
+		
+	// 스튜디오 방 전체 삭제
+	int deleteRoomsById(Long studioSn);
+	
+	// 스튜디오 시설정보 전체 삭제
+	int deleteFacilitiesById(Long studioSn);
+	
+	// 스튜디오 삭제
+	int deleteStudioById(Long studioSn);
+
 	
 }
