@@ -63,8 +63,6 @@ public class JwtProvider {
     	// 2. 현재 시간 + 유효 시간(밀리초)을 더한 뒤, Date 객체로 변환합니다.
     	// (Date.from과 toInstant를 사용하면 정확한 절대 시간으로 변환됩니다)
     	Date validity = Date.from(nowInKorea.plusMinutes(this.tokenValidityInMinutes).toInstant());
-
-    	
     	
         return Jwts.builder()
                 .subject(username) // 'sub' 클레임 (주제)
