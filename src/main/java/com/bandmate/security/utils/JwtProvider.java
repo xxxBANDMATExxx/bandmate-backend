@@ -1,5 +1,7 @@
 package com.bandmate.security.utils;
 
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.Date;
 
 import javax.crypto.SecretKey;
@@ -30,9 +32,12 @@ public class JwtProvider {
     @Value("${jwt.secret-key}")
     private String secretString;
 
-    @Value("${jwt.expiration-ms}")
-    private long tokenValidityInMilliseconds;
+    @Value("${jwt.expiration-min}")
+    private long tokenValidityInMinutes;
 
+    @Value("${jwt.refresh-expiration-days}")
+    private long refreshTokenValidityIndays;
+    
     private SecretKey key;
 
     /**
@@ -51,17 +56,35 @@ public class JwtProvider {
      * @param role (사용자 권한)
      * @return 생성된 JWT 문자열
      */
-    public String createToken(String username, String role) {
-        long now = System.currentTimeMillis();
-        Date validity = new Date(now + this.tokenValidityInMilliseconds);
+    public String createAccessToken(String username, String role) {
+    	// 1. 한국 시간(Asia/Seoul) 기준으로 현재 시간을 가져옵니다.
+    	ZonedDateTime nowInKorea = ZonedDateTime.now(ZoneId.of("Asia/Seoul"));
+    	
+    	// 2. 현재 시간 + 유효 시간(밀리초)을 더한 뒤, Date 객체로 변환합니다.
+    	// (Date.from과 toInstant를 사용하면 정확한 절대 시간으로 변환됩니다)
+    	Date validity = Date.from(nowInKorea.plusMinutes(this.tokenValidityInMinutes).toInstant());
 
+    	
+    	
         return Jwts.builder()
                 .subject(username) // 'sub' 클레임 (주제)
                 .claim("role", role) // 'role' 커스텀 클레임
-                .issuedAt(new Date(now)) // 'iat' 클레임 (발급 시간)
+                .issuedAt(Date.from(nowInKorea.toInstant())) // 'iat' 클레임 (발급 시간)
                 .expiration(validity) // 'exp' 클레임 (만료 시간)
                 .signWith(key) // 사용할 암호화 키와 알고리즘 (key 객체에 알고리즘 정보가 포함됨)
                 .compact();
+    }
+    public String createRefreshToken(String username) {
+    	ZonedDateTime nowInKorea = ZonedDateTime.now(ZoneId.of("Asia/Seoul"));
+    	
+    	Date validity = Date.from(nowInKorea.plusDays(this.refreshTokenValidityIndays).toInstant());
+    	
+    	return Jwts.builder()
+    			   .subject(username)
+    			   .issuedAt(Date.from(nowInKorea.toInstant()))
+    			   .expiration(validity)
+    			   .signWith(key)
+    			   .compact();
     }
 
     /**

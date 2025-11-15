@@ -19,6 +19,7 @@
 	</insert>
 	
 	<select id="existsInBlackList" parameterType="String" resultType="boolean">
+		/* 로그아웃된 토큰 체크 */
 		SELECT EXISTS (
 			SELECT 
 				1
@@ -26,6 +27,8 @@
 				COMTNTOKENBLACKLIST
 			WHERE
 				TOKEN_VAL = #{tokenValue}
+				AND
+				EXPRA_DT > now()
 		)
 	</select>
 	
@@ -34,7 +37,50 @@
 		FROM
 			COMTNTOKENBLACKLIST
 		WHERE
-			EXPRA_DT &lt; NOW()
+			EXPRA_DT <![CDATA[<]]> NOW()
 	</delete>
 	
+	<insert id="saveRefreshToken">
+        INSERT INTO COMTNTOKENREFRESH (
+             TOKEN_VAL
+            ,MBR_ID
+            ,EXPRA_DT
+            ,FRST_REGIST_DT
+        ) VALUES (
+            #{tokenValue},
+            #{memberId},
+            #{expirationTime},
+            NOW()
+        )
+    </insert>
+
+	<select id="findRefreshToken"  parameterType="String" resultType="com.bandmate.auth.dto.RefreshTokenInfo">
+		SELECT 
+            REFRESH_TOKEN_SN  	AS refreshTokenSn,
+            MBR_ID 				AS memberId,
+            TOKEN_VAL 			AS tokenVal,
+            EXPRA_DT 			AS expraDt
+        FROM 
+            COMTNTOKENREFRESH
+        WHERE 
+            TOKEN_VAL = #{tokenValue}
+	</select>
+
+    <delete id="deleteRefreshToken">
+    	/* 로그아웃된 토큰 삭제 */
+        DELETE
+        FROM 
+        	COMTNTOKENREFRESH
+        WHERE 
+        	TOKEN_VAL = #{tokenValue}
+    </delete>
+
+    <delete id="deleteExpiredRefreshTokens">
+        /* 만료된 토큰 삭제*/
+        DELETE 
+        FROM 
+        	COMTNTOKENREFRESH
+        WHERE
+        	EXPRA_DT <![CDATA[<]]>  NOW()  
+    </delete>
 </mapper>

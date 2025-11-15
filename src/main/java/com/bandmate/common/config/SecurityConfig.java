@@ -34,11 +34,12 @@ public class SecurityConfig {
 	private static String[] PERMIT_REQUSET_URI = {
 			 "/api/auth/join"
 			,"/api/auth/login"
+			,"/api/auth/reissue"
 			,"/mapper/**"
-			,"/api/band/**"
-			,"/api/performance/**"
-			,"/api/studio/**"
+			,"api/band/**"
 			,"/api/guest/**"
+			,"/api/studio/**"
+			,"api/performance/**"
 	};
 	
 	private final JwtAuthenticationFilter jwtAuthenticationFilter; 
