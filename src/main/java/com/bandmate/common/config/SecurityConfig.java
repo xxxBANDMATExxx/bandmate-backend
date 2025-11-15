@@ -36,10 +36,10 @@ public class SecurityConfig {
 			,"/api/auth/login"
 			,"/api/auth/reissue"
 			,"/mapper/**"
-			,"api/band/**"
-			,"/api/guest/**"
+			,"/api/band/**"
+			,"/a pi/performance/**"
 			,"/api/studio/**"
-			,"api/performance/**"
+			,"/api/guest/**"
 	};
 	
 	private final JwtAuthenticationFilter jwtAuthenticationFilter; 
