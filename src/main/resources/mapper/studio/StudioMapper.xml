@@ -65,6 +65,25 @@
         );
     </insert>
 
+	<!-- 회원의 스튜디오 목록 조회 (확정된 것만) -->
+	<select id="getStudiosByMbrId" resultType="com.bandmate.studio.entity.Studio">
+	    /* 회원의 스튜디오 목록 조회 */
+	    SELECT 
+	        STUDIO_SN 			AS studioSn,
+	        MBR_ID 				AS mbrId,
+	        STUDIO_NM 			AS studioName,
+	        STUDIO_BGNG_TM 		AS studioBeginningTime,
+	        STUDIO_END_TM 		AS studioEndTime,
+	        STUDIO_TELNO 		AS studioTelephoneNumber,
+	        STUDIO_ADDR 		AS studioAddress,
+	        STUDIO_DTL_ADDR 	AS studioDetailAddress,
+	        STUDIO_STTS_CD 		AS studioStatusCode
+	     FROM STUDIO
+	    WHERE MBR_ID = #{mbrId}
+	      AND STUDIO_STTS_CD = 'studio_status_01'
+	    ORDER BY STUDIO_SN DESC
+	</select>
+
     <!-- 스튜디오 조회 -->
     <select id="getStudioInfoById" parameterType="long" resultType="com.bandmate.studio.entity.Studio">
         /* 스튜디오 조회 */
@@ -78,7 +97,7 @@
             STUDIO_ADDR 		AS studioAddress,
             STUDIO_DTL_ADDR 	AS studioDetailAddress,
             STUDIO_STTS_CD 		AS studioStatusCode
-        FROM STUDIO
+         FROM STUDIO
         WHERE STUDIO_SN = #{studioSn};
     </select>
     

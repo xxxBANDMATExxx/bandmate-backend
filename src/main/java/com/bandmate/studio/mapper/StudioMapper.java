@@ -20,6 +20,9 @@ public interface StudioMapper {
 	// 스튜디오 시설 등록
 	int insertFacility(StudioFacility facility);
 	
+	// 회원의 스튜디오 목록 조회
+	List<Studio> getStudiosByMbrId(Long mbrId);
+	
 	// 스튜디오 정보 조회(studioSn)
 	Studio getStudioInfoById(Long studioSn);
 	
