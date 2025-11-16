@@ -23,11 +23,11 @@ public class ComtnFile {
 		this.fileRegistrationDate = builder.fileRegistrationDate;
 	}
 
-	public String getfileNo() {
+	public String getfileIdx() {
 		return fileIdx;
 	}
 
-	public void setfileNo(String fileIdx) {
+	public void setfileIdx(String fileIdx) {
 		this.fileIdx = fileIdx;
 	}
 
@@ -39,11 +39,11 @@ public class ComtnFile {
 		this.originalFileName = originalFileName;
 	}
 
-	public String getFileNewName() {
+	public String getStorageFileName() {
 		return storageFileName;
 	}
 
-	public void setFileNewName(String storageFileName) {
+	public void setStorageFileName(String storageFileName) {
 		this.storageFileName = storageFileName;
 	}
 
