@@ -1,8 +1,11 @@
 package com.bandmate.studio.controller;
 
+import java.util.List;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -13,9 +16,15 @@ import org.springframework.web.bind.annotation.RestController;
 import com.bandmate.common.response.ApiResponse;
 import com.bandmate.security.model.CustomUserDetails;
 import com.bandmate.studio.dto.AvailableTimesResponseDTO;
+import com.bandmate.studio.dto.CancelReservationRequestDTO;
+import com.bandmate.studio.dto.CancelReservationResponseDTO;
+import com.bandmate.studio.dto.MyReservationResponseDTO;
 import com.bandmate.studio.dto.ReservationDetailResponseDTO;
 import com.bandmate.studio.dto.ReservationRequestDTO;
 import com.bandmate.studio.dto.ReservationResponseDTO;
+import com.bandmate.studio.dto.StatisticsResponseDTO;
+import com.bandmate.studio.dto.StudioReservationListResponseDTO;
+import com.bandmate.studio.dto.TodayReservationListResponseDTO;
 import com.bandmate.studio.service.ReservationService;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -70,8 +79,116 @@ public class ReservationController {
             HttpServletRequest request) {
         
         Long memberId = userDetails.getMemberInfo().getMemberId();
-        ReservationDetailResponseDTO responseDTO = reservationService.getReservationDetail(reservationSn, memberId);
+        String nickname = userDetails.getMemberInfo().getMemberNickname();
+        String email = userDetails.getMemberInfo().getMemberEmail();
+        
+        ReservationDetailResponseDTO responseDTO = reservationService.getReservationDetail(
+            reservationSn, 
+            memberId,
+            nickname,
+            email
+        );
         
         return ResponseEntity.ok(ApiResponse.success(responseDTO, request.getRequestURI()));
     }
+    
+    
+    /**
+     * 내 예약 목록 조회 (구매자)
+     * GET /api/studio/reservations/my?status=전체&startDate=2025-01-01&endDate=2025-12-31
+     */
+    @GetMapping("/reservations/my")
+    public ResponseEntity<ApiResponse<List<MyReservationResponseDTO>>> getMyReservations(
+            @RequestParam(required = false, defaultValue = "전체") String status,
+            @RequestParam(required = false) String startDate,
+            @RequestParam(required = false) String endDate,
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            HttpServletRequest request) {
+        
+        Long memberId = userDetails.getMemberInfo().getMemberId();
+        List<MyReservationResponseDTO> responseDTO = reservationService.getMyReservations(
+            memberId, status, startDate, endDate
+        );
+        
+        return ResponseEntity.ok(ApiResponse.success(responseDTO, request.getRequestURI()));
+    }
+
+    /**
+     * 스튜디오별 예약 목록 조회 (판매자)
+     * GET /api/studio/{studioSn}/reservations?status=전체&date=2025-11-19&roomSn=1
+     */
+    @GetMapping("/{studioSn}/reservations")
+    public ResponseEntity<ApiResponse<StudioReservationListResponseDTO>> getStudioReservations(
+            @PathVariable Long studioSn,
+            @RequestParam(required = false, defaultValue = "전체") String status,
+            @RequestParam(required = false) String date,
+            @RequestParam(required = false) Long roomSn,
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            HttpServletRequest request) {
+        
+        Long memberId = userDetails.getMemberInfo().getMemberId();
+        StudioReservationListResponseDTO responseDTO = reservationService.getStudioReservations(
+            studioSn, memberId, status, date, roomSn
+        );
+        
+        return ResponseEntity.ok(ApiResponse.success(responseDTO, request.getRequestURI()));
+    }
+
+    /**
+     * 예약 취소
+     * PATCH /api/studio/reservations/{reservationSn}/cancel
+     */
+    @PatchMapping("/reservations/{reservationSn}/cancel")  // ✅ PATCH 또는 PUT
+    public ResponseEntity<ApiResponse<CancelReservationResponseDTO>> cancelReservation(
+            @PathVariable Long reservationSn,
+            @RequestBody(required = false) CancelReservationRequestDTO requestDTO,
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            HttpServletRequest request) {
+        
+        Long memberId = userDetails.getMemberInfo().getMemberId();
+        String cancelReason = (requestDTO != null) ? requestDTO.getCancelReason() : null;
+        
+        CancelReservationResponseDTO responseDTO = reservationService.cancelReservation(
+            reservationSn, memberId, cancelReason
+        );
+        
+        return ResponseEntity.ok(ApiResponse.success(responseDTO, "예약이 취소되었습니다."));
+    }
+
+    /**
+     * 오늘의 예약 현황 (판매자)
+     * GET /api/studio/{studioSn}/reservations/today
+     */
+    @GetMapping("/{studioSn}/reservations/today")
+    public ResponseEntity<ApiResponse<TodayReservationListResponseDTO>> getTodayReservations(
+            @PathVariable Long studioSn,
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            HttpServletRequest request) {
+        
+        Long memberId = userDetails.getMemberInfo().getMemberId();
+        TodayReservationListResponseDTO responseDTO = reservationService.getTodayReservations(
+            studioSn, memberId
+        );
+        
+        return ResponseEntity.ok(ApiResponse.success(responseDTO, request.getRequestURI()));
+    }
+
+    /**
+     * 스튜디오 통계 (판매자)
+     * GET /api/studio/{studioSn}/statistics
+     */
+    @GetMapping("/{studioSn}/statistics")
+    public ResponseEntity<ApiResponse<StatisticsResponseDTO>> getStudioStatistics(
+            @PathVariable Long studioSn,
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            HttpServletRequest request) {
+        
+        Long memberId = userDetails.getMemberInfo().getMemberId();
+        StatisticsResponseDTO responseDTO = reservationService.getStudioStatistics(
+            studioSn, memberId
+        );
+        
+        return ResponseEntity.ok(ApiResponse.success(responseDTO, request.getRequestURI()));
+    }
+    
 }
