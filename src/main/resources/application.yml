@@ -16,6 +16,20 @@ spring:
       max-file-size: 10MB
       max-request-size: 50MB
       file-size-threshold: 1MB
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: mieinx322@gmail.com
+    password: huxbtxsgvhporwyz
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+          ssl:
+            trust: "*"
+            checkserveridentity: false
 
 # Server Port	
 server:

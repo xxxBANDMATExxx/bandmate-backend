@@ -1,7 +1,9 @@
 package com.bandmate.auth.service;
 
 import java.text.SimpleDateFormat;
+import java.time.LocalDateTime;
 import java.util.Date;
+import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -13,7 +15,11 @@ import com.bandmate.auth.dto.Account;
 import com.bandmate.auth.dto.RefreshTokenInfo;
 import com.bandmate.auth.dto.ReissueRequest;
 import com.bandmate.auth.dto.ReissueResponse;
+import com.bandmate.auth.dto.RequestResetPassword;
+import com.bandmate.auth.dto.ResetPassword;
+import com.bandmate.auth.entity.Password;
 import com.bandmate.auth.mapper.AuthMapper;
+import com.bandmate.common.email.EmailService;
 import com.bandmate.exception.CustomException;
 import com.bandmate.exception.ErrorCode;
 import com.bandmate.member.dto.Role;
@@ -33,6 +39,7 @@ public class AuthService {
 	private final AuthMapper authMapper;
 	private final JwtProvider jwtProvider;
 	private final AuthenticationManager authenticationManager;
+	private final EmailService emailService;
 	
 	public Account join(Account account) {
 		
@@ -111,4 +118,44 @@ public class AuthService {
 								  .refreshToken(newRefreshToken)
 								  .build();
 		}
+	
+	public void sendPasswordResetEmail(RequestResetPassword requestResetPassword) {
+		String email = requestResetPassword.getMemberEmail();
+		
+		Member member = memberMapper.findByEmail(email)
+									.orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
+		
+		String tokenValue = UUID.randomUUID().toString();
+		LocalDateTime expiryDate = LocalDateTime.now().plusHours(1);
+		
+		Password resetToken = new Password(tokenValue , member , expiryDate);
+		authMapper.save(resetToken);
+		
+		emailService.sendPasswordResetEmail(member.getMemberEmail(), tokenValue);
+	}
+	
+	public void resetPassword(ResetPassword resetPassword) {
+		
+		String tokenValue = resetPassword.getToken();
+		String newPassword = resetPassword.getNewPassword();
+		String confirmPassword = resetPassword.getConfirmNewPassword();
+		
+		if(!newPassword.equals(confirmPassword)) {
+			throw new CustomException(ErrorCode.PASSWORD_MISMATCH);
+		}
+		Password token = authMapper.findByToken(tokenValue)
+								   .orElseThrow(() -> new CustomException(ErrorCode.INVALID_TOKEN));
+		
+		if(token.isExpired()) {
+			authMapper.deleteById(token.getId());
+			throw new CustomException(ErrorCode.EXPIRED_TOKEN);
+		}
+		Member member = token.getMember();
+		if(member == null || member.getMemberId() == null) {
+			throw new CustomException(ErrorCode.USER_NOT_FOUND);
+		}
+		String encodedPassword = passwordEncoder.encode(newPassword);
+		memberMapper.updatePassword(member.getMemberId(), encodedPassword);
+		authMapper.deleteById(token.getId());
+	}
 }

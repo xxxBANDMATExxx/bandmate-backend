@@ -6,6 +6,7 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
 import com.bandmate.auth.dto.RefreshTokenInfo;
+import com.bandmate.auth.entity.Password;
 
 @Mapper
 public interface AuthMapper {
@@ -35,6 +36,14 @@ public interface AuthMapper {
 	void deleteRefreshToken(@Param("tokenValue") String tokenValue);
 	
 	void deleteExpiredRefreshTokens();
+	
+	// 아래는 비밀번호 찾기에 관한 것
+	
+	void save(Password resetToken);
+	
+	Optional<Password> findByToken(String token);
+
+	void deleteById(Long id);
 	
 }
 

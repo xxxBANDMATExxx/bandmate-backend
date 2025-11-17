@@ -83,4 +83,52 @@
         WHERE
         	EXPRA_DT <![CDATA[<]]>  NOW()  
     </delete>
+    
+	<resultMap id="passwordResultMap" type="com.bandmate.auth.entity.Password">
+        	<id property="id" 				column="PASSWORD_RESET_TOKEN_SN"/>
+        
+        	<result property="token" 		column="TOKEN_VAL"/>
+        	<result property="expiryDate" 	column="EXPRA_DT"/>
+        	<association property="member" 	javaType="com.bandmate.member.entity.Member">
+            <id property="memberId" 		column="MBR_ID"/> 
+            <result property="memberEmail" 	column="MBR_EML"/>
+        </association>
+    </resultMap>
+
+    <insert id="save" parameterType="com.bandmate.auth.entity.Password"
+            useGeneratedKeys="true" keyProperty="id">
+        
+        INSERT INTO COMTNPASSWORDRESETTOKEN (
+            MBR_ID
+           ,TOKEN_VAL
+           ,EXPRA_DT
+           ,USE_YN
+           ,FRST_REGIST_DT
+        ) VALUES (
+            #{member.memberId} ,#{token}           ,#{expiryDate}      ,'N'
+           ,NOW()
+        )
+    </insert>
+
+    <select id="findByToken" parameterType="String" resultMap="passwordResultMap">
+        SELECT
+            T.PASSWORD_RESET_TOKEN_SN
+           ,T.MBR_ID
+           ,T.TOKEN_VAL
+           ,T.EXPRA_DT
+           ,M.MBR_EML FROM
+            COMTNPASSWORDRESETTOKEN T
+        INNER JOIN MBR M 
+        	ON T.MBR_ID = M.MBR_ID WHERE
+            T.TOKEN_VAL = #{token}
+          AND
+          	 T.USE_YN = 'N'
+    </select>
+
+    <delete id="deleteById" parameterType="Long">
+        DELETE FROM
+        	 COMTNPASSWORDRESETTOKEN
+        WHERE
+            PASSWORD_RESET_TOKEN_SN = #{id}
+    </delete>
 </mapper>
