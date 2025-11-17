@@ -16,6 +16,8 @@ public interface MemberMapper {
 	int saveAccount(Account account);
 	
 	// 이메일로 회원 조회
+	void resetPassword(@Param("memberId") Long memberId, @Param("newPassword") String newPassword);
+
 	Optional<Member> findByEmail(@Param("memberEmail") String memberEmail);
 	
 	// 닉네임 중복 확인
