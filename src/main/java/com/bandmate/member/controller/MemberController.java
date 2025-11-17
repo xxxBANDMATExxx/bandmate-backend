@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.bandmate.common.response.ApiResponse;
 import com.bandmate.member.entity.Member;
+import com.bandmate.security.model.CustomUserDetails;
 
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
@@ -26,7 +27,7 @@ public class MemberController {
 	@PreAuthorize("hasRole('ROLE_USER')")
 	public ResponseEntity<?> getUserInfo(@RequestParam(name = "id") String userId, HttpServletRequest request, Authentication authentication) {
 		
-		var memberInfo = (Member) authentication.getPrincipal();
+		var memberInfo = (CustomUserDetails) authentication.getPrincipal();
 		
 		log.info("인증받은 객체:{}", memberInfo);
 		

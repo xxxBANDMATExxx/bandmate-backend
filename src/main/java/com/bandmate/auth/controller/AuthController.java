@@ -20,7 +20,6 @@ import com.bandmate.auth.dto.LoginRequest;
 import com.bandmate.auth.dto.LoginResponse;
 import com.bandmate.auth.dto.ReissueRequest;
 import com.bandmate.auth.dto.ReissueResponse;
-import com.bandmate.auth.mapper.AuthMapper;
 import com.bandmate.auth.service.AuthService;
 import com.bandmate.common.response.ApiResponse;
 import com.bandmate.exception.CustomException;
@@ -105,6 +104,16 @@ public class AuthController {
 						.ok()
 						.body(ApiResponse.success(reponse, "토큰 재발급 성공"));
 	}
+	
+//	// 비밀번호 찾기 (이메일 인증)
+//	@PostMapping("/password-reset-request")
+//	public ResponseEntity<?> requestPasswordRest(@RequestBody PasswordResetRequestDto passwordResetRequestDto){
+//		try {
+//			memberService.sendPasswordResetEmail(passwordResetRequestDto);
+//			return ResponseEntity.ok("비밀번호 재설정 이메일을 발송했습니다.");
+//		} catch ()
+//	} 
+	
 }
 	
 
