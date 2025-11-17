@@ -55,4 +55,13 @@
 		WHERE
 			MBR_EML = #{memberEmail};
 	</select>
+	
+	<update id="updatePassword">
+		UPDATE
+			MBR
+		SET
+			MBR_PSWD = #{newPassword}
+		WHERE
+			MBR_ID = #{memberId}
+	</update>
 </mapper>

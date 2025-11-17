@@ -40,6 +40,8 @@ public class SecurityConfig {
 			,"/api/studio/**"
 			,"/api/guest/**"
 			,"/api/auth/reissue"
+			,"/api/auth/password-reset-request"
+			,"/api/auth/reset-password"
 	};
 	
 	private final JwtAuthenticationFilter jwtAuthenticationFilter; 
