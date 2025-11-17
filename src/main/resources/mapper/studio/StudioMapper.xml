@@ -117,6 +117,22 @@
         WHERE STUDIO_SN = #{studioSn};
     </select>
 
+	<!-- 방 단일 조회 -->
+	<select id="getRoomById" parameterType="long" resultType="com.bandmate.studio.entity.StudioRoom">
+	    /* 방 단일 조회 */
+	    SELECT 
+	        ROOM_SN             AS roomSn,
+	        STUDIO_SN           AS studioSn,
+	        ROOM_NM             AS roomName,
+	        ROOM_CN             AS roomContent,
+	        AREA                AS area,
+	        ROOM_SE_CODE        AS roomSeparationCode,
+	        HR_UNTPRC           AS hourUnitPrice,
+	        MIN_RSVT_HR_BLCK    AS minimumReservationHourBlock
+	    FROM STUDIOROOM
+	    WHERE ROOM_SN = #{roomSn}
+	</select>
+
 	<!-- 스튜디오 시설 목록 조회 -->
 	<select id="getStudioFacilitiesInfoById" parameterType="long" resultType="com.bandmate.studio.entity.StudioFacility">
         /* 스튜디오 시설 목록 조회 */

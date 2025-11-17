@@ -29,6 +29,9 @@ public interface StudioMapper {
 	// 스튜디오 방 정보 조회(studioSn)	
 	List<StudioRoom> getStudioRoomsInfoById(Long studioSn);
 	
+	// 방 단일 조회 (roomSn으로)
+	StudioRoom getRoomById(Long roomSn);
+	
 	// 스튜디오 시설 정보 조회(studioSn)	
 	List<StudioFacility> getStudioFacilitiesInfoById(Long studioSn);
 	
