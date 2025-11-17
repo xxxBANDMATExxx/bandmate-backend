@@ -13,16 +13,24 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.bandmate.exception.CustomException;
 import com.bandmate.exception.ErrorCode;
+import com.bandmate.member.mapper.MemberMapper;
 import com.bandmate.studio.dto.AvailableTimeBlockDTO;
 import com.bandmate.studio.dto.AvailableTimesResponseDTO;
 import com.bandmate.studio.dto.BookerInfoDTO;
+import com.bandmate.studio.dto.CancelReservationResponseDTO;
+import com.bandmate.studio.dto.MyReservationResponseDTO;
 import com.bandmate.studio.dto.OperatingHoursDTO;
 import com.bandmate.studio.dto.ReservationDetailResponseDTO;
 import com.bandmate.studio.dto.ReservationRequestDTO;
 import com.bandmate.studio.dto.ReservationResponseDTO;
 import com.bandmate.studio.dto.RoomInfoDTO;
+import com.bandmate.studio.dto.StatisticsResponseDTO;
+import com.bandmate.studio.dto.StudioReservationListResponseDTO;
+import com.bandmate.studio.dto.StudioReservationResponseDTO;
 import com.bandmate.studio.dto.TimeBlockRequestDTO;
 import com.bandmate.studio.dto.TimeBlockResponseDTO;
+import com.bandmate.studio.dto.TodayReservationListResponseDTO;
+import com.bandmate.studio.dto.TodayReservationResponseDTO;
 import com.bandmate.studio.entity.Reservation;
 import com.bandmate.studio.entity.ReservationTimeDetail;
 import com.bandmate.studio.entity.Studio;
@@ -41,6 +49,8 @@ public class ReservationService {
 
     private final ReservationMapper reservationMapper;
     private final StudioMapper studioMapper;
+    private final MemberMapper memberMapper;
+    
     
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd");
     private static final DateTimeFormatter TIME_FORMATTER = DateTimeFormatter.ofPattern("HH:mm");
@@ -116,7 +126,7 @@ public class ReservationService {
         reservation.setRoomSn(requestDTO.getRoomSn());
         reservation.setMemberId(memberId);
         reservation.setReservationDate(reservationDate);
-        reservation.setReservationStatusCode("PENDING_PAYMENT");
+        reservation.setReservationStatusCode("rsvt_stts_01");  // ✅ 변경: 예약확정
         
         // 총 금액 계산
         int totalHours = calculateTotalHours(requestDTO.getTimeBlocks());
@@ -140,7 +150,12 @@ public class ReservationService {
     /**
      * 예약 상세 조회
      */
-    public ReservationDetailResponseDTO getReservationDetail(Long reservationSn, Long memberId) {
+    public ReservationDetailResponseDTO getReservationDetail(
+            Long reservationSn, 
+            Long memberId,
+            String currentUserNickname,
+            String currentUserEmail) {
+        
         // 1. 예약 조회
         Reservation reservation = reservationMapper.getReservationById(reservationSn);
         if (reservation == null) {
@@ -151,7 +166,6 @@ public class ReservationService {
         StudioRoom room = validateRoom(reservation.getRoomSn());
         Studio studio = getStudioByRoomSn(reservation.getRoomSn());
         
-        // 본인 예약이거나 스튜디오 소유자만 조회 가능
         if (!reservation.getMemberId().equals(memberId) && !studio.getMbrId().equals(memberId)) {
             throw new IllegalArgumentException("예약을 조회할 권한이 없습니다.");
         }
@@ -160,7 +174,15 @@ public class ReservationService {
         List<ReservationTimeDetail> timeDetails = reservationMapper.getReservationTimeDetailsByReservationSn(reservationSn);
         
         // 4. 응답 생성
-        return convertToReservationDetailResponseDTO(reservation, room, studio, timeDetails);
+        return convertToReservationDetailResponseDTO(
+            reservation, 
+            room, 
+            studio, 
+            timeDetails, 
+            memberId,
+            currentUserNickname,
+            currentUserEmail
+        );
     }
 
     // ============================================
@@ -432,7 +454,10 @@ public class ReservationService {
             Reservation reservation,
             StudioRoom room,
             Studio studio,
-            List<ReservationTimeDetail> timeDetails) {
+            List<ReservationTimeDetail> timeDetails,
+            Long currentMemberId,
+            String currentUserNickname,
+            String currentUserEmail) {
         
         List<TimeBlockResponseDTO> timeBlocks = timeDetails.stream()
             .map(detail -> new TimeBlockResponseDTO(
@@ -441,13 +466,19 @@ public class ReservationService {
             ))
             .collect(Collectors.toList());
         
-        // TODO: 회원 정보 조회 로직 추가 필요 (MemberMapper)
-        // 현재는 임시로 memberId만 사용
-        BookerInfoDTO booker = new BookerInfoDTO(
-            reservation.getMemberId(),
-            "임시 닉네임",  // TODO: 실제 회원 정보에서 가져오기
-            "temp@example.com"  // TODO: 실제 회원 정보에서 가져오기
-        );
+        // 예약자 정보
+        BookerInfoDTO booker;
+        if (reservation.getMemberId().equals(currentMemberId)) {
+            // ✅ 본인 예약: JWT에서 가져온 정보 사용
+            booker = new BookerInfoDTO(
+                reservation.getMemberId(),
+                currentUserNickname,  // ✅ 변수 사용!
+                currentUserEmail       // ✅ 변수 사용!
+            );
+        } else {
+            // ✅ 스튜디오 소유자가 다른 사람 예약 조회: DB에서 조회
+            booker = getMemberInfo(reservation.getMemberId());
+        }
         
         RoomInfoDTO roomInfo = new RoomInfoDTO(
             room.getRoomSn(),
@@ -468,4 +499,395 @@ public class ReservationService {
             reservation.getCreatedDateTime().format(DATETIME_FORMATTER)
         );
     }
+    
+    
+    /**
+     * 회원 정보 조회 (DB에서)
+     */
+    private BookerInfoDTO getMemberInfo(Long memberId) {
+        // TODO: MemberMapper 추가 후 구현
+        // Member member = memberMapper.getMemberById(memberId);
+        // return new BookerInfoDTO(member.getMemberId(), member.getNickname(), member.getEmail());
+        
+        // 임시
+        return new BookerInfoDTO(memberId, "조회필요", "조회필요");
+    }    
+    
+    
+    /**
+     * 내 예약 목록 조회 (구매자)
+     */
+    public List<MyReservationResponseDTO> getMyReservations(
+            Long memberId, 
+            String status, 
+            String startDate, 
+            String endDate) {
+        
+        // 1. 기본값 설정
+        if (startDate == null || startDate.isEmpty()) {
+            startDate = LocalDate.now().minusYears(1).toString();
+        }
+        if (endDate == null || endDate.isEmpty()) {
+            endDate = LocalDate.now().toString();
+        }
+        
+        // 2. 상태 코드 변환
+        String statusCode = convertStatusToCode(status);
+        
+        // 3. 예약 목록 조회
+        List<Reservation> reservations = reservationMapper.getMyReservations(
+            memberId, statusCode, startDate, endDate
+        );
+        
+        // 4. DTO 변환
+        return reservations.stream()
+            .map(this::convertToMyReservationDTO)
+            .collect(Collectors.toList());
+    }
+
+    /**
+     * 스튜디오별 예약 목록 조회 (판매자)
+     */
+    public StudioReservationListResponseDTO getStudioReservations(
+            Long studioSn,
+            Long memberId,
+            String status,
+            String date,
+            Long roomSn) {
+        
+        // 1. 권한 검증: 스튜디오 소유자만 조회 가능
+        Studio studio = studioMapper.getStudioInfoById(studioSn);
+        if (studio == null) {
+            throw new IllegalArgumentException("존재하지 않는 스튜디오입니다.");
+        }
+        if (!studio.getMbrId().equals(memberId)) {
+            throw new IllegalArgumentException("본인의 스튜디오만 조회할 수 있습니다.");
+        }
+        
+        // 2. 상태 코드 변환
+        String statusCode = convertStatusToCode(status);
+        
+        // 3. 예약 목록 조회
+        List<Reservation> reservations = reservationMapper.getStudioReservations(
+            studioSn, statusCode, date, roomSn
+        );
+        
+        // 4. DTO 변환
+        List<StudioReservationResponseDTO> reservationDTOs = reservations.stream()
+            .map(this::convertToStudioReservationDTO)
+            .collect(Collectors.toList());
+        
+        return new StudioReservationListResponseDTO(
+            studio.getStudioSn(),
+            studio.getStudioName(),
+            reservationDTOs
+        );
+    }
+
+    /**
+     * 예약 취소
+     */
+    public CancelReservationResponseDTO cancelReservation(Long reservationSn, Long memberId, String cancelReason) {
+        // 1. 예약 조회 및 권한 검증
+        Reservation reservation = validateReservationForCancel(reservationSn, memberId);
+        
+        // 2. 취소 가능 조건 검증
+        validateCancelConditions(reservation);
+        
+        // 3. 취소자 구분 (예약자 vs 스튜디오 소유자)
+        String canceledBy = determineCanceledBy(reservation, memberId);
+        
+        // 4. 취소 처리
+        processCancellation(reservation, memberId, cancelReason);
+        
+        // 5. 응답 생성
+        return new CancelReservationResponseDTO(
+            reservation.getReservationSn(),
+            canceledBy,
+            LocalDateTime.now().format(DATETIME_FORMATTER),
+            cancelReason,
+            "예약이 취소되었습니다."
+        );
+    }
+
+    /**
+     * 오늘의 예약 현황 (판매자)
+     */
+    public TodayReservationListResponseDTO getTodayReservations(Long studioSn, Long memberId) {
+        // 1. 권한 검증
+        Studio studio = validateStudioOwner(studioSn, memberId);
+        
+        // 2. 오늘의 예약 조회
+        List<Reservation> reservations = reservationMapper.getTodayReservations(studioSn);
+        
+        // 3. DTO 변환
+        List<TodayReservationResponseDTO> todayReservations = reservations.stream()
+            .map(this::convertToTodayReservationDTO)
+            .collect(Collectors.toList());
+        
+        return new TodayReservationListResponseDTO(
+            studio.getStudioSn(),
+            studio.getStudioName(),
+            LocalDate.now().toString(),
+            todayReservations
+        );
+    }
+
+    /**
+     * 스튜디오 통계 (판매자)
+     */
+    public StatisticsResponseDTO getStudioStatistics(Long studioSn, Long memberId) {
+        // 1. 권한 검증
+        Studio studio = validateStudioOwner(studioSn, memberId);
+        
+        // 2. 통계 조회
+        Integer todayCount = reservationMapper.countTodayReservations(studioSn);
+        Integer monthlyCount = reservationMapper.countMonthlyReservations(studioSn);
+        Integer monthlyRevenue = reservationMapper.sumMonthlyRevenue(studioSn);
+        
+        // 3. null 처리
+        if (todayCount == null) todayCount = 0;
+        if (monthlyCount == null) monthlyCount = 0;
+        if (monthlyRevenue == null) monthlyRevenue = 0;
+        
+        return new StatisticsResponseDTO(
+            studio.getStudioSn(),
+            studio.getStudioName(),
+            todayCount,
+            monthlyCount,
+            monthlyRevenue
+        );
+    }
+
+    // ============================================
+    // 🔧 Phase 2 Private 공통 메서드들
+    // ============================================
+
+    /**
+     * 상태 문자열 → 상태 코드 변환
+     */
+    private String convertStatusToCode(String status) {
+        if (status == null || status.equals("전체")) {
+            return null;  // 전체 조회
+        }
+        
+        return switch (status) {
+            case "예약완료" -> "rsvt_stts_01";
+            case "예약취소" -> "rsvt_stts_02";
+            case "이용완료" -> "rsvt_stts_03";
+            default -> null;
+        };
+    }
+
+    /**
+     * 상태 코드 → 상태 문자열 변환
+     */
+    private String convertCodeToStatus(String statusCode) {
+        return switch (statusCode) {
+            case "rsvt_stts_01" -> "예약완료";
+            case "rsvt_stts_02" -> "예약취소";
+            case "rsvt_stts_03" -> "이용완료";
+            default -> "알 수 없음";
+        };
+    }
+
+    /**
+     * 시간 블록 문자열 조합
+     */
+    private String combineTimeBlocks(List<ReservationTimeDetail> timeDetails) {
+        if (timeDetails == null || timeDetails.isEmpty()) {
+            return "";
+        }
+        
+        return timeDetails.stream()
+            .map(detail -> {
+                String start = detail.getReservationBeginningTime().toLocalTime().format(TIME_FORMATTER);
+                String end = detail.getReservationEndTime().toLocalTime().format(TIME_FORMATTER);
+                return start + "-" + end;
+            })
+            .collect(Collectors.joining(", "));
+    }
+
+    /**
+     * 시간 슬롯 조합 (연속된 시간은 시작-끝만)
+     */
+    private String combineTimeSlot(List<ReservationTimeDetail> timeDetails) {
+        if (timeDetails == null || timeDetails.isEmpty()) {
+            return "";
+        }
+        
+        // 시작 시간과 끝 시간만 표시
+        LocalTime firstStart = timeDetails.get(0).getReservationBeginningTime().toLocalTime();
+        LocalTime lastEnd = timeDetails.get(timeDetails.size() - 1).getReservationEndTime().toLocalTime();
+        
+        return firstStart.format(TIME_FORMATTER) + " - " + lastEnd.format(TIME_FORMATTER);
+    }
+
+    /**
+     * Entity → MyReservationResponseDTO 변환
+     */
+    private MyReservationResponseDTO convertToMyReservationDTO(Reservation reservation) {
+        // 방 정보 조회
+    	StudioRoom room = validateRoom(reservation.getRoomSn());
+        Studio studio = studioMapper.getStudioInfoById(room.getStudioSn());
+        
+        // 시간 블록 조회 및 조합
+        List<ReservationTimeDetail> timeDetails = 
+            reservationMapper.getReservationTimeDetailsByReservationSn(reservation.getReservationSn());
+        String timeBlocks = combineTimeBlocks(timeDetails);
+        
+        return new MyReservationResponseDTO(
+            reservation.getReservationSn(),
+            reservation.getOrderId(),
+            reservation.getReservationDate().toString(),
+            studio.getStudioName(),
+            room.getRoomName(),
+            timeBlocks,
+            reservation.getTotalAmount(),
+            convertCodeToStatus(reservation.getReservationStatusCode()),
+            reservation.getCreatedDateTime().format(DATETIME_FORMATTER)
+        );
+    }
+
+    /**
+     * Entity → StudioReservationResponseDTO 변환
+     */
+    private StudioReservationResponseDTO convertToStudioReservationDTO(Reservation reservation) {
+        // 방 정보 조회
+    	StudioRoom room = validateRoom(reservation.getRoomSn());
+        
+        // 시간 블록 조회 및 조합
+        List<ReservationTimeDetail> timeDetails = 
+            reservationMapper.getReservationTimeDetailsByReservationSn(reservation.getReservationSn());
+        String timeBlocks = combineTimeBlocks(timeDetails);
+        
+        // 예약자 정보 조회
+        BookerInfoDTO booker = getMemberInfo(reservation.getMemberId());
+        
+        return new StudioReservationResponseDTO(
+            reservation.getReservationSn(),
+            reservation.getOrderId(),
+            reservation.getReservationDate().toString(),
+            room.getRoomName(),
+            timeBlocks,
+            booker.nickname(),
+            "010-****-****",  // TODO: 전화번호 마스킹 처리
+            reservation.getTotalAmount(),
+            convertCodeToStatus(reservation.getReservationStatusCode()),
+            reservation.getCreatedDateTime().format(DATETIME_FORMATTER)
+        );
+    }
+
+    /**
+     * Entity → TodayReservationResponseDTO 변환
+     */
+    private TodayReservationResponseDTO convertToTodayReservationDTO(Reservation reservation) {
+        // 방 정보 조회
+    	StudioRoom room = validateRoom(reservation.getRoomSn());
+        Studio studio = studioMapper.getStudioInfoById(room.getStudioSn());
+        
+        // 시간 블록 조회 및 조합
+        List<ReservationTimeDetail> timeDetails = 
+            reservationMapper.getReservationTimeDetailsByReservationSn(reservation.getReservationSn());
+        String timeSlot = combineTimeSlot(timeDetails);
+        
+        // 예약자 정보 조회
+        BookerInfoDTO booker = getMemberInfo(reservation.getMemberId());
+        
+        return new TodayReservationResponseDTO(
+            reservation.getReservationSn(),
+            studio.getStudioName() + " - " + room.getRoomName(),
+            timeSlot,
+            booker.nickname(),
+            convertCodeToStatus(reservation.getReservationStatusCode())
+        );
+    }
+
+    /**
+     * 취소 가능한 예약인지 검증 및 조회
+     */
+    private Reservation validateReservationForCancel(Long reservationSn, Long memberId) {
+        // 예약 조회
+        Reservation reservation = reservationMapper.getReservationById(reservationSn);
+        if (reservation == null) {
+            throw new IllegalArgumentException("존재하지 않는 예약입니다.");
+        }
+        
+        // 권한 검증: 예약자 본인 또는 스튜디오 소유자
+        StudioRoom room = validateRoom(reservation.getRoomSn());
+        Studio studio = studioMapper.getStudioInfoById(room.getStudioSn());
+        
+        boolean isBooker = reservation.getMemberId().equals(memberId);
+        boolean isStudioOwner = studio.getMbrId().equals(memberId);
+        
+        if (!isBooker && !isStudioOwner) {
+            throw new IllegalArgumentException("예약을 취소할 권한이 없습니다.");
+        }
+        
+        return reservation;
+    }
+
+    /**
+     * 취소 가능 조건 검증
+     */
+    private void validateCancelConditions(Reservation reservation) {
+        // 1. 상태 확인
+        if ("rsvt_stts_02".equals(reservation.getReservationStatusCode())) {
+            throw new IllegalStateException("이미 취소된 예약입니다.");
+        }
+        
+        if ("rsvt_stts_03".equals(reservation.getReservationStatusCode())) {
+            throw new IllegalStateException("이용 완료된 예약은 취소할 수 없습니다.");
+        }
+        
+        // 2. 날짜 확인 (예약 당일 또는 지난 날짜는 취소 불가)
+        LocalDate today = LocalDate.now();
+        if (reservation.getReservationDate().isBefore(today) || 
+            reservation.getReservationDate().equals(today)) {
+            throw new IllegalStateException("예약 당일 또는 지난 예약은 취소할 수 없습니다.");
+        }
+    }
+
+    /**
+     * 취소자 구분 (예약자 vs 스튜디오 소유자)
+     */
+    private String determineCanceledBy(Reservation reservation, Long memberId) {
+        if (reservation.getMemberId().equals(memberId)) {
+            return "BUYER";
+        } else {
+            return "SELLER";
+        }
+    }
+
+    /**
+     * 취소 처리
+     */
+    private void processCancellation(Reservation reservation, Long memberId, String cancelReason) {
+        reservation.setReservationStatusCode("rsvt_stts_02");  // 예약취소
+        reservation.setCancelMemberId(memberId);
+        reservation.setCancelDateTime(LocalDateTime.now());
+        reservation.setCancelReason(cancelReason);
+        
+        int count = reservationMapper.updateReservation(reservation);
+        if (count > 0) {
+            log.info("예약 취소 완료: reservationSn={}", reservation.getReservationSn());
+        }
+    }
+
+    /**
+     * 스튜디오 소유자 검증
+     */
+    private Studio validateStudioOwner(Long studioSn, Long memberId) {
+        Studio studio = studioMapper.getStudioInfoById(studioSn);
+        if (studio == null) {
+            throw new IllegalArgumentException("존재하지 않는 스튜디오입니다.");
+        }
+        
+        if (!studio.getMbrId().equals(memberId)) {
+            throw new IllegalArgumentException("본인의 스튜디오만 조회할 수 있습니다.");
+        }
+        
+        return studio;
+    }
+    
 }
