@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+  PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.bandmate.auth.mapper.AuthMapper">
+
+	<insert id="insertBlacklist" >
+		INSERT INTO COMTNTOKENBLACKLIST (
+			TOKEN_VAL
+           ,MBR_ID
+           ,EXPRA_DT
+           ,FRST_REGIST_DT
+		) VALUES (
+			#{tokenValue},
+        	#{memberId}
+           ,#{expirationTime},
+        	NOW()
+		)
+	</insert>
+	
+	<select id="existsInBlackList" parameterType="String" resultType="boolean">
+		/* 로그아웃된 토큰 체크 */
+		SELECT EXISTS (
+			SELECT 
+				1
+			FROM
+				COMTNTOKENBLACKLIST
+			WHERE
+				TOKEN_VAL = #{tokenValue}
+				AND
+				EXPRA_DT > now()
+		)
+	</select>
+	
+	<delete id="deleteExpiredBlackList">
+		DELETE
+		FROM
+			COMTNTOKENBLACKLIST
+		WHERE
+			EXPRA_DT <![CDATA[<]]> NOW()
+	</delete>
+	
+	<insert id="saveRefreshToken">
+        INSERT INTO COMTNTOKENREFRESH (
+             TOKEN_VAL
+            ,MBR_ID
+            ,EXPRA_DT
+            ,FRST_REGIST_DT
+        ) VALUES (
+            #{tokenValue},
+            #{memberId},
+            #{expirationTime},
+            NOW()
+        )
+    </insert>
+
+	<select id="findRefreshToken"  parameterType="String" resultType="com.bandmate.auth.dto.RefreshTokenInfo">
+		SELECT 
+            REFRESH_TOKEN_SN  	AS refreshTokenSn,
+            MBR_ID 				AS memberId,
+            TOKEN_VAL 			AS tokenVal,
+            EXPRA_DT 			AS expraDt
+        FROM 
+            COMTNTOKENREFRESH
+        WHERE 
+            TOKEN_VAL = #{tokenValue}
+	</select>
+
+    <delete id="deleteRefreshToken">
+    	/* 로그아웃된 토큰 삭제 */
+        DELETE
+        FROM 
+        	COMTNTOKENREFRESH
+        WHERE 
+        	TOKEN_VAL = #{tokenValue}
+    </delete>
+
+    <delete id="deleteExpiredRefreshTokens">
+        /* 만료된 토큰 삭제*/
+        DELETE 
+        FROM 
+        	COMTNTOKENREFRESH
+        WHERE
+        	EXPRA_DT <![CDATA[<]]>  NOW()  
+    </delete>
+    
+	<resultMap id="passwordResultMap" type="com.bandmate.auth.entity.Password">
+        	<id property="id" 				column="PASSWORD_RESET_TOKEN_SN"/>
+        
+        	<result property="token" 		column="TOKEN_VAL"/>
+        	<result property="expiryDate" 	column="EXPRA_DT"/>
+        	<association property="member" 	javaType="com.bandmate.member.entity.Member">
+            <id property="memberId" 		column="MBR_ID"/> 
+            <result property="memberEmail" 	column="MBR_EML"/>
+        </association>
+    </resultMap>
+
+    <insert id="save" parameterType="com.bandmate.auth.entity.Password"
+            useGeneratedKeys="true" keyProperty="id">
+        
+        INSERT INTO COMTNPASSWORDRESETTOKEN (
+            MBR_ID
+           ,TOKEN_VAL
+           ,EXPRA_DT
+           ,USE_YN
+           ,FRST_REGIST_DT
+        ) VALUES (
+            #{member.memberId} ,#{token}           ,#{expiryDate}      ,'N'
+           ,NOW()
+        )
+    </insert>
+
+    <select id="findByToken" parameterType="String" resultMap="passwordResultMap">
+        SELECT
+            T.PASSWORD_RESET_TOKEN_SN
+           ,T.MBR_ID
+           ,T.TOKEN_VAL
+           ,T.EXPRA_DT
+           ,M.MBR_EML FROM
+            COMTNPASSWORDRESETTOKEN T
+        INNER JOIN MBR M 
+        	ON T.MBR_ID = M.MBR_ID WHERE
+            T.TOKEN_VAL = #{token}
+          AND
+          	 T.USE_YN = 'N'
+    </select>
+
+    <delete id="deleteById" parameterType="Long">
+        DELETE FROM
+        	 COMTNPASSWORDRESETTOKEN
+        WHERE
+            PASSWORD_RESET_TOKEN_SN = #{id}
+    </delete>
+</mapper>

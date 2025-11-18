@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+ "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.bandmate.band.mapper.BandGenreMapper">
+
+    <!-- 1️⃣ 밴드에 장르 추가 -->
+    <insert id="insertBandGenre" parameterType="com.bandmate.band.dto.BandGenreRequestDTO">
+        INSERT INTO BANDGENRE (BAND_ID, GENRE_CD)
+        VALUES (#{bandId}, #{genreCd})
+    </insert>
+
+    <!-- 2️⃣ 밴드별 장르 조회 -->
+    <select id="selectByBandId" parameterType="long" resultType="com.bandmate.band.dto.BandGenreResponseDTO">
+        SELECT BAND_GENRE_ID, BAND_ID, GENRE_CD
+        FROM BANDGENRE
+        WHERE BAND_ID = #{bandId}
+    </select>
+
+    <!-- 3️⃣ 밴드별 장르 삭제 -->
+    <delete id="deleteByBandId" parameterType="long">
+        DELETE FROM BANDGENRE WHERE BAND_ID = #{bandId}
+    </delete>
+
+</mapper>

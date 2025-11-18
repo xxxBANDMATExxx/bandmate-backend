@@ -1,1 +1,161 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+  PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.bandmate.performance.mapper.PerformanceMapper">
+
+    <!-- ========== INSERT ========== -->
+    
+    <insert id="insertComtnBbs" parameterType="com.bandmate.performance.entity.EventBbs"
+            useGeneratedKeys="true" keyProperty="postNo" keyColumn="POST_NO">
+        INSERT INTO COMTNBBS (
+            POST_TTL,
+            POST_CN,
+            WRTR_MBR_ID,
+            BBS_SE_CD
+        ) VALUES (
+            #{postTtl},
+            #{postCn},
+            #{wrtrMbrId},
+            #{bbsSeCd}
+        )
+    </insert>
+
+    <insert id="insertEventBbs" parameterType="com.bandmate.performance.entity.EventBbs"
+            useGeneratedKeys="true" keyProperty="eventPostNo" keyColumn="EVENT_POST_NO">
+        INSERT INTO EVENTBBS (
+            POST_NO,
+            EVENT_PLC_ADDR,
+            EVENT_PLC_DTL_ADDR,
+            EVENT_BGNG_DT,
+            EVENT_END_DT,
+            EVENT_FEE_AMT
+        ) VALUES (
+            #{postNo},
+            #{eventPlcAddr},
+            #{eventPlcDtlAddr},
+            #{eventBgngDt},
+            #{eventEndDt},
+            #{eventFeeAmt}
+        )
+    </insert>
+
+    <insert id="insertEventGenre" parameterType="com.bandmate.performance.entity.EventGenre">
+        INSERT INTO EVENTGENRE (
+            EVENT_POST_NO,
+            GENRE_CD
+        ) VALUES (
+            #{eventPostNo},
+            #{genreCd}
+        )
+    </insert>
+
+    <!-- ========== SELECT ========== -->
+    
+    <!-- 목록 조회 -->
+    <select id="getEventBbsList" resultType="com.bandmate.performance.entity.EventBbs">
+        SELECT 
+            c.POST_NO           AS postNo,
+            c.POST_TTL          AS postTtl,
+            c.POST_CN           AS postCn,
+            c.WRTR_MBR_ID       AS wrtrMbrId,
+            c.BBS_SE_CD         AS bbsSeCd,
+            e.EVENT_POST_NO     AS eventPostNo,
+            e.EVENT_PLC_ADDR    AS eventPlcAddr,
+            e.EVENT_PLC_DTL_ADDR AS eventPlcDtlAddr,
+            e.EVENT_BGNG_DT     AS eventBgngDt,
+            e.EVENT_END_DT      AS eventEndDt,
+            e.EVENT_FEE_AMT     AS eventFeeAmt,
+            g.GENRE_CD          AS genreCd,
+            cd.COMTN_CD_NM      AS genreName
+        FROM EVENTBBS e
+        INNER JOIN COMTNBBS c ON e.POST_NO = c.POST_NO
+        LEFT JOIN EVENTGENRE g ON e.EVENT_POST_NO = g.EVENT_POST_NO
+        LEFT JOIN COMTNCD cd ON g.GENRE_CD = cd.COMTN_CD
+        WHERE c.BBS_SE_CD IN ('bbs_se_cd_04', 'bbs_se_cd_05', 'bbs_se_cd_06')
+        <if test="genreCd != null and genreCd != ''">
+            AND g.GENRE_CD = #{genreCd}
+        </if>
+        <if test="startDate != null and endDate != null">
+            AND e.EVENT_BGNG_DT BETWEEN #{startDate} AND #{endDate}
+        </if>
+        ORDER BY e.EVENT_POST_NO DESC
+    </select>
+
+    <!-- 상세 조회 -->
+    <select id="getEventBbsById" resultType="com.bandmate.performance.entity.EventBbs">
+        SELECT 
+            c.POST_NO           AS postNo,
+            c.POST_TTL          AS postTtl,
+            c.POST_CN           AS postCn,
+            c.WRTR_MBR_ID       AS wrtrMbrId,
+            c.BBS_SE_CD         AS bbsSeCd,
+            c.FRST_REG_DT       AS regDt,
+            e.EVENT_POST_NO     AS eventPostNo,
+            e.EVENT_PLC_ADDR    AS eventPlcAddr,
+            e.EVENT_PLC_DTL_ADDR AS eventPlcDtlAddr,
+            e.EVENT_BGNG_DT     AS eventBgngDt,
+            e.EVENT_END_DT      AS eventEndDt,
+            e.EVENT_FEE_AMT     AS eventFeeAmt,
+            g.GENRE_CD          AS genreCd,
+            cd.COMTN_CD_NM      AS genreName
+        FROM EVENTBBS e
+        INNER JOIN COMTNBBS c ON e.POST_NO = c.POST_NO
+        LEFT JOIN EVENTGENRE g ON e.EVENT_POST_NO = g.EVENT_POST_NO
+        LEFT JOIN COMTNCD cd ON g.GENRE_CD = cd.COMTN_CD
+        WHERE e.EVENT_POST_NO = #{eventPostNo}
+    </select>
+
+    <!-- 장르 조회 -->
+    <select id="getEventGenreById" resultType="com.bandmate.performance.entity.EventGenre">
+        SELECT 
+            EVENT_POST_NO AS eventPostNo,
+            GENRE_CD AS genreCd
+        FROM EVENTGENRE
+        WHERE EVENT_POST_NO = #{eventPostNo}
+    </select>
+
+    <!-- ========== UPDATE ========== -->
+    
+    <update id="updateComtnBbs" parameterType="com.bandmate.performance.entity.EventBbs">
+        UPDATE COMTNBBS
+        SET POST_TTL = #{postTtl},
+            POST_CN = #{postCn},
+            LAST_MDFCN_DT = NOW()
+        WHERE POST_NO = #{postNo}
+    </update>
+
+    <update id="updateEventBbs" parameterType="com.bandmate.performance.entity.EventBbs">
+        UPDATE EVENTBBS
+        SET EVENT_PLC_ADDR = #{eventPlcAddr},
+            EVENT_PLC_DTL_ADDR = #{eventPlcDtlAddr},
+            EVENT_BGNG_DT = #{eventBgngDt},
+            EVENT_END_DT = #{eventEndDt},
+            EVENT_FEE_AMT = #{eventFeeAmt}
+        WHERE EVENT_POST_NO = #{eventPostNo}
+    </update>
+
+    <update id="updateEventGenre" parameterType="com.bandmate.performance.entity.EventGenre">
+        UPDATE EVENTGENRE
+        SET GENRE_CD = #{genreCd}
+        WHERE EVENT_POST_NO = #{eventPostNo}
+    </update>
+
+    <!-- ========== DELETE ========== -->
+    
+    <delete id="deleteEventGenre" parameterType="long">
+        DELETE FROM EVENTGENRE
+        WHERE EVENT_POST_NO = #{eventPostNo}
+    </delete>
+
+    <delete id="deleteEventBbs" parameterType="long">
+        DELETE FROM EVENTBBS
+        WHERE EVENT_POST_NO = #{eventPostNo}
+    </delete>
+
+    <delete id="deleteComtnBbs" parameterType="long">
+        DELETE FROM COMTNBBS
+        WHERE POST_NO = #{postNo}
+    </delete>
+
+</mapper>

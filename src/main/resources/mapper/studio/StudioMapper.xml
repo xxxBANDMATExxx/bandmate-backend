@@ -1,1 +1,334 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+  PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.bandmate.studio.mapper.StudioMapper">
+
+	<!-- 스튜디오 저장 -->
+	<insert id="insertStudio" parameterType="com.bandmate.studio.entity.Studio" 
+	useGeneratedKeys="true" keyProperty="studioSn" keyColumn="STUDIO_SN">
+	    /* 스튜디오 저장 */
+	    INSERT INTO STUDIO (
+		    MBR_ID,
+		    STUDIO_NM,
+		    STUDIO_BGNG_TM,
+		    STUDIO_END_TM,
+		    STUDIO_TELNO,
+		    STUDIO_ADDR,
+		    STUDIO_DTL_ADDR,
+		    STUDIO_STTS_CD
+		) VALUES (
+		    #{mbrId},
+		    #{studioName},
+		    #{studioBeginningTime},
+		    #{studioEndTime},
+		    #{studioTelephoneNumber},
+		    #{studioAddress},
+		    #{studioDetailAddress},
+		    #{studioStatusCode}
+		);
+	</insert>
+
+    <!-- 방 정보 저장 -->
+    <insert id="insertRoom" parameterType="com.bandmate.studio.entity.StudioRoom"
+            useGeneratedKeys="true" keyProperty="roomSn" keyColumn="ROOM_SN">
+        /* 방 정보 저장 */
+        INSERT INTO STUDIOROOM (
+            STUDIO_SN,
+            ROOM_NM,
+            ROOM_CN,
+            AREA,
+            ROOM_SE_CODE,
+            HR_UNTPRC,
+            MIN_RSVT_HR_BLCK
+        ) VALUES (
+            #{studioSn},
+            #{roomName},
+            #{roomContent},
+            #{area},
+            #{roomSeparationCode},
+            #{hourUnitPrice},
+            #{minimumReservationHourBlock}
+        );
+    </insert>
+
+    <!-- 시설정보 저장 -->
+    <insert id="insertFacility" parameterType="com.bandmate.studio.entity.StudioFacility"
+            useGeneratedKeys="true" keyProperty="studioFacilitySn" keyColumn="STUDIO_FCLT_SN">
+        /* 시설정보 저장 */
+        INSERT INTO STUDIOFCLT (
+            STUDIO_SN,
+            STUDIO_FCLT_CD
+        ) VALUES (
+            #{studioSn},
+            #{studioFacilityCode}
+        );
+    </insert>
+
+	<!-- 회원의 스튜디오 목록 조회 (확정된 것만) -->
+	<select id="getStudiosByMbrId" resultType="com.bandmate.studio.entity.Studio">
+	    /* 회원의 스튜디오 목록 조회 */
+	    SELECT 
+	        STUDIO_SN 			AS studioSn,
+	        MBR_ID 				AS mbrId,
+	        STUDIO_NM 			AS studioName,
+	        STUDIO_BGNG_TM 		AS studioBeginningTime,
+	        STUDIO_END_TM 		AS studioEndTime,
+	        STUDIO_TELNO 		AS studioTelephoneNumber,
+	        STUDIO_ADDR 		AS studioAddress,
+	        STUDIO_DTL_ADDR 	AS studioDetailAddress,
+	        STUDIO_STTS_CD 		AS studioStatusCode
+	     FROM STUDIO
+	    WHERE MBR_ID = #{mbrId}
+	      AND STUDIO_STTS_CD = 'studio_status_01'
+	    ORDER BY STUDIO_SN DESC
+	</select>
+
+    <!-- 스튜디오 조회 -->
+    <select id="getStudioInfoById" parameterType="long" resultType="com.bandmate.studio.entity.Studio">
+        /* 스튜디오 조회 */
+        SELECT 
+            MBR_ID	 			AS mbrId,
+            STUDIO_SN 			AS studioSn,
+            STUDIO_NM 			AS studioName,
+            STUDIO_BGNG_TM 		AS studioBeginningTime,
+            STUDIO_END_TM 		AS studioEndTime,
+            STUDIO_TELNO 		AS studioTelephoneNumber,
+            STUDIO_ADDR 		AS studioAddress,
+            STUDIO_DTL_ADDR 	AS studioDetailAddress,
+            STUDIO_STTS_CD 		AS studioStatusCode
+         FROM STUDIO
+        WHERE STUDIO_SN = #{studioSn};
+    </select>
+    
+    <!-- 스튜디오 방 목록 조회 -->
+    <select id="getStudioRoomsInfoById" parameterType="long" resultType="com.bandmate.studio.entity.StudioRoom">
+        /* 스튜디오 방 목록 조회 */
+        SELECT 
+            ROOM_SN 			AS roomSn,
+            STUDIO_SN 			AS studioSn,
+            ROOM_NM 			AS roomName,
+            ROOM_CN 			AS roomContent,
+            AREA 				AS area,
+            ROOM_SE_CODE 		AS roomSeparationCode,
+            HR_UNTPRC 			AS hourUnitPrice,
+            MIN_RSVT_HR_BLCK	AS minimumReservationHourBlock
+        FROM STUDIOROOM
+        WHERE STUDIO_SN = #{studioSn};
+    </select>
+
+	<!-- 방 단일 조회 -->
+	<select id="getRoomById" parameterType="long" resultType="com.bandmate.studio.entity.StudioRoom">
+	    /* 방 단일 조회 */
+	    SELECT 
+	        ROOM_SN             AS roomSn,
+	        STUDIO_SN           AS studioSn,
+	        ROOM_NM             AS roomName,
+	        ROOM_CN             AS roomContent,
+	        AREA                AS area,
+	        ROOM_SE_CODE        AS roomSeparationCode,
+	        HR_UNTPRC           AS hourUnitPrice,
+	        MIN_RSVT_HR_BLCK    AS minimumReservationHourBlock
+	    FROM STUDIOROOM
+	    WHERE ROOM_SN = #{roomSn}
+	</select>
+
+	<!-- 스튜디오 시설 목록 조회 -->
+	<select id="getStudioFacilitiesInfoById" parameterType="long" resultType="com.bandmate.studio.entity.StudioFacility">
+        /* 스튜디오 시설 목록 조회 */
+        SELECT 
+            STUDIO_FCLT_SN 		AS studioFacilitySn,
+            STUDIO_SN 			AS studioSn,
+            STUDIO_FCLT_CD 		AS studioFacilityCode
+        FROM STUDIOFCLT
+        WHERE STUDIO_SN = #{studioSn};
+	</select>
+
+	<!-- 임시저장 조회 -->
+	<select id="getTempByMbrId" parameterType="long" resultType="com.bandmate.studio.entity.Studio">
+	    /* 임시저장 조회 */
+	    SELECT 
+	    	 STUDIO_SN 			AS studioSn,
+	         MBR_ID 			AS mbrId,
+	         STUDIO_NM 			AS studioName,
+	         STUDIO_BGNG_TM 	AS studioBeginTime,
+	         STUDIO_END_TM 		AS studioEndTime,
+	         STUDIO_TELNO 		AS studioTelephoneNumber,
+	         STUDIO_ADDR 		AS studioAddress,
+	         STUDIO_DTL_ADDR 	AS studioDetailAddress,
+	         STUDIO_STTS_CD 	AS studioStatusCode
+	    FROM STUDIO
+	    WHERE MBR_ID = #{mbrId}
+	      AND STUDIO_STTS_CD = 'studio_status_02'
+	    ORDER BY STUDIO_SN DESC
+	    LIMIT 1;
+	</select>
+
+	<!-- 스튜디오 수정 -->
+	<update id="updateStudio" parameterType="com.bandmate.studio.entity.Studio">
+		/* 스튜디오 수정 */
+	    UPDATE STUDIO
+	    SET STUDIO_NM = #{studioName},
+	        STUDIO_BGNG_TM = #{studioBeginningTime},
+	        STUDIO_END_TM = #{studioEndTime},
+	        STUDIO_TELNO = #{studioTelephoneNumber},
+	        STUDIO_ADDR = #{studioAddress},
+	        STUDIO_DTL_ADDR = #{studioDetailAddress},
+	        STUDIO_STTS_CD = #{studioStatusCode}
+	    WHERE STUDIO_SN = #{studioSn};
+	</update>
+	
+	<!-- 스튜디오 방 전체 삭제 -->
+	<delete id="deleteRoomsById" parameterType="long">
+		/* 스튜디오 방 전체 삭제 */
+	    DELETE FROM STUDIOROOM
+	    WHERE STUDIO_SN = #{studioSn};
+	</delete>
+	
+	<!-- 스튜디오 시설정보 전체 삭제 -->
+	<delete id="deleteFacilitiesById" parameterType="long">
+		/* 스튜디오 시설정보 전체 삭제 */	
+	    DELETE FROM STUDIOFCLT
+	    WHERE STUDIO_SN = #{studioSn};
+	</delete>
+
+	<!-- Studio 삭제 -->
+	<delete id="deleteStudioById" parameterType="long">
+		/* 스튜디오 삭제 */
+	    DELETE FROM STUDIO
+	    WHERE STUDIO_SN = #{studioSn};
+	</delete>
+
+
+	<!-- 내 예약 목록 조회 (구매자) -->
+	<select id="getMyReservations" resultType="com.bandmate.studio.entity.Reservation">
+	    /* 내 예약 목록 조회 */
+	    SELECT 
+	        RSVT_SN             AS reservationSn,
+	        ORDR_ID             AS orderId,
+	        ROOM_SN             AS roomSn,
+	        MBR_ID              AS memberId,
+	        RSVT_YMD            AS reservationDate,
+	        TOT_AMT             AS totalAmount,
+	        RSVT_STTS_CD        AS reservationStatusCode,
+	        RTRCN_MBR_ID        AS cancelMemberId,
+	        RTRCN_DT            AS cancelDateTime,
+	        RTRCN_RSN           AS cancelReason,
+	        FRST_REG_YMD        AS createdDateTime
+	    FROM RSVT
+	    WHERE MBR_ID = #{memberId}
+	    <if test="statusCode != null and statusCode != ''">
+	        AND RSVT_STTS_CD = #{statusCode}
+	    </if>
+	    <if test="startDate != null and startDate != ''">
+	        AND RSVT_YMD >= #{startDate}
+	    </if>
+	    <if test="endDate != null and endDate != ''">
+	        AND RSVT_YMD &lt;= #{endDate}
+	    </if>
+	    ORDER BY RSVT_YMD DESC, RSVT_SN DESC
+	</select>
+	
+	<!-- 스튜디오별 예약 목록 조회 (판매자) -->
+	<select id="getStudioReservations" resultType="com.bandmate.studio.entity.Reservation">
+	    /* 스튜디오별 예약 목록 조회 */
+	    SELECT 
+	        R.RSVT_SN           AS reservationSn,
+	        R.ORDR_ID           AS orderId,
+	        R.ROOM_SN           AS roomSn,
+	        R.MBR_ID            AS memberId,
+	        R.RSVT_YMD          AS reservationDate,
+	        R.TOT_AMT           AS totalAmount,
+	        R.RSVT_STTS_CD      AS reservationStatusCode,
+	        R.RTRCN_MBR_ID      AS cancelMemberId,
+	        R.RTRCN_DT          AS cancelDateTime,
+	        R.RTRCN_RSN         AS cancelReason,
+	        R.FRST_REG_YMD      AS createdDateTime
+	    FROM RSVT R
+	    JOIN STUDIOROOM SR ON R.ROOM_SN = SR.ROOM_SN
+	    WHERE SR.STUDIO_SN = #{studioSn}
+	    <if test="statusCode != null and statusCode != ''">
+	        AND R.RSVT_STTS_CD = #{statusCode}
+	    </if>
+	    <if test="date != null and date != ''">
+	        AND R.RSVT_YMD = #{date}
+	    </if>
+	    <if test="roomSn != null">
+	        AND R.ROOM_SN = #{roomSn}
+	    </if>
+	    ORDER BY R.RSVT_YMD DESC, R.RSVT_SN DESC
+	</select>
+	
+	<!-- 예약 업데이트 (취소 처리용) -->
+	<update id="updateReservation" parameterType="com.bandmate.studio.entity.Reservation">
+	    /* 예약 업데이트 */
+	    UPDATE RSVT
+	    SET RSVT_STTS_CD = #{reservationStatusCode}
+	        <if test="cancelMemberId != null">
+	            , RTRCN_MBR_ID = #{cancelMemberId}
+	        </if>
+	        <if test="cancelDateTime != null">
+	            , RTRCN_DT = #{cancelDateTime}
+	        </if>
+	        <if test="cancelReason != null">
+	            , RTRCN_RSN = #{cancelReason}
+	        </if>
+	    WHERE RSVT_SN = #{reservationSn}
+	</update>
+	
+	<!-- 오늘의 예약 목록 조회 (판매자) -->
+	<select id="getTodayReservations" resultType="com.bandmate.studio.entity.Reservation">
+	    /* 오늘의 예약 목록 조회 */
+	    SELECT 
+	        R.RSVT_SN           AS reservationSn,
+	        R.ORDR_ID           AS orderId,
+	        R.ROOM_SN           AS roomSn,
+	        R.MBR_ID            AS memberId,
+	        R.RSVT_YMD          AS reservationDate,
+	        R.TOT_AMT           AS totalAmount,
+	        R.RSVT_STTS_CD      AS reservationStatusCode,
+	        R.FRST_REG_YMD      AS createdDateTime
+	    FROM RSVT R
+	    JOIN STUDIOROOM SR ON R.ROOM_SN = SR.ROOM_SN
+	    WHERE SR.STUDIO_SN = #{studioSn}
+	      AND R.RSVT_YMD = CURDATE()
+	      AND R.RSVT_STTS_CD != 'rsvt_stts_02'
+	    ORDER BY R.RSVT_SN ASC
+	</select>
+	
+	<!-- 오늘 예약 수 조회 -->
+	<select id="countTodayReservations" parameterType="long" resultType="int">
+	    /* 오늘 예약 수 조회 */
+	    SELECT COUNT(*)
+	    FROM RSVT R
+	    JOIN STUDIOROOM SR ON R.ROOM_SN = SR.ROOM_SN
+	    WHERE SR.STUDIO_SN = #{studioSn}
+	      AND R.RSVT_YMD = CURDATE()
+	      AND R.RSVT_STTS_CD = 'rsvt_stts_01'
+	</select>
+	
+	<!-- 이번 달 예약 수 조회 -->
+	<select id="countMonthlyReservations" parameterType="long" resultType="int">
+	    /* 이번 달 예약 수 조회 */
+	    SELECT COUNT(*)
+	    FROM RSVT R
+	    JOIN STUDIOROOM SR ON R.ROOM_SN = SR.ROOM_SN
+	    WHERE SR.STUDIO_SN = #{studioSn}
+	      AND YEAR(R.RSVT_YMD) = YEAR(CURDATE())
+	      AND MONTH(R.RSVT_YMD) = MONTH(CURDATE())
+	      AND R.RSVT_STTS_CD = 'rsvt_stts_01'
+	</select>
+	
+	<!-- 이번 달 매출 조회 -->
+	<select id="sumMonthlyRevenue" parameterType="long" resultType="int">
+	    /* 이번 달 매출 조회 */
+	    SELECT COALESCE(SUM(R.TOT_AMT), 0)
+	    FROM RSVT R
+	    JOIN STUDIOROOM SR ON R.ROOM_SN = SR.ROOM_SN
+	    WHERE SR.STUDIO_SN = #{studioSn}
+	      AND YEAR(R.RSVT_YMD) = YEAR(CURDATE())
+	      AND MONTH(R.RSVT_YMD) = MONTH(CURDATE())
+	      AND R.RSVT_STTS_CD = 'rsvt_stts_01'
+	</select>
+
+</mapper>

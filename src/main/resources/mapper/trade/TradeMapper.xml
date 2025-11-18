@@ -1,1 +1,24 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+  PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.bandmate.trade.mapper.TradeMapper">
+	<select id="getTradeInfoById" parameterType="long" resultType="com.bandmate.trade.entity.Trade">
+		/* 중고악기 게시글 조회 */
+		SELECT
+			TRADE_POST_NO			AS tradeNO
+		   ,POST_NO					AS postNO
+		   ,INST_EQPMNT_CLSF_ID		AS instEquipmentId
+		   ,DLNG_HOPE_PRC			AS dealHopePrice
+	       ,DLNG_WISH_AREA_CD		AS dealAreaCode
+		   ,DLNG_TYPE_CD			AS dealTypeCode
+		   ,MDL_NM					AS modelName
+		FROM
+			TRADEBBS
+		WHERE
+			TRADE_POST_NO = #{tradeNO};
+	</select>
+</mapper>
+
+
+	

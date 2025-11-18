@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+  PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.bandmate.studio.mapper.ReservationMapper">
+
+    <!-- 예약 등록 -->
+    <insert id="insertReservation" parameterType="com.bandmate.studio.entity.Reservation"
+            useGeneratedKeys="true" keyProperty="reservationSn" keyColumn="RSVT_SN">
+        /* 예약 등록 */
+        INSERT INTO RSVT (
+            ORDR_ID,
+            ROOM_SN,
+            MBR_ID,
+            RSVT_YMD,
+            TOT_AMT,
+            RSVT_STTS_CD,
+            FRST_REG_YMD
+        ) VALUES (
+            #{orderId},
+            #{roomSn},
+            #{memberId},
+            #{reservationDate},
+            #{totalAmount},
+            #{reservationStatusCode},
+            NOW()
+        )
+    </insert>
+
+    <!-- 예약 시간 상세 등록 -->
+    <insert id="insertReservationTimeDetail" parameterType="com.bandmate.studio.entity.ReservationTimeDetail"
+            useGeneratedKeys="true" keyProperty="reservationTimeDetailId" keyColumn="RSVT_TM_DTL_ID">
+        /* 예약 시간 상세 등록 */
+        INSERT INTO RSVTTMEDTL (
+            RSVT_SN,
+            RSVT_BGNG_TM,
+            RSVT_END_TM
+        ) VALUES (
+            #{reservationSn},
+            #{reservationBeginningTime},
+            #{reservationEndTime}
+        )
+    </insert>
+
+    <!-- 예약 조회 (reservationSn) -->
+    <select id="getReservationById" parameterType="long" resultType="com.bandmate.studio.entity.Reservation">
+        /* 예약 조회 */
+        SELECT 
+            RSVT_SN             AS reservationSn,
+            ORDR_ID             AS orderId,
+            ROOM_SN             AS roomSn,
+            MBR_ID              AS memberId,
+            RSVT_YMD            AS reservationDate,
+            TOT_AMT             AS totalAmount,
+            RSVT_STTS_CD        AS reservationStatusCode,
+            RTRCN_MBR_ID        AS cancelMemberId,
+            RTRCN_DT            AS cancelDateTime,
+            RTRCN_RSN           AS cancelReason,
+            FRST_REG_YMD        AS createdDateTime
+        FROM RSVT
+        WHERE RSVT_SN = #{reservationSn}
+    </select>
+
+	<!-- 내 예약 목록 조회 (구매자) -->
+	<select id="getMyReservations" resultType="com.bandmate.studio.entity.Reservation">
+	    /* 내 예약 목록 조회 */
+	    SELECT 
+	        RSVT_SN             AS reservationSn,
+	        ORDR_ID             AS orderId,
+	        ROOM_SN             AS roomSn,
+	        MBR_ID              AS memberId,
+	        RSVT_YMD            AS reservationDate,
+	        TOT_AMT             AS totalAmount,
+	        RSVT_STTS_CD        AS reservationStatusCode,
+	        RTRCN_MBR_ID        AS cancelMemberId,
+	        RTRCN_DT            AS cancelDateTime,
+	        RTRCN_RSN           AS cancelReason,
+	        FRST_REG_YMD        AS createdDateTime
+	    FROM RSVT
+	    WHERE MBR_ID = #{memberId}
+	    <if test="statusCode != null and statusCode != ''">
+	        AND RSVT_STTS_CD = #{statusCode}
+	    </if>
+	    <if test="startDate != null and startDate != ''">
+	        AND RSVT_YMD >= #{startDate}
+	    </if>
+	    <if test="endDate != null and endDate != ''">
+	        AND RSVT_YMD &lt;= #{endDate}
+	    </if>
+	    ORDER BY RSVT_YMD DESC, RSVT_SN DESC
+	</select>
+
+    <!-- 예약 시간 상세 목록 조회 -->
+    <select id="getReservationTimeDetailsByReservationSn" parameterType="long" 
+            resultType="com.bandmate.studio.entity.ReservationTimeDetail">
+        /* 예약 시간 상세 목록 조회 */
+        SELECT 
+            RSVT_TM_DTL_ID  AS reservationTimeDetailId,
+            RSVT_SN         AS reservationSn,
+            RSVT_BGNG_TM    AS reservationBeginningTime,
+            RSVT_END_TM     AS reservationEndTime
+        FROM RSVTTMEDTL
+        WHERE RSVT_SN = #{reservationSn}
+        ORDER BY RSVT_BGNG_TM ASC
+    </select>
+
+    <!-- 특정 날짜/방의 예약 목록 조회 (취소되지 않은 것만) -->
+    <select id="getActiveReservationsByRoomAndDate" resultType="com.bandmate.studio.entity.Reservation">
+        /* 특정 날짜/방의 활성 예약 목록 조회 */
+        SELECT 
+            RSVT_SN             AS reservationSn,
+            ORDR_ID             AS orderId,
+            ROOM_SN             AS roomSn,
+            MBR_ID              AS memberId,
+            RSVT_YMD            AS reservationDate,
+            TOT_AMT             AS totalAmount,
+            RSVT_STTS_CD        AS reservationStatusCode,
+            FRST_REG_YMD        AS createdDateTime
+        FROM RSVT
+        WHERE ROOM_SN = #{roomSn}
+          AND RSVT_YMD = #{reservationDate}
+          AND RSVT_STTS_CD != 'rsvt_stts_02'
+    </select>
+
+    <!-- 특정 예약들의 시간 상세 목록 조회 -->
+    <select id="getReservationTimeDetailsByReservationSns" 
+            resultType="com.bandmate.studio.entity.ReservationTimeDetail">
+        /* 여러 예약의 시간 상세 목록 조회 */
+        SELECT 
+            RSVT_TM_DTL_ID  AS reservationTimeDetailId,
+            RSVT_SN         AS reservationSn,
+            RSVT_BGNG_TM    AS reservationBeginningTime,
+            RSVT_END_TM     AS reservationEndTime
+        FROM RSVTTMEDTL
+        WHERE RSVT_SN IN
+        <foreach collection="reservationSns" item="reservationSn" open="(" separator="," close=")">
+            #{reservationSn}
+        </foreach>
+        ORDER BY RSVT_BGNG_TM ASC
+    </select>
+
+</mapper>
