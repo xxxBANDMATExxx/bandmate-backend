@@ -40,7 +40,7 @@ public class CustomAuthenticationProvider implements AuthenticationProvider{
             if(passwordEncoder.matches(memberPassword, authenticationContext.getPassword())) {
                 List<GrantedAuthority> authorities = new ArrayList<>();
                 		authorities.add(new SimpleGrantedAuthority("ROLE_USER"));
-                return new UsernamePasswordAuthenticationToken(authenticationContext, memberPassword, authorities);
+                return new UsernamePasswordAuthenticationToken(authenticationContext, memberPassword, authenticationContext.getAuthorities());
             } else {
                 throw new BadCredentialsException("Invalid password");
             }

@@ -32,9 +32,10 @@ import lombok.RequiredArgsConstructor;
 public class SecurityConfig {
 	
 	private static String[] PERMIT_REQUSET_URI = {
-			 "/api/auth/join"
+			 "/api/join"
+			,"/api/login"
 			,"/api/auth/login"
-			,"/api/auth/reissue"
+			,"/api/reissue"
 			,"/mapper/**"
 			,"/api/band/**"
 			,"/api/performance/**"
