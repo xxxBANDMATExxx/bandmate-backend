@@ -37,9 +37,11 @@ public class SecurityConfig {
 			,"/api/auth/reissue"
 			,"/mapper/**"
 			,"/api/band/**"
-			,"/a pi/performance/**"
+			,"/api/performance/**"
 			,"/api/studio/**"
 			,"/api/guest/**"
+			,"/api/auth/password-reset-request"
+			,"/api/auth/reset-password"
 	};
 	
 	private final JwtAuthenticationFilter jwtAuthenticationFilter; 

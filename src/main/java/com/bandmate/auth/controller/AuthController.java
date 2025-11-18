@@ -10,6 +10,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.util.StringUtils;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -20,7 +21,8 @@ import com.bandmate.auth.dto.LoginRequest;
 import com.bandmate.auth.dto.LoginResponse;
 import com.bandmate.auth.dto.ReissueRequest;
 import com.bandmate.auth.dto.ReissueResponse;
-import com.bandmate.auth.mapper.AuthMapper;
+import com.bandmate.auth.dto.RequestResetPassword;
+import com.bandmate.auth.dto.ResetPassword;
 import com.bandmate.auth.service.AuthService;
 import com.bandmate.common.response.ApiResponse;
 import com.bandmate.exception.CustomException;
@@ -105,6 +107,20 @@ public class AuthController {
 						.ok()
 						.body(ApiResponse.success(reponse, "토큰 재발급 성공"));
 	}
+	
+	// 비밀번호 찾기 (이메일 인증)
+	@PostMapping("/password-reset-request")
+	public ResponseEntity<?> requestPasswordRest(@RequestBody RequestResetPassword requestResetPassword){
+		authService.sendPasswordResetEmail(requestResetPassword);
+		return ResponseEntity.ok("비밀번호 재설정 이메일을 발송했습니다.");
+	}
+	// 비밀번호 재설정
+	@PatchMapping("reset-password")
+	public ResponseEntity<?> resetPassword(@RequestBody @Valid ResetPassword resetPassword){
+		authService.resetPassword(resetPassword);
+		return ResponseEntity.ok("비밀번호가 성공적으로 재설정되었습니다.");
+	}
+	
 }
 	
 

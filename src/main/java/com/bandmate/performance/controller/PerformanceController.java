@@ -2,55 +2,127 @@ package com.bandmate.performance.controller;
 
 import java.util.List;
 
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-import com.bandmate.performance.dto.EventBBSWriteRequestDTO;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.bandmate.common.response.ApiResponse;
+import com.bandmate.performance.dto.PerformanceRequestDTO;
+import com.bandmate.performance.dto.PerformanceResponseDTO;
 import com.bandmate.performance.service.PerformanceService;
+import com.bandmate.security.model.CustomUserDetails;
+
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 
+@RequiredArgsConstructor
 @RestController
 @RequestMapping("/api/performance")
-@RequiredArgsConstructor
 public class PerformanceController {
 
     private final PerformanceService performanceService;
 
-    // 공연 글 작성
-    @PostMapping("/write")
-    public ResponseEntity<String> writePerformance(@RequestBody EventBBSWriteRequestDTO dto) {
-        performanceService.writePerformance(dto);
-        return ResponseEntity.ok("공연 글 작성 완료!");
+    /**
+     * 공연 안내 글 생성 POST
+     */
+    @PostMapping(value = "/write", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<ApiResponse<PerformanceResponseDTO>> createPerformance(
+            @ModelAttribute PerformanceRequestDTO requestDTO,
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            HttpServletRequest request) {
+
+        Long memberId = userDetails.getMemberInfo().getMemberId();
+        PerformanceResponseDTO responseDTO = performanceService.createPerformance(requestDTO, memberId);
+
+        return ResponseEntity.status(201)
+                .body(ApiResponse.created(responseDTO, request.getRequestURI()));
     }
-    
-    // 공연 글 조회
-    @GetMapping("/view/{eventPostNo}")
-    public ResponseEntity<EventBBSWriteRequestDTO> viewPerformance(@PathVariable Long eventPostNo) {
-        EventBBSWriteRequestDTO dto = performanceService.getPerformance(eventPostNo);
-        return ResponseEntity.ok(dto);
-    }
-    
-    // 공연 리스트 조회
+
+    /**
+     * 공연 안내 글 목록 조회 GET
+     */
     @GetMapping("/list")
-    public ResponseEntity<List<EventBBSWriteRequestDTO>> listPerformances(
+    public ResponseEntity<ApiResponse<List<PerformanceResponseDTO>>> getPerformanceList(
             @RequestParam(required = false) String genreCd,
             @RequestParam(required = false) String startDate,
-            @RequestParam(required = false) String endDate) {
+            @RequestParam(required = false) String endDate,
+            HttpServletRequest request) {
 
-        List<EventBBSWriteRequestDTO> list = performanceService.listPerformances(genreCd, startDate, endDate);
-        return ResponseEntity.ok(list);
+        List<PerformanceResponseDTO> performances = performanceService.getPerformanceList(
+                genreCd, startDate, endDate);
+
+        return ResponseEntity.ok(ApiResponse.success(performances, request.getRequestURI()));
     }
-    
- // 공연 글 수정
-    @PutMapping("/update/{eventPostNo}")
-    public ResponseEntity<String> updatePerformance(
+
+    /**
+     * 공연 안내 글 상세 조회 GET
+     */
+    @GetMapping("/{eventPostNo}")
+    public ResponseEntity<ApiResponse<PerformanceResponseDTO>> getPerformance(
             @PathVariable Long eventPostNo,
-            @RequestBody EventBBSWriteRequestDTO dto) {
+            HttpServletRequest request) {
 
-        dto.setEventPostNo(eventPostNo);
-        performanceService.updatePerformance(dto);
-        return ResponseEntity.ok("공연 글 수정 완료!");
+        PerformanceResponseDTO responseDTO = performanceService.getPerformanceById(eventPostNo);
+
+        return ResponseEntity.ok(ApiResponse.success(responseDTO, request.getRequestURI()));
     }
 
+    /**
+     * 공연 안내 글 수정 PUT
+     */
+    @PutMapping(value = "/{eventPostNo}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<ApiResponse<PerformanceResponseDTO>> updatePerformance(
+            @PathVariable Long eventPostNo,
+            @ModelAttribute PerformanceRequestDTO requestDTO,
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            HttpServletRequest request) {
 
+        try {
+            Long memberId = userDetails.getMemberInfo().getMemberId();
+            PerformanceResponseDTO response = performanceService.updatePerformance(
+                    eventPostNo, requestDTO, memberId);
 
+            return ResponseEntity.ok(ApiResponse.success(response, "공연 안내 글이 수정되었습니다."));
+
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(ApiResponse.error(400, e.getMessage(), request.getRequestURI()));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(ApiResponse.error(500, "수정 실패: " + e.getMessage(), request.getRequestURI()));
+        }
+    }
+
+    /**
+     * 공연 안내 글 삭제 DELETE
+     */
+    @DeleteMapping("/{eventPostNo}")
+    public ResponseEntity<ApiResponse<Void>> deletePerformance(
+            @PathVariable Long eventPostNo,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+
+        try {
+            Long memberId = userDetails.getMemberInfo().getMemberId();
+            performanceService.deletePerformance(eventPostNo, memberId);
+
+            return ResponseEntity.ok(ApiResponse.success(null, "공연 안내 글이 삭제되었습니다."));
+
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(ApiResponse.error(400, e.getMessage(), "/api/performance/" + eventPostNo));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(ApiResponse.error(500, "삭제 실패: " + e.getMessage(), "/api/performance/" + eventPostNo));
+        }
+    }
 }

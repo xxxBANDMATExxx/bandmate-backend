@@ -60,7 +60,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 			    var userDetails = (CustomUserDetails) customUserDetailsService.loadUserByUsername(email);
 			    
 			    
-				Authentication authentication = new UsernamePasswordAuthenticationToken(userDetails.getMemberInfo(), null , userDetails.getAuthorities());
+				Authentication authentication = new UsernamePasswordAuthenticationToken(
+						userDetails, 
+						null , 
+						userDetails.getAuthorities()
+					);
 				//log.info("인증성공 : {}님의 토큰이 SecurityContext에 저장", authentication.getName());
 				
 				SecurityContextHolder.getContext().setAuthentication(authentication);

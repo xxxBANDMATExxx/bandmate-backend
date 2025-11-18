@@ -1,38 +1,38 @@
 package com.bandmate.band.entity;
 
-import lombok.Getter;
-import lombok.Setter;
-import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
-//import java.time.LocalDateTime; // 이 테이블에는 날짜/시간 컬럼이 명시되지 않아 일단 제외
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
-@Getter
-@Setter
+import java.time.LocalDateTime;
+
+@Data
+@Builder
 @NoArgsConstructor
 @AllArgsConstructor
-
-//Table Name: BANDRCRMTBBS
 public class BandRecruitment {
- 
- // 밴드모집글 NO (PK)
- private Long bandRcrmtPostNo; 
- 
- // 밴드코드(FK)-소속밴드
- private Long bandId; 
- 
- // 선호시작나이(FK)-공통코드
- private String prfBgngAgeCd;
- 
- // 선호종료나이(FK)-공통코드
- private String prfEndAgeCd;
- 
- // 지역코드(FK)-공통코드
- private String areaCd;
- 
- // 게시글 NO (FK) -> POST_NO 
- private Long postNo; 
- 
- // 글사용여부
- private String useYn; // 'Y' 또는 'N'
-
+    
+    // BANDRCRMTBBS 테이블
+    private Long bandRcrmtPostNo;       // 밴드 모집글 번호 (PK)
+    private Long bandId;                // 밴드 ID (FK)
+    private String prfBgngAgeCd;        // 선호 시작 연령 코드
+    private String prfEndAgeCd;         // 선호 종료 연령 코드
+    private String areaCd;              // 활동 지역 코드
+    private Long postNo;                // 게시글 번호 (FK → COMTNBBS)
+    private String useYn;               // 사용 여부
+    
+    // JOIN으로 가져올 필드들
+    private String bandName;            // 밴드 이름 (BAND 테이블)
+    private String title;               // 제목 (COMTNBBS 테이블)
+    private String content;             // 내용 (COMTNBBS 테이블)
+    private Long writerMbrId;           // 작성자 ID (COMTNBBS 테이블)
+    private String writerName;          // 작성자 닉네임 (MBR 테이블)
+    private String writerProfileImg;    // 작성자 프로필 (MBR 테이블)
+    private LocalDateTime regDate;      // 등록일 (COMTNBBS 테이블)
+    
+    // 코드명 (COMTNCD 테이블)
+    private String ageRangeName;        // 연령대 이름
+    private String genderName;          // 성별 이름
+    private String regionName;          // 지역 이름
 }
