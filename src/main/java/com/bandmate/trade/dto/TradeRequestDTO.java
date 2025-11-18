@@ -1,5 +1,6 @@
 package com.bandmate.trade.dto;
 
-public class TradeDTO {
+public class TradeRequestDTO {
 
+	
 }

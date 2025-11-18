@@ -32,9 +32,10 @@ import lombok.RequiredArgsConstructor;
 public class SecurityConfig {
 	
 	private static String[] PERMIT_REQUSET_URI = {
-			 "/api/auth/join"
+			 "/api/join"
+			,"/api/login"
 			,"/api/auth/login"
-			,"/api/auth/reissue"
+			,"/api/reissue"
 			,"/mapper/**"
 			,"/api/band/**"
 			,"/api/performance/**"
@@ -93,7 +94,7 @@ public class SecurityConfig {
     @Bean
     CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(Arrays.asList("http://localhost:3000", "http://localhost:5173"));  // React 개발 서버
+        configuration.setAllowedOrigins(Arrays.asList("http://localhost:3000", "http://localhost:5173", "http://bandmate.store", "https://bandmate.store"));  // React 개발 서버
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
         configuration.setAllowedHeaders(Arrays.asList("*"));
         configuration.setAllowCredentials(true);
