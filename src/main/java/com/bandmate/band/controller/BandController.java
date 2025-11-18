@@ -37,13 +37,13 @@ public class BandController {
         return ResponseEntity.ok(list);
     }
 
-    // 내가 마스터인 밴드 목록 조회
-    @GetMapping("/my-master-bands")
-    public ResponseEntity<List<Band>> getMyMasterBands(@AuthenticationPrincipal CustomUserDetails userDetails) {
-        Long mbrId = userDetails.getMemberInfo().getMemberId();
-        List<Band> list = bandService.getMyMasterBands(mbrId);
-        return ResponseEntity.ok(list);
-    }
+//    // 내가 마스터인 밴드 목록 조회
+//    @GetMapping("/my-master-bands")
+//    public ResponseEntity<List<Band>> getMyMasterBands(@AuthenticationPrincipal CustomUserDetails userDetails) {
+//        Long mbrId = userDetails.getMemberInfo().getMemberId();
+//        List<Band> list = bandService.getMyMasterBands(mbrId);
+//        return ResponseEntity.ok(list);
+//    }
 
     // 밴드 상세 조회
     @GetMapping("/{bandId}")
