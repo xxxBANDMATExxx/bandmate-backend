@@ -39,7 +39,7 @@ jobs:
         key: ${{ secrets.KSMARTDEV }}
         source: "./target/*.jar"
         target: "${{ secrets.OCI_DEPLOY_PATH }}"
-        strip_components: 2
+        strip_components: 1
         
     - name: Rename jar and restart service
       uses: appleboy/ssh-action@v1.0.3
