@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+  PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.bandmate.commoncode.mapper.CommonCodeMapper">
+
+    <!-- 공통코드 ResultMap -->
+ <resultMap id="CommonCodeResultMap" type="com.bandmate.commoncode.entity.COMTNCD">
+        <id property="commonCode" column="COMTN_CD" />
+        <id property="commonGroupCode" column="COMTN_GRP_CD" />
+        <result property="commonCodeName" column="COMTN_CD_NM" />
+        <result property="commonCodeUseYn" column="COMTN_CD_USE_YN" />
+        <result property="commonCodeRegisterYmd" column="COMTN_CD_REG_YMD" />
+    </resultMap>
+
+    <!-- 사용 중인 모든 공통코드 조회 -->
+    <select id="selectAllCommonCodes" resultMap="CommonCodeResultMap">
+        SELECT 
+            COMTN_CD,
+            COMTN_GRP_CD,
+            COMTN_CD_NM,
+            COMTN_CD_USE_YN,
+            COMTN_CD_REG_YMD
+        FROM COMTNCD
+        WHERE COMTN_CD_USE_YN = 'Y'
+        ORDER BY COMTN_GRP_CD, COMTN_CD
+    </select>
+
+</mapper>

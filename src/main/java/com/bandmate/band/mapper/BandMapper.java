@@ -1,16 +1,21 @@
 package com.bandmate.band.mapper;
 
-import org.apache.ibatis.annotations.Insert;
-import org.apache.ibatis.annotations.Mapper;
-import org.apache.ibatis.annotations.Options;
+import java.util.List;
 
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+
+import com.bandmate.band.dto.BandRequestDTO;
 import com.bandmate.band.entity.Band;
 
 @Mapper
 public interface BandMapper {
 
-    @Insert("INSERT INTO BAND (band_nm, area_cd, sexdstn_cd, band_fndn_ymd, rprs_file_idx, frst_reg_ymd) " +
-            "VALUES (#{bandNm}, #{areaCd}, #{sexdstnCd}, #{bandFndnYmd}, #{rprsFileIdx}, NOW())")
-    @Options(useGeneratedKeys = true, keyProperty = "bandId")
-    void insertBand(Band band);
+    void insertBand(@Param("dto") BandRequestDTO dto, @Param("mbrId") Long mbrId);
+
+    List<Band> selectAllBands();
+
+    List<Band> selectBandsByMaster(@Param("mbrId") Long mbrId);
+
+    Band selectBandById(@Param("bandId") Long bandId);
 }

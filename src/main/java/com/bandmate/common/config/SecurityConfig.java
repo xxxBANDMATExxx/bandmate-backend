@@ -34,12 +34,12 @@ public class SecurityConfig {
 	private static String[] PERMIT_REQUSET_URI = {
 			 "/api/auth/join"
 			,"/api/auth/login"
+			,"/api/auth/reissue"
 			,"/mapper/**"
 			,"/api/band/**"
 			,"/api/performance/**"
 			,"/api/studio/**"
 			,"/api/guest/**"
-			,"/api/auth/reissue"
 			,"/api/auth/password-reset-request"
 			,"/api/auth/reset-password"
 	};

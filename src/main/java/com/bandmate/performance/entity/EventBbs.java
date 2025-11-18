@@ -1,23 +1,49 @@
 package com.bandmate.performance.entity;
 
-import lombok.Getter;
-import lombok.Setter;
-import lombok.ToString;
 import java.time.LocalDateTime;
+import java.util.List;
 
-/**
- * EVENTBBS (공연 안내글) 테이블과 매핑되는 Entity (MyBatis용)
- */
-@Getter
-@Setter
-@ToString
+import org.apache.tomcat.jni.FileInfo;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class EventBbs {
-    private Long eventPostNo;       // EVENT_POST_NO (PK)
-    private String eventPlcAddr;    // EVENT_PLC_ADDR (공연장 주소)
-    private String eventPlcDtlAddr; // EVENT_PLC_DTL_ADDR (공연장 상세 주소)
-    private Long eventFeeAmt;       // EVENT_FEE_AMT (공연 입장료)
-    private String eventLinkUrl;    // EVENT_LINK_URL (공연 링크 URL)
-    private Long postNo;            // POST_NO (COMTNBBS의 FK)
-    private LocalDateTime eventBgingDt; // EVENT_BGING_DT (공연 시작 일시)
-    private LocalDateTime eventEndDt;   // EVENT_END_DT (공연 종료 일시)
+    
+    // COMTNBBS 테이블
+    private Long postNo;
+    private String postTtl;
+    private String postCn;
+    private Long wrtrMbrId;
+    private LocalDateTime regDt;
+    private LocalDateTime updtDt;
+    private String delYn;
+    private String bbsSeCd;          // 게시판 구분 코드
+    
+    // EVENTBBS 테이블
+    private Long eventPostNo;
+    private String eventPlcAddr;
+    private String eventPlcDtlAddr;
+    private LocalDateTime eventBgngDt;
+    private LocalDateTime eventEndDt;
+    private Integer eventFeeAmt;
+    private String eventUrl;
+    
+    // EVENTGENRE 테이블
+    private String genreCd;
+    private String genreName;        // ✅ 추가: 장르 이름 (COMTNCD.COMTN_CD_NM)
+    
+    // 첨부파일 목록
+    private List<FileInfo> images;
+    
+    // 작성자 정보 (JOIN 시 추가 가능)
+    private String wrtrMbrNickname;
+    private String wrtrMbrProfileImg;
 }
