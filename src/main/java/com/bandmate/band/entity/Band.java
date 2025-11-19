@@ -1,26 +1,45 @@
 package com.bandmate.band.entity;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime; // 등록일자 타입 변경
+import java.time.LocalDateTime;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.NoArgsConstructor;
 
+/**
+ * 밴드 엔티티
+ * 테이블명: BAND
+ */
 @Getter
 @Setter
-@NoArgsConstructor // 기본 생성자
+@NoArgsConstructor
 public class Band {
 
-    private Long bandId;          // PK
+    // 밴드 ID (PK, AUTO_INCREMENT)
+    private Long bandId;
+    
+    // 밴드명
     private String bandNm;
+    
+    // 지역 코드
     private String areaCd;
+    
+    // 성별 코드
     private String sexdstnCd;
+    
+    // 밴드 결성일
     private LocalDate bandFndnYmd;
+    
+    // 대표 파일 ID
     private String rprsFileIdx;
-    private LocalDateTime frstRegYmd; // 등록일 (DB timestamp/datetime에 매핑)
+    
+    // 등록일시
+    private LocalDateTime frstRegYmd;
 
-    // DTO를 Entity로 변환할 때 사용할 Builder 또는 매개변수 생성자 (선택 사항)
+    /**
+     * Builder 패턴 생성자
+     */
     @Builder
     public Band(String bandNm, String areaCd, String sexdstnCd, 
                 LocalDate bandFndnYmd, String rprsFileIdx) {
