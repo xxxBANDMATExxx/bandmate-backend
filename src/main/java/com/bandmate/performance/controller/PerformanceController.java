@@ -24,7 +24,9 @@ import com.bandmate.security.model.CustomUserDetails;
 
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 @RequiredArgsConstructor
 @RestController
 @RequestMapping("/api/performance")
@@ -56,11 +58,13 @@ public class PerformanceController {
             @RequestParam(required = false) String genreCd,
             @RequestParam(required = false) String startDate,
             @RequestParam(required = false) String endDate,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String region,
             HttpServletRequest request) {
-
+    	log.info("🔥 Controller 진입! region: {}", region);
         List<PerformanceResponseDTO> performances = performanceService.getPerformanceList(
-                genreCd, startDate, endDate);
-
+                genreCd, startDate, endDate, status, region);
+        log.info("🔥 조회 결과: {} 건", performances.size());
         return ResponseEntity.ok(ApiResponse.success(performances, request.getRequestURI()));
     }
 
