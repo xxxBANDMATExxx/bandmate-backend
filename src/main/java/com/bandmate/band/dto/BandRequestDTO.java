@@ -17,7 +17,7 @@ public class BandRequestDTO {
     // 성별 코드 (예: gender_01)
     private String gender;
     
-    // 지역 코드 - 소분류만 (예: 1123)
+    // 지역 코드 - 소분류만 (예: region_cd_1123)
     private String district;
     
     // 밴드 결성일 (예: 2024-01-01)

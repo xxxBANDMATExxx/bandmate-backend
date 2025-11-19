@@ -1,10 +1,9 @@
 package com.bandmate.commoncode.entity;
 
 import java.time.LocalDateTime;
-
 import lombok.Getter;
-import lombok.NoArgsConstructor;
 import lombok.Setter;
+import lombok.NoArgsConstructor;
 
 /**
  * 공통코드 테이블 엔티티
