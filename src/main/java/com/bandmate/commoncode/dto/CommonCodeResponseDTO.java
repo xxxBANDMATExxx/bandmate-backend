@@ -1,6 +1,10 @@
 package com.bandmate.commoncode.dto;
 
 import java.util.List;
+
+import com.bandmate.commoncode.entity.GroupCode;
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 import lombok.Data;
 
 /**
@@ -8,6 +12,7 @@ import lombok.Data;
  * 프론트엔드에 전달할 전체 공통코드 구조
  */
 @Data
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public class CommonCodeResponseDTO {
     
     // 연령대 목록 (comm_group_04)
@@ -26,4 +31,11 @@ public class CommonCodeResponseDTO {
     private List<CodeItemDTO> allRegions;
     
     private List<CodeItemDTO> positions;
+    
+    // 도지역 목록 
+    private GroupCode tradeRegions;
+
+    // 중고악기 게시글 타입 
+    private GroupCode tradeTypes;
+    
 }

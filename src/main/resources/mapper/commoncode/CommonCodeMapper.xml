@@ -5,12 +5,26 @@
 <mapper namespace="com.bandmate.commoncode.mapper.CommonCodeMapper">
 
     <!-- 공통코드 ResultMap -->
-    <resultMap id="CommonCodeResultMap" type="com.bandmate.commoncode.entity.COMTNCD">
+ 	<resultMap id="CommonCodeResultMap" type="com.bandmate.commoncode.entity.COMTNCD">
         <id property="commonCode" column="COMTN_CD" />
         <id property="commonGroupCode" column="COMTN_GRP_CD" />
         <result property="commonCodeName" column="COMTN_CD_NM" />
         <result property="commonCodeUseYn" column="COMTN_CD_USE_YN" />
         <result property="commonCodeRegisterYmd" column="COMTN_CD_REG_YMD" />
+    </resultMap>
+    
+    <resultMap id="groupCodeResultMap" type="com.bandmate.commoncode.entity.GroupCode">
+    	<id 		property="commonCodeGroupCode" 				column="COMTN_GRP_CD" />
+		<result 	property="commonCodeGroupName" 				column="COMTN_GRP_CD_NM" />
+    	<result 	property="commonCodeGroupRegisteredDate" 	column="COMTN_GRP_CD_REG_YMD" />
+    	<collection property="commonCodeList" ofType="com.bandmate.commoncode.entity.CommonCode">
+    		<id 		property="commonCodeDetailCode" 			column="COMTN_CD" />
+    		<result 	property="commonCodeGroupCode" 				column="COMTN_GRP_CD" />
+			<result 	property="commonCodeDetailName" 			column="COMTN_CD_NM" />
+	    	<result 	property="commonCodeDetailRegisteredDate" 	column="COMTN_CD_REG_YMD" />
+	    	<result 	property="commonCodeDetailUsageYn" 			column="COMTN_CD_USE_YN" />
+    	</collection>
+	    
     </resultMap>
 
     <!-- 사용 중인 모든 공통코드 조회 -->
@@ -40,4 +54,17 @@
         LIMIT 1
     </select>
 
+	<select id="getCommonCodesByGroupCode" parameterType="list" resultMap="groupCodeResultMap">
+		SELECT
+			c.COMTN_GRP_CD,
+			c.COMTN_CD,
+			c.COMTN_CD_NM
+		FROM
+			COMTNCD c 
+		WHERE 
+			c.COMTN_GRP_CD 
+			<foreach collection="list" item="code" open="IN (" close=")" separator=",">
+				#{code}
+			</foreach>
+	</select>
 </mapper>
