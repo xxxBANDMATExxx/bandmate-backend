@@ -1,6 +1,5 @@
 package com.bandmate.commoncode.service;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -10,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.bandmate.commoncode.dto.CodeItemDTO;
 import com.bandmate.commoncode.dto.CommonCodeResponseDTO;
 import com.bandmate.commoncode.entity.COMTNCD;
+import com.bandmate.commoncode.entity.GroupCode;
 import com.bandmate.commoncode.mapper.CommonCodeMapper;
 
 import lombok.RequiredArgsConstructor;
@@ -24,7 +24,26 @@ import lombok.RequiredArgsConstructor;
 public class CommonCodeService {
 
     private final CommonCodeMapper commonCodeMapper;
-
+   
+    public CommonCodeResponseDTO getCommonCodesByGroupCode(List<String> typeList) {
+    	var groupCodeList = commonCodeMapper.getCommonCodesByGroupCode(typeList);
+    	
+    	// 2. 응답 DTO 생성
+        CommonCodeResponseDTO response = new CommonCodeResponseDTO();
+    	
+    	var tradeTypes = groupCodeList.stream()
+					    			  .filter(groupCode -> "comm_group_17".equals(groupCode.getCommonCodeGroupCode()))
+					    			  .toList().get(0);
+    	var tradeRegions = groupCodeList.stream()
+						    			.filter(groupCode -> "comm_group_18".equals(groupCode.getCommonCodeGroupCode()))
+						    			.toList().get(0);
+    	    	
+    	response.setTradeRegions(tradeRegions);
+    	response.setTradeTypes(tradeTypes);
+    	
+    	return response;
+    }
+    
     /**
      * 모든 공통코드를 조회하여 그룹별로 분류
      * @return 그룹별로 분류된 공통코드 응답 DTO
