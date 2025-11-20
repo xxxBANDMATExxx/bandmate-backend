@@ -18,6 +18,67 @@
 		WHERE
 			TRADE_POST_NO = #{tradeNO};
 	</select>
+	
+	<select id="getTradesByMbrId" resultType="com.bandmate.trade.entity.Trade">
+        /* 중고악기 게시글 리스트 조회 */
+        SELECT
+            T.TRADE_POST_NO			AS tradeNO
+           ,T.POST_NO				AS postNO
+           ,T.INST_EQPMNT_CLSF_ID	AS instClsfCD
+           ,T.DLNG_HOPE_PRC			AS dealHopePrice
+           ,T.DLNG_WISH_AREA_CD		AS dealAreaCode
+           ,T.DLNG_TYPE_CD			AS dealTypeCode
+           ,T.MDL_NM				AS modelName
+           ,B.WRTR_MBR_ID           AS mbrId
+           ,B.POST_TTL              AS BBSTitle
+           ,B.FRST_REG_DT           AS creationDate
+           ,M.NKNM                  AS writerNickname
+        FROM
+            TRADEBBS T
+        INNER JOIN 
+        	COMTNBBS B
+        ON
+        	T.POST_NO = B.POST_NO
+        INNER JOIN 
+        	MBR M 
+        ON
+        	B.WRTR_MBR_ID = M.MBR_ID
+        
+        ORDER BY
+            T.TRADE_POST_NO DESC
+    </select>
+    
+	<resultMap id="InstrumentHierarchyMap" 			type="com.bandmate.trade.dto.InstrumentHierarchyDTO">
+	    <id property="largeCategorie" 				column="P_INST_EQPMNT_CLSF_ID"/>
+	    <result property="largeCategorieName" 		column="P_INST_EQPMNT_CLSF_NM"/>
+	
+	    <collection 
+	        property="mediumCateList"
+	        ofType="com.bandmate.trade.dto.InstrumentEquipmentsDTO"
+	        javaType="java.util.List"
+	        >
+	        <id property="instEquipClsfId" 			column="S_INST_EQPMNT_CLSF_ID"/>
+	        <result property="instEquipClsfName"	column="S_INST_EQPMNT_CLSF_NM"/>
+	    </collection>
+	</resultMap>
+	
+	<select id="selectInstrumentEquipmentsHierarchy" resultMap="InstrumentHierarchyMap">
+	    <![CDATA[
+	    SELECT
+	        p.INST_EQPMNT_CLSF_ID AS P_INST_EQPMNT_CLSF_ID, 
+	        p.INST_EQPMNT_CLSF_NM AS P_INST_EQPMNT_CLSF_NM,
+	        s.INST_EQPMNT_CLSF_ID AS S_INST_EQPMNT_CLSF_ID, 
+	        s.INST_EQPMNT_CLSF_NM AS S_INST_EQPMNT_CLSF_NM
+	    FROM
+	        INSTEQPMNTCLSF p
+	    LEFT JOIN 
+	        INSTEQPMNTCLSF s ON p.INST_EQPMNT_CLSF_ID = s.UP_INST_EQPMNT_CLSF_ID
+	    WHERE
+	        p.UP_INST_EQPMNT_CLSF_ID IS NULL OR p.UP_INST_EQPMNT_CLSF_ID = ''  /* 최상위 대분류만 부모로 선택 */
+	    ORDER BY 
+	        p.INST_EQPMNT_CLSF_ID, s.INST_EQPMNT_CLSF_ID
+	    ]]>
+	</select>
 </mapper>
 
 

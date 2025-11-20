@@ -44,6 +44,7 @@ public class SecurityConfig {
 			,"/api/guest/**"
 			,"/api/auth/password-reset-request"
 			,"/api/auth/reset-password"
+			,"/api/trade/**"
 	};
 	
 	private final JwtAuthenticationFilter jwtAuthenticationFilter; 
