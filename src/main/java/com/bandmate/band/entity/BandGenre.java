@@ -6,6 +6,7 @@ import lombok.NoArgsConstructor;
 
 /**
  * 밴드 장르 엔티티
+ * 장르
  * 테이블명: BANDGENRE
  */
 @Getter
