@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -108,6 +109,29 @@ public class BandService {
             .collect(Collectors.toList());
         
         log.info("내 밴드 목록 조회 완료 - 밴드 수: {}", response.size());
+        return response;
+    }
+    
+    /**
+     * 내가 속한 모든 밴드 조회 (마스터 + 일반 멤버)
+     */
+    public List<MyBandResponseDTO> getMyBands(Long mbrId) {
+        log.info("내가 속한 밴드 목록 조회 시작 - mbrId: {}", mbrId);
+        
+        List<Band> bands = bandMapper.selectMyBands(mbrId);
+        
+        List<MyBandResponseDTO> response = bands.stream()
+            .map(band -> MyBandResponseDTO.builder()
+                .bandId(band.getBandId())
+                .bandName(band.getBandNm())
+                .bandProfileImage(band.getRprsFileIdx() != null 
+                    ? "/api/files/" + band.getRprsFileIdx() 
+                    : null)
+                .memberCount(band.getMemberCount())
+                .build())
+            .collect(Collectors.toList());
+        
+        log.info("내가 속한 밴드 목록 조회 완료 - 밴드 수: {}", response.size());
         return response;
     }
 
@@ -278,22 +302,30 @@ public class BandService {
     }
 
     // ============================================================
-    // 밴드 가입 신청 관련 로직
+    // ✅ 밴드 가입 신청 관련 로직 (수정)
     // ============================================================
     
     /**
      * 밴드 가입 신청
+     * ✅ 추가: 중복 신청 체크 (Service + DB 이중 방어)
      */
     public BandJoinApplyResponseDTO applyBandJoin(BandJoinApplyRequestDTO request, Long mbrId) {
         log.info("밴드 가입 신청 시작 - mbrId: {}, postNo: {}", mbrId, request.getBandRcrmtPostNo());
         
-        // 모집글 존재 확인
+        // 1. 모집글 존재 확인
         BandRcrmtBbs recruit = bandMapper.selectBandRecruitById(request.getBandRcrmtPostNo());
         if (recruit == null) {
             throw new IllegalArgumentException("존재하지 않는 모집글입니다.");
         }
         
-        // 신청 엔티티 생성
+        // ✅ 2. 중복 신청 체크 (Service 레벨)
+        boolean isDuplicate = bandMapper.checkDuplicateApply(request.getBandRcrmtPostNo(), mbrId);
+        if (isDuplicate) {
+            log.warn("중복 신청 시도 - mbrId: {}, postNo: {}", mbrId, request.getBandRcrmtPostNo());
+            throw new IllegalArgumentException("이미 신청한 모집글입니다.");
+        }
+        
+        // 3. 신청 엔티티 생성
         BandJoinAply apply = BandJoinAply.builder()
             .bandRcrmtPostNo(request.getBandRcrmtPostNo())
             .mbrId(mbrId)
@@ -301,12 +333,20 @@ public class BandService {
             .bandJoinAplyCn(request.getMessage())
             .build();
         
-        bandMapper.insertBandJoinApply(apply);
-        Long bandJoinAplySn = apply.getBandJoinAplySn();
-        
-        log.info("밴드 가입 신청 완료 - bandJoinAplySn: {}", bandJoinAplySn);
-        
-        return convertToJoinApplyResponse(bandJoinAplySn);
+        // ✅ 4. 신청 처리 (DB Unique 제약조건으로 이중 방어)
+        try {
+            bandMapper.insertBandJoinApply(apply);
+            Long bandJoinAplySn = apply.getBandJoinAplySn();
+            
+            log.info("밴드 가입 신청 완료 - bandJoinAplySn: {}", bandJoinAplySn);
+            
+            return convertToJoinApplyResponse(bandJoinAplySn);
+            
+        } catch (DuplicateKeyException e) {
+            // DB Unique 제약조건 위반 시 (동시 요청 방어)
+            log.error("중복 신청 - DB 제약조건 위반: mbrId={}, postNo={}", mbrId, request.getBandRcrmtPostNo());
+            throw new IllegalArgumentException("이미 신청한 모집글입니다.");
+        }
     }
     
     /**
@@ -452,7 +492,7 @@ public class BandService {
         BandJoinApplyResponseDTO response = new BandJoinApplyResponseDTO();
         response.setBandJoinAplySn(apply.getBandJoinAplySn());
         response.setBandRcrmtPostNo(apply.getBandRcrmtPostNo());
-        response.setBandId(apply.getBandId());  // ✅ bandId 포함
+        response.setBandId(apply.getBandId());
         response.setBandName(apply.getBandName());
         response.setBandProfileImage(bandProfileImage);
         response.setAppliedPositionCd(apply.getAppliedPositionCd());
