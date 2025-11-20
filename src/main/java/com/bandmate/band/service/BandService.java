@@ -355,22 +355,44 @@ public class BandService {
             "BANDRCRMTBBS"
         );
         
-        return new BandRecruitResponseDTO(
-            recruit.getBandRcrmtPostNo(),
-            recruit.getBandId(),
-            recruit.getBandName(),
-            recruit.getPostNo(),
-            recruit.getPostTtl(),
-            recruit.getPostCn(),
-            positions,
-            recruit.getPrfBgngAgeCd(),
-            recruit.getPrfEndAgeCd(),
-            recruit.getSexdstnCd(),
-            recruit.getAreaCd(),
-            recruit.getWrtrMbrId(),
-            recruit.getWriterNickname(),
-            recruit.getFrstRegDt(),
-            images
-        );
+        // 4. 프로필 이미지 URL 변환
+        String writerProfileImage = null;
+        if (recruit.getWriterProfileImage() != null) {
+            writerProfileImage = "/api/files/" + recruit.getWriterProfileImage();
+        }
+        
+        String bandProfileImage = null;
+        if (recruit.getBandProfileImage() != null) {
+            bandProfileImage = "/api/files/" + recruit.getBandProfileImage();
+        }
+        
+        // 5. DTO 생성 및 리턴
+        BandRecruitResponseDTO dto = new BandRecruitResponseDTO();
+        dto.setBandRcrmtPostNo(recruit.getBandRcrmtPostNo());
+        dto.setBandId(recruit.getBandId());
+        dto.setBandName(recruit.getBandName());
+        dto.setPostNo(recruit.getPostNo());
+        dto.setTitle(recruit.getPostTtl());
+        dto.setContent(recruit.getPostCn());
+        dto.setPositions(positions);
+        dto.setStartAge(recruit.getPrfBgngAgeCd());
+        dto.setEndAge(recruit.getPrfEndAgeCd());
+        dto.setGender(recruit.getSexdstnCd());
+        dto.setRegionCd(recruit.getAreaCd());
+        dto.setWriterMbrId(recruit.getWrtrMbrId());
+        dto.setWriterNickname(recruit.getWriterNickname());
+        dto.setWriterProfileImage(writerProfileImage);
+        dto.setBandAreaCd(recruit.getBandAreaCd());
+        dto.setBandGender(recruit.getBandGender());
+        dto.setBandFoundedDate(recruit.getBandFoundedDate());
+        dto.setBandProfileImage(bandProfileImage);
+        dto.setBandMemberCount(recruit.getBandMemberCount());
+        dto.setBandGenres(recruit.getBandGenres());
+        dto.setRegionName(recruit.getRegionName());
+        dto.setRegionFullName(recruit.getRegionFullName());
+        dto.setRegDt(recruit.getFrstRegDt());
+        dto.setImages(images);
+        
+        return dto;
     }
 }
