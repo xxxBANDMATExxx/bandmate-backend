@@ -36,6 +36,8 @@ public class Band {
     
     // 등록일시
     private LocalDateTime frstRegYmd;
+    
+    private Integer memberCount;
 
     /**
      * Builder 패턴 생성자

@@ -25,5 +25,19 @@
         WHERE COMTN_CD_USE_YN = 'Y'
         ORDER BY COMTN_GRP_CD, COMTN_CD
     </select>
+    
+        <!-- ✅ 신규: 단일 코드로 공통코드 조회 -->
+    <select id="selectCommonCodeByCode" resultMap="CommonCodeResultMap">
+        SELECT
+            COMTN_CD,
+            COMTN_GRP_CD,
+            COMTN_CD_NM,
+            COMTN_CD_USE_YN,
+            COMTN_CD_REG_YMD
+        FROM COMTNCD
+        WHERE COMTN_CD = #{code}
+          AND COMTN_CD_USE_YN = 'Y'
+        LIMIT 1
+    </select>
 
 </mapper>
