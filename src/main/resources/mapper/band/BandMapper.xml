@@ -156,11 +156,19 @@
             brb.SEXDSTN_CD AS sexdstnCd,
             cb.WRTR_MBR_ID AS wrtrMbrId,
             m.NKNM AS writerNickname,
-            cb.FRST_REG_DT AS frstRegDt
+            cb.FRST_REG_DT AS frstRegDt,
+            
+            -- 지역 정보
+            district.COMTN_CD_NM AS regionFullName,
+            province.COMTN_CD_NM AS regionName
+            
         FROM BANDRCRMTBBS brb
         INNER JOIN COMTNBBS cb ON brb.POST_NO = cb.POST_NO
         INNER JOIN BAND b ON brb.BAND_ID = b.BAND_ID
         LEFT JOIN MBR m ON cb.WRTR_MBR_ID = m.MBR_ID
+        LEFT JOIN COMTNCD district ON brb.AREA_CD = district.COMTN_CD
+        LEFT JOIN COMTNCD province 
+            ON CONCAT('region_cd_', SUBSTRING(REPLACE(brb.AREA_CD, 'region_cd_', ''), 1, 2), '00') = province.COMTN_CD
         WHERE brb.USE_YN = 'Y'
           AND cb.BBS_SE_CD = 'bbs_se_cd_09'
         <if test="genreCd != null and genreCd != ''">
@@ -186,24 +194,56 @@
     <!-- 모집글 상세 조회 -->
     <select id="selectBandRecruitById" resultType="com.bandmate.band.entity.BandRcrmtBbs">
         SELECT 
+            -- 모집글 기본
             brb.BAND_RCRMT_POST_NO AS bandRcrmtPostNo,
             brb.BAND_ID AS bandId,
-            b.BAND_NM AS bandName,
             brb.POST_NO AS postNo,
-            cb.POST_TTL AS postTtl,
-            cb.POST_CN AS postCn,
             brb.PRF_BGNG_AGE_CD AS prfBgngAgeCd,
             brb.PRF_END_AGE_CD AS prfEndAgeCd,
             brb.AREA_CD AS areaCd,
             brb.SEXDSTN_CD AS sexdstnCd,
+            
+            -- 게시글
+            cb.POST_TTL AS postTtl,
+            cb.POST_CN AS postCn,
             cb.WRTR_MBR_ID AS wrtrMbrId,
-            m.NKNM AS writerNickname,
             cb.FRST_REG_DT AS frstRegDt,
-            cb.LAST_MDFCN_DT AS lastMdfcnDt
+            cb.LAST_MDFCN_DT AS lastMdfcnDt,
+            
+            -- 작성자
+            m.NKNM AS writerNickname,
+            m.PROFILE_FILE_IDX AS writerProfileImage,
+            
+            -- 밴드 기본
+            b.BAND_NM AS bandName,
+            b.AREA_CD AS bandAreaCd,
+            b.SEXDSTN_CD AS bandGender,
+            b.BAND_FNDN_YMD AS bandFoundedDate,
+            b.RPRS_FILE_IDX AS bandProfileImage,
+            
+            -- 지역
+            district.COMTN_CD_NM AS regionFullName,
+            province.COMTN_CD_NM AS regionName,
+            
+            -- 밴드 인원수
+            (SELECT COUNT(*) 
+             FROM BANDMBR bm 
+             WHERE bm.BAND_ID = brb.BAND_ID 
+               AND bm.JOIN_STTS_CD = 'join_stts_cd_05') AS bandMemberCount,
+            
+            -- 밴드 장르
+            (SELECT GROUP_CONCAT(gc.COMTN_CD_NM SEPARATOR '/') 
+             FROM BANDGENRE bg 
+             LEFT JOIN COMTNCD gc ON bg.GENRE_CD = gc.COMTN_CD 
+             WHERE bg.BAND_ID = brb.BAND_ID) AS bandGenres
+            
         FROM BANDRCRMTBBS brb
         INNER JOIN COMTNBBS cb ON brb.POST_NO = cb.POST_NO
         INNER JOIN BAND b ON brb.BAND_ID = b.BAND_ID
         LEFT JOIN MBR m ON cb.WRTR_MBR_ID = m.MBR_ID
+        LEFT JOIN COMTNCD district ON brb.AREA_CD = district.COMTN_CD
+        LEFT JOIN COMTNCD province 
+            ON CONCAT('region_cd_', SUBSTRING(REPLACE(brb.AREA_CD, 'region_cd_', ''), 1, 2), '00') = province.COMTN_CD
         WHERE brb.BAND_RCRMT_POST_NO = #{bandRcrmtPostNo}
     </select>
 
