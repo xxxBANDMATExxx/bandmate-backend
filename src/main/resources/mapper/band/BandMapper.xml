@@ -76,8 +76,8 @@
         FROM BAND b
         INNER JOIN BANDMBR bm ON b.BAND_ID = bm.BAND_ID
         WHERE bm.MBR_ID = #{mbrId}
-          AND bm.BAND_JBTTL_CD = 'band_jbttl_cd_01'  -- 밴드마스터
-          AND bm.JOIN_STTS_CD = 'join_stts_cd_05'     -- 확정
+          AND bm.BAND_JBTTL_CD = 'band_jbttl_cd_01'
+          AND bm.JOIN_STTS_CD = 'join_stts_cd_05'
         ORDER BY b.FRST_REG_YMD DESC
     </select>
 
@@ -85,7 +85,6 @@
     <!-- 밴드 모집글 작성 -->
     <!-- ========================================== -->
     
-    <!-- COMTNBBS 등록 -->
     <insert id="insertComtnBbs" parameterType="com.bandmate.band.entity.BandRcrmtBbs"
             useGeneratedKeys="true" keyProperty="postNo" keyColumn="POST_NO">
         INSERT INTO COMTNBBS (
@@ -103,7 +102,6 @@
         )
     </insert>
 
-    <!-- BANDRCRMTBBS 등록 -->
     <insert id="insertBandRcrmtBbs" parameterType="com.bandmate.band.entity.BandRcrmtBbs"
             useGeneratedKeys="true" keyProperty="bandRcrmtPostNo" keyColumn="BAND_RCRMT_POST_NO">
         INSERT INTO BANDRCRMTBBS (
@@ -125,7 +123,6 @@
         )
     </insert>
 
-    <!-- RCRMTPOSITIONBAND 등록 -->
     <insert id="insertRcrmtPosition" parameterType="com.bandmate.band.entity.RcrmtPosition"
             useGeneratedKeys="true" keyProperty="rcrmtPositionSn">
         INSERT INTO RCRMTPOSITIONBAND (
@@ -141,7 +138,6 @@
     <!-- 밴드 모집글 조회 -->
     <!-- ========================================== -->
     
-    <!-- 모집글 목록 조회 -->
     <select id="selectBandRecruitList" resultType="com.bandmate.band.entity.BandRcrmtBbs">
         SELECT 
             brb.BAND_RCRMT_POST_NO AS bandRcrmtPostNo,
@@ -157,11 +153,8 @@
             cb.WRTR_MBR_ID AS wrtrMbrId,
             m.NKNM AS writerNickname,
             cb.FRST_REG_DT AS frstRegDt,
-            
-            -- 지역 정보
             district.COMTN_CD_NM AS regionFullName,
             province.COMTN_CD_NM AS regionName
-            
         FROM BANDRCRMTBBS brb
         INNER JOIN COMTNBBS cb ON brb.POST_NO = cb.POST_NO
         INNER JOIN BAND b ON brb.BAND_ID = b.BAND_ID
@@ -191,10 +184,8 @@
         ORDER BY brb.BAND_RCRMT_POST_NO DESC
     </select>
 
-    <!-- 모집글 상세 조회 -->
     <select id="selectBandRecruitById" resultType="com.bandmate.band.entity.BandRcrmtBbs">
         SELECT 
-            -- 모집글 기본
             brb.BAND_RCRMT_POST_NO AS bandRcrmtPostNo,
             brb.BAND_ID AS bandId,
             brb.POST_NO AS postNo,
@@ -202,41 +193,28 @@
             brb.PRF_END_AGE_CD AS prfEndAgeCd,
             brb.AREA_CD AS areaCd,
             brb.SEXDSTN_CD AS sexdstnCd,
-            
-            -- 게시글
             cb.POST_TTL AS postTtl,
             cb.POST_CN AS postCn,
             cb.WRTR_MBR_ID AS wrtrMbrId,
             cb.FRST_REG_DT AS frstRegDt,
             cb.LAST_MDFCN_DT AS lastMdfcnDt,
-            
-            -- 작성자
             m.NKNM AS writerNickname,
             m.PROFILE_FILE_IDX AS writerProfileImage,
-            
-            -- 밴드 기본
             b.BAND_NM AS bandName,
             b.AREA_CD AS bandAreaCd,
             b.SEXDSTN_CD AS bandGender,
             b.BAND_FNDN_YMD AS bandFoundedDate,
             b.RPRS_FILE_IDX AS bandProfileImage,
-            
-            -- 지역
             district.COMTN_CD_NM AS regionFullName,
             province.COMTN_CD_NM AS regionName,
-            
-            -- 밴드 인원수
             (SELECT COUNT(*) 
              FROM BANDMBR bm 
              WHERE bm.BAND_ID = brb.BAND_ID 
                AND bm.JOIN_STTS_CD = 'join_stts_cd_05') AS bandMemberCount,
-            
-            -- 밴드 장르
             (SELECT GROUP_CONCAT(gc.COMTN_CD_NM SEPARATOR '/') 
              FROM BANDGENRE bg 
              LEFT JOIN COMTNCD gc ON bg.GENRE_CD = gc.COMTN_CD 
              WHERE bg.BAND_ID = brb.BAND_ID) AS bandGenres
-            
         FROM BANDRCRMTBBS brb
         INNER JOIN COMTNBBS cb ON brb.POST_NO = cb.POST_NO
         INNER JOIN BAND b ON brb.BAND_ID = b.BAND_ID
@@ -247,7 +225,6 @@
         WHERE brb.BAND_RCRMT_POST_NO = #{bandRcrmtPostNo}
     </select>
 
-    <!-- 포지션 조회 -->
     <select id="selectPositionsByRecruitId" resultType="string">
         SELECT POSITION_CD
         FROM RCRMTPOSITIONBAND
@@ -258,7 +235,6 @@
     <!-- 밴드 모집글 수정 -->
     <!-- ========================================== -->
     
-    <!-- COMTNBBS 수정 -->
     <update id="updateComtnBbs" parameterType="com.bandmate.band.entity.BandRcrmtBbs">
         UPDATE COMTNBBS
         SET POST_TTL = #{postTtl},
@@ -267,7 +243,6 @@
         WHERE POST_NO = #{postNo}
     </update>
 
-    <!-- BANDRCRMTBBS 수정 -->
     <update id="updateBandRcrmtBbs" parameterType="com.bandmate.band.entity.BandRcrmtBbs">
         UPDATE BANDRCRMTBBS
         SET PRF_BGNG_AGE_CD = #{prfBgngAgeCd},
@@ -277,7 +252,6 @@
         WHERE BAND_RCRMT_POST_NO = #{bandRcrmtPostNo}
     </update>
 
-    <!-- 포지션 삭제 -->
     <delete id="deleteRcrmtPositions">
         DELETE FROM RCRMTPOSITIONBAND
         WHERE BAND_RCRMT_POST_NO = #{bandRcrmtPostNo}
@@ -316,5 +290,96 @@
               AND JOIN_STTS_CD = 'join_stts_cd_05'
         )
     </select>
+
+    <!-- ========================================== -->
+    <!-- 밴드 가입 신청 관련 쿼리 -->
+    <!-- ========================================== -->
+    
+    <!-- 신청 등록 -->
+    <insert id="insertBandJoinApply" parameterType="com.bandmate.band.entity.BandJoinAply"
+            useGeneratedKeys="true" keyProperty="bandJoinAplySn">
+        INSERT INTO BANDJOINAPLY (
+            BAND_RCRMT_POST_NO,
+            MBR_ID,
+            APPLIED_POSITION_CD,
+            JOIN_STTS_CD,
+            BAND_JOIN_APLY_YMD,
+            BAND_JOIN_APLY_CN
+        ) VALUES (
+            #{bandRcrmtPostNo},
+            #{mbrId},
+            #{appliedPositionCd},
+            'join_stts_cd_01',
+            CURDATE(),
+            #{bandJoinAplyCn}
+        )
+    </insert>
+
+    <!-- 내 신청 내역 조회 -->
+    <select id="selectMyApplications" resultType="com.bandmate.band.entity.BandJoinAply">
+        SELECT 
+            bja.BAND_JOIN_APLY_SN AS bandJoinAplySn,
+            bja.BAND_RCRMT_POST_NO AS bandRcrmtPostNo,
+            bja.MBR_ID AS mbrId,
+            bja.APPLIED_POSITION_CD AS appliedPositionCd,
+            bja.JOIN_STTS_CD AS joinSttsCd,
+            bja.BAND_JOIN_APLY_YMD AS bandJoinAplyYmd,
+            bja.BAND_JOIN_APLY_CN AS bandJoinAplyCn,
+            b.BAND_ID AS bandId,
+            b.BAND_NM AS bandName,
+            b.RPRS_FILE_IDX AS bandProfileImage,
+            pos.COMTN_CD_NM AS appliedPosition,
+            status.COMTN_CD_NM AS joinStatus
+        FROM BANDJOINAPLY bja
+        INNER JOIN BANDRCRMTBBS brb ON bja.BAND_RCRMT_POST_NO = brb.BAND_RCRMT_POST_NO
+        INNER JOIN BAND b ON brb.BAND_ID = b.BAND_ID
+        LEFT JOIN COMTNCD pos ON bja.APPLIED_POSITION_CD = pos.COMTN_CD
+        LEFT JOIN COMTNCD status ON bja.JOIN_STTS_CD = status.COMTN_CD
+        WHERE bja.MBR_ID = #{mbrId}
+        <if test="status != null and status != ''">
+            AND bja.JOIN_STTS_CD = #{status}
+        </if>
+        ORDER BY bja.BAND_JOIN_APLY_YMD DESC
+    </select>
+
+    <!-- 신청 상세 조회 -->
+    <select id="selectBandJoinApplyById" resultType="com.bandmate.band.entity.BandJoinAply">
+        SELECT 
+            bja.BAND_JOIN_APLY_SN AS bandJoinAplySn,
+            bja.BAND_RCRMT_POST_NO AS bandRcrmtPostNo,
+            bja.MBR_ID AS mbrId,
+            bja.APPLIED_POSITION_CD AS appliedPositionCd,
+            bja.JOIN_STTS_CD AS joinSttsCd,
+            bja.BAND_JOIN_APLY_YMD AS bandJoinAplyYmd,
+            bja.BAND_JOIN_APLY_CN AS bandJoinAplyCn,
+            b.BAND_ID AS bandId,
+            b.BAND_NM AS bandName,
+            b.RPRS_FILE_IDX AS bandProfileImage,
+            pos.COMTN_CD_NM AS appliedPosition,
+            status.COMTN_CD_NM AS joinStatus
+        FROM BANDJOINAPLY bja
+        INNER JOIN BANDRCRMTBBS brb ON bja.BAND_RCRMT_POST_NO = brb.BAND_RCRMT_POST_NO
+        INNER JOIN BAND b ON brb.BAND_ID = b.BAND_ID
+        LEFT JOIN COMTNCD pos ON bja.APPLIED_POSITION_CD = pos.COMTN_CD
+        LEFT JOIN COMTNCD status ON bja.JOIN_STTS_CD = status.COMTN_CD
+        WHERE bja.BAND_JOIN_APLY_SN = #{bandJoinAplySn}
+    </select>
+
+    <!-- 신청 수정 -->
+    <update id="updateBandJoinApply" parameterType="com.bandmate.band.entity.BandJoinAply">
+        UPDATE BANDJOINAPLY
+        SET APPLIED_POSITION_CD = #{appliedPositionCd},
+            BAND_JOIN_APLY_CN = #{bandJoinAplyCn}
+        WHERE BAND_JOIN_APLY_SN = #{bandJoinAplySn}
+          AND JOIN_STTS_CD = 'join_stts_cd_01'
+    </update>
+
+    <!-- 신청 취소 -->
+    <update id="cancelBandJoinApply">
+        UPDATE BANDJOINAPLY
+        SET JOIN_STTS_CD = 'join_stts_cd_02'
+        WHERE BAND_JOIN_APLY_SN = #{bandJoinAplySn}
+          AND JOIN_STTS_CD = 'join_stts_cd_01'
+    </update>
 
 </mapper>
