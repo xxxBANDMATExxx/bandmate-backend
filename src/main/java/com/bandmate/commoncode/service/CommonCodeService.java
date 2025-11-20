@@ -77,26 +77,31 @@ public class CommonCodeService {
             .collect(Collectors.toList());
         response.setGenres(genres);
         
-        // 6. 지역 코드 필터링 (comm_group_06)
+        // ✨ 6. 포지션 코드 필터링 (comm_group_05) - 새로 추가!
+        List<CodeItemDTO> positions = allCodes.stream()
+            .filter(code -> "comm_group_05".equals(code.getCommonGroupCode()))
+            .map(code -> new CodeItemDTO(code.getCommonCode(), code.getCommonCodeName()))
+            .collect(Collectors.toList());
+        response.setPositions(positions);
+        
+        // 7. 지역 코드 필터링 (comm_group_06)
         List<COMTNCD> regionCodes = allCodes.stream()
             .filter(code -> "comm_group_06".equals(code.getCommonGroupCode()))
             .collect(Collectors.toList());
         
-        // 7. 시/도 코드 추출 (코드가 00으로 끝나는 것들)
+        // 8. 시/도 코드 추출 (코드가 00으로 끝나는 것들)
         List<CodeItemDTO> provinces = regionCodes.stream()
             .filter(code -> code.getCommonCode().endsWith("00"))
             .map(code -> {
-                // region_cd_1100 -> 1100 추출
                 String regionCode = code.getCommonCode().replace("region_cd_", "");
                 return new CodeItemDTO(regionCode, code.getCommonCodeName());
             })
             .collect(Collectors.toList());
         response.setProvinces(provinces);
         
-        // 8. 전체 지역 코드 (시/도 + 시/군/구 모두 포함)
+        // 9. 전체 지역 코드 (시/도 + 시/군/구 모두 포함)
         List<CodeItemDTO> allRegions = regionCodes.stream()
             .map(code -> {
-                // region_cd_1100 -> 1100 추출
                 String regionCode = code.getCommonCode().replace("region_cd_", "");
                 return new CodeItemDTO(regionCode, code.getCommonCodeName());
             })

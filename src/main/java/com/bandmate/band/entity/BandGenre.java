@@ -1,30 +1,33 @@
 package com.bandmate.band.entity;
 
+import lombok.Getter;
+import lombok.Setter;
+import lombok.NoArgsConstructor;
 
+/**
+ * 밴드 장르 엔티티
+ * 장르
+ * 테이블명: BANDGENRE
+ */
+@Getter
+@Setter
+@NoArgsConstructor
 public class BandGenre {
 
-	
-	private Long bandGenreSn;
-	
-	private Long bandId;     
+    // 밴드-장르 고유 번호 (PK, AUTO_INCREMENT)
+    private Long bandGenreSn;
 
+    // 밴드 ID (FK)
+    private Long bandId;
+
+    // 장르 코드 (FK)
     private String genreCd;
 
-    
-    public BandGenre() {}
-
+    /**
+     * 생성자
+     */
     public BandGenre(Long bandId, String genreCd) {
         this.bandId = bandId;
         this.genreCd = genreCd;
     }
-    
-    // getter, setter
-    public Long getBandGenreSn() { return bandGenreSn; }
-    public void getBandGenreSn(Long bandGenreSn) { this.bandGenreSn = bandGenreSn; }
-    
-    public Long getBandId() { return bandId; }
-    public void setBandId(Long bandId) { this.bandId = bandId; }
-    
-    public String getGenreCd() { return genreCd; }
-    public void setGenreCd(String genreCd) { this.genreCd = genreCd; }
 }

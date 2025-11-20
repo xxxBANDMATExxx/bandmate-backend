@@ -30,6 +30,8 @@ public class CommonCodeResponseDTO {
     // 전체 지역 목록 (region_cd_NNNN, 시/도 + 시/군/구 전부)
     private List<CodeItemDTO> allRegions;
     
+    private List<CodeItemDTO> positions;
+    
     // 도지역 목록 
     private GroupCode tradeRegions;
 

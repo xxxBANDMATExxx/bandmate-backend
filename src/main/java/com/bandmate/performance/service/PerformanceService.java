@@ -1,5 +1,6 @@
 package com.bandmate.performance.service;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -43,6 +44,7 @@ public class PerformanceService {
         eventBbs.setPostTtl(requestDTO.getPostTtl());
         eventBbs.setPostCn(requestDTO.getPostCn());
         eventBbs.setWrtrMbrId(memberId);
+        eventBbs.setBbsSeCd("bbs_se_cd_04");
         
         int count = performanceMapper.insertComtnBbs(eventBbs);
         if (count > 0) log.info("게시글 등록 수: {}", count);
@@ -89,16 +91,24 @@ public class PerformanceService {
      * 공연 안내 글 목록 조회
      */
     // 💡 Long -> String으로 수정
-    public List<PerformanceResponseDTO> getPerformanceList(String genreCd, String startDate, String endDate) {
-        List<EventBbs> performances = performanceMapper.getEventBbsList(genreCd, startDate, endDate);
+    public List<PerformanceResponseDTO> getPerformanceList(String genreCd, String startDate, String endDate, String status, String region) {
         
+    	log.info("=== 공연 목록 조회 시작 ===");  // 🔥 이 로그가 나와야 함!
+        log.info("파라미터 - genreCd: {}, startDate: {}, endDate: {}, status: {}, region: {}", 
+            genreCd, startDate, endDate, status, region);
+    	
+    	List<EventBbs> performances = performanceMapper.getEventBbsList(genreCd, startDate, endDate, status, region);
+    	log.info("✅ 조회된 목록 개수: {}", performances.size());
+    	
         if (performances == null || performances.isEmpty()) {
             return new ArrayList<>();
         }
         
-        return performances.stream()
-            .map(event -> convertToResponseDTO(event.getEventPostNo()))
-            .collect(Collectors.toList());
+        List<PerformanceResponseDTO> result = performances.stream()
+                .map(event -> convertToResponseDTO(event.getEventPostNo()))
+                .collect(Collectors.toList());
+        
+        return result;
     }
 
     /**
@@ -237,6 +247,12 @@ public class PerformanceService {
             "EVENTBBS"
         );
         
+        String status = "공연중";
+        if (eventBbs.getEventEndDt() != null && 
+            eventBbs.getEventEndDt().isBefore(LocalDateTime.now())) {
+            status = "공연종료";
+        }
+        
         return new PerformanceResponseDTO(
             eventBbs.getEventPostNo(),
             eventBbs.getPostNo(),
@@ -248,6 +264,8 @@ public class PerformanceService {
             eventBbs.getEventEndDt(),
             eventBbs.getEventFeeAmt(),
             eventGenre != null ? eventGenre.getGenreCd() : null,
+            eventBbs.getGenreName(),
+            status,
             images
         );
     }

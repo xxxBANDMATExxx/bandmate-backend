@@ -3,6 +3,7 @@ package com.bandmate.performance.mapper;
 import java.util.List;
 
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
 
 import com.bandmate.performance.entity.EventBbs;
 import com.bandmate.performance.entity.EventGenre;
@@ -18,7 +19,11 @@ public interface PerformanceMapper {
     // ========== 게시글 조회 ==========
     EventBbs getEventBbsById(Long eventPostNo);
     EventGenre getEventGenreById(Long eventPostNo);
-    List<EventBbs> getEventBbsList(String genreCd, String startDate, String endDate);
+    List<EventBbs> getEventBbsList(@Param("genreCd") String genreCd, 
+            @Param("startDate") String startDate, 
+            @Param("endDate") String endDate, 
+            @Param("status") String status,
+            @Param("region") String region);
     
     // ========== 게시글 수정 ==========
     int updateComtnBbs(EventBbs eventBbs);
