@@ -7,12 +7,15 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.bandmate.band.dto.BandJoinApplyRequestDTO;
+import com.bandmate.band.dto.BandJoinApplyResponseDTO;
 import com.bandmate.band.dto.BandRecruitRequestDTO;
 import com.bandmate.band.dto.BandRecruitResponseDTO;
 import com.bandmate.band.dto.BandRequestDTO;
 import com.bandmate.band.dto.MyBandResponseDTO;
 import com.bandmate.band.entity.Band;
 import com.bandmate.band.entity.BandGenre;
+import com.bandmate.band.entity.BandJoinAply;
 import com.bandmate.band.entity.BandMember;
 import com.bandmate.band.entity.BandRcrmtBbs;
 import com.bandmate.band.entity.RcrmtPosition;
@@ -27,7 +30,6 @@ import lombok.extern.slf4j.Slf4j;
 
 /**
  * 밴드 서비스
- * 밴드 생성 및 모집글 관련 비즈니스 로직 처리
  */
 @Slf4j
 @Transactional
@@ -42,15 +44,9 @@ public class BandService {
     // 기존 밴드 생성 로직 (유지)
     // ============================================================
     
-    /**
-     * 밴드 생성
-     * 4개 테이블에 데이터 저장: BAND, BANDMBR, BANDGENRE, COMTNFILE + COMTNFILEREL
-     */
     public void createBand(BandRequestDTO dto, Long mbrId) {
-        
         log.info("밴드 생성 시작 - 생성자 회원 ID: {}, 밴드명: {}", mbrId, dto.getBandname());
         
-        // 1. BAND 테이블에 밴드 기본 정보 저장
         Band band = Band.builder()
             .bandNm(dto.getBandname())
             .areaCd(dto.getDistrict())
@@ -63,7 +59,6 @@ public class BandService {
         Long bandId = band.getBandId();
         log.info("밴드 생성 완료 - bandId: {}", bandId);
         
-        // 2. 밴드 대표 이미지 파일 저장
         String rprsFileIdx = null;
         if (dto.getImage() != null && !dto.getImage().isEmpty()) {
             log.info("밴드 대표 이미지 업로드 시작 - bandId: {}", bandId);
@@ -75,10 +70,8 @@ public class BandService {
             );
             log.info("이미지 업로드 완료 - fileIdx: {}", rprsFileIdx);
             bandMapper.updateBandProfileImage(bandId, rprsFileIdx);
-            log.info("밴드 대표 이미지 연결 완료 - bandId: {}, fileIdx: {}", bandId, rprsFileIdx);
         }
         
-        // 3. BANDMBR 테이블에 생성자를 밴드 마스터로 등록
         BandMember bandMember = new BandMember();
         bandMember.setBandId(bandId);
         bandMember.setMbrId(mbrId);
@@ -87,9 +80,8 @@ public class BandService {
         bandMember.setJoinYmd(LocalDate.now());
         
         bandMapper.insertBandMember(bandMember);
-        log.info("밴드 멤버 등록 완료 - 밴드마스터: {}, 상태: 확정", mbrId);
+        log.info("밴드 멤버 등록 완료 - 밴드마스터: {}", mbrId);
         
-        // 4. BANDGENRE 테이블에 장르 정보 저장
         List<String> genres = dto.getGenre();
         if (genres != null && !genres.isEmpty()) {
             for (String genreCode : genres) {
@@ -103,12 +95,9 @@ public class BandService {
     }
 
     // ============================================================
-    // 내 밴드 목록 조회 (밴드마스터만)
+    // 내 밴드 목록 조회
     // ============================================================
     
-    /**
-     * 내가 밴드마스터로 있는 밴드 목록 조회
-     */
     public List<MyBandResponseDTO> getMyMasterBands(Long mbrId) {
         log.info("내 밴드 목록 조회 시작 - mbrId: {}", mbrId);
         
@@ -126,20 +115,14 @@ public class BandService {
     // 밴드 모집글 작성
     // ============================================================
     
-    /**
-     * 밴드 모집글 작성
-     */
     public BandRecruitResponseDTO createBandRecruit(BandRecruitRequestDTO dto, Long mbrId) {
-        
         log.info("밴드 모집글 작성 시작 - bandId: {}, mbrId: {}", dto.getBandId(), mbrId);
         
-        // 1. 밴드 마스터 권한 확인
         boolean isMaster = bandMapper.checkBandMasterPermission(dto.getBandId(), mbrId);
         if (!isMaster) {
             throw new CustomException(ErrorCode.FORBIDDEN);
         }
         
-        // 2. COMTNBBS 저장
         BandRcrmtBbs bandRcrmtBbs = new BandRcrmtBbs();
         bandRcrmtBbs.setPostTtl(dto.getTitle());
         bandRcrmtBbs.setPostCn(dto.getContent());
@@ -151,7 +134,6 @@ public class BandService {
         
         log.info("게시글 등록 완료 - postNo: {}", postNo);
         
-        // 3. BANDRCRMTBBS 저장
         bandRcrmtBbs.setBandId(dto.getBandId());
         bandRcrmtBbs.setPrfBgngAgeCd(dto.getStartAge());
         bandRcrmtBbs.setPrfEndAgeCd(dto.getEndAge());
@@ -164,7 +146,6 @@ public class BandService {
         
         log.info("모집글 등록 완료 - bandRcrmtPostNo: {}", bandRcrmtPostNo);
         
-        // 4. RCRMTPOSITIONBAND 저장
         if (dto.getPositions() != null && !dto.getPositions().isEmpty()) {
             for (String positionCd : dto.getPositions()) {
                 RcrmtPosition position = new RcrmtPosition(positionCd, bandRcrmtPostNo);
@@ -173,7 +154,6 @@ public class BandService {
             log.info("포지션 등록 완료 - 포지션 수: {}", dto.getPositions().size());
         }
         
-        // 5. 이미지 저장
         if (dto.getImages() != null && !dto.getImages().isEmpty()) {
             List<String> fileNos = fileService.saveFiles(
                 dto.getImages(),
@@ -193,9 +173,6 @@ public class BandService {
     // 밴드 모집글 목록 조회
     // ============================================================
     
-    /**
-     * 밴드 모집글 목록 조회
-     */
     public List<BandRecruitResponseDTO> getBandRecruitList(String genreCd, String regionCd, String positionCd) {
         log.info("모집글 목록 조회 시작 - genreCd: {}, regionCd: {}, positionCd: {}", genreCd, regionCd, positionCd);
         
@@ -213,9 +190,6 @@ public class BandService {
     // 밴드 모집글 상세 조회
     // ============================================================
     
-    /**
-     * 밴드 모집글 상세 조회
-     */
     public BandRecruitResponseDTO getBandRecruitById(Long bandRcrmtPostNo) {
         log.info("모집글 상세 조회 시작 - bandRcrmtPostNo: {}", bandRcrmtPostNo);
         
@@ -231,14 +205,9 @@ public class BandService {
     // 밴드 모집글 수정
     // ============================================================
     
-    /**
-     * 밴드 모집글 수정
-     */
     public BandRecruitResponseDTO updateBandRecruit(Long bandRcrmtPostNo, BandRecruitRequestDTO dto, Long mbrId) {
-        
         log.info("밴드 모집글 수정 시작 - bandRcrmtPostNo: {}, mbrId: {}", bandRcrmtPostNo, mbrId);
         
-        // 1. 기존 모집글 조회 및 권한 확인
         BandRcrmtBbs recruit = bandMapper.selectBandRecruitById(bandRcrmtPostNo);
         if (recruit == null) {
             throw new IllegalArgumentException("존재하지 않는 모집글입니다.");
@@ -248,22 +217,18 @@ public class BandService {
             throw new IllegalArgumentException("본인의 게시글만 수정할 수 있습니다.");
         }
         
-        // 2. 기존 이미지 삭제
         deleteExistingImages(bandRcrmtPostNo);
         
-        // 3. COMTNBBS 수정
         recruit.setPostTtl(dto.getTitle());
         recruit.setPostCn(dto.getContent());
         bandMapper.updateComtnBbs(recruit);
         
-        // 4. BANDRCRMTBBS 수정
         recruit.setPrfBgngAgeCd(dto.getStartAge());
         recruit.setPrfEndAgeCd(dto.getEndAge());
         recruit.setAreaCd(dto.getRegionCd());
         recruit.setSexdstnCd(dto.getGender());
         bandMapper.updateBandRcrmtBbs(recruit);
         
-        // 5. 기존 포지션 삭제 후 재등록
         bandMapper.deleteRcrmtPositions(bandRcrmtPostNo);
         if (dto.getPositions() != null && !dto.getPositions().isEmpty()) {
             for (String positionCd : dto.getPositions()) {
@@ -272,7 +237,6 @@ public class BandService {
             }
         }
         
-        // 6. 새 이미지 저장
         if (dto.getImages() != null && !dto.getImages().isEmpty()) {
             List<String> fileNos = fileService.saveFiles(
                 dto.getImages(),
@@ -292,14 +256,9 @@ public class BandService {
     // 밴드 모집글 삭제
     // ============================================================
     
-    /**
-     * 밴드 모집글 삭제
-     */
     public void deleteBandRecruit(Long bandRcrmtPostNo, Long mbrId) {
-        
         log.info("밴드 모집글 삭제 시작 - bandRcrmtPostNo: {}, mbrId: {}", bandRcrmtPostNo, mbrId);
         
-        // 1. 기존 모집글 조회 및 권한 확인
         BandRcrmtBbs recruit = bandMapper.selectBandRecruitById(bandRcrmtPostNo);
         if (recruit == null) {
             throw new IllegalArgumentException("존재하지 않는 모집글입니다.");
@@ -309,10 +268,8 @@ public class BandService {
             throw new IllegalArgumentException("본인의 게시글만 삭제할 수 있습니다.");
         }
         
-        // 2. 이미지 삭제
         deleteExistingImages(bandRcrmtPostNo);
         
-        // 3. DB 삭제
         bandMapper.deleteRcrmtPositionsByPostNo(bandRcrmtPostNo);
         bandMapper.deleteBandRcrmtBbs(bandRcrmtPostNo);
         bandMapper.deleteComtnBbsByPostNo(recruit.getPostNo());
@@ -321,12 +278,110 @@ public class BandService {
     }
 
     // ============================================================
-    // Private 헬퍼 메서드
+    // 밴드 가입 신청 관련 로직
     // ============================================================
     
     /**
-     * 기존 이미지 삭제
+     * 밴드 가입 신청
      */
+    public BandJoinApplyResponseDTO applyBandJoin(BandJoinApplyRequestDTO request, Long mbrId) {
+        log.info("밴드 가입 신청 시작 - mbrId: {}, postNo: {}", mbrId, request.getBandRcrmtPostNo());
+        
+        // 모집글 존재 확인
+        BandRcrmtBbs recruit = bandMapper.selectBandRecruitById(request.getBandRcrmtPostNo());
+        if (recruit == null) {
+            throw new IllegalArgumentException("존재하지 않는 모집글입니다.");
+        }
+        
+        // 신청 엔티티 생성
+        BandJoinAply apply = BandJoinAply.builder()
+            .bandRcrmtPostNo(request.getBandRcrmtPostNo())
+            .mbrId(mbrId)
+            .appliedPositionCd(request.getAppliedPositionCd())
+            .bandJoinAplyCn(request.getMessage())
+            .build();
+        
+        bandMapper.insertBandJoinApply(apply);
+        Long bandJoinAplySn = apply.getBandJoinAplySn();
+        
+        log.info("밴드 가입 신청 완료 - bandJoinAplySn: {}", bandJoinAplySn);
+        
+        return convertToJoinApplyResponse(bandJoinAplySn);
+    }
+    
+    /**
+     * 내 신청 내역 조회
+     */
+    public List<BandJoinApplyResponseDTO> getMyApplications(Long mbrId, String status) {
+        log.info("내 신청 내역 조회 시작 - mbrId: {}, status: {}", mbrId, status);
+        
+        List<BandJoinAply> applications = bandMapper.selectMyApplications(mbrId, status);
+        
+        List<BandJoinApplyResponseDTO> response = applications.stream()
+            .map(app -> convertToJoinApplyResponse(app.getBandJoinAplySn()))
+            .collect(Collectors.toList());
+        
+        log.info("내 신청 내역 조회 완료 - 신청 수: {}", response.size());
+        return response;
+    }
+    
+    /**
+     * 신청 수정
+     */
+    public BandJoinApplyResponseDTO updateBandJoinApply(Long bandJoinAplySn, BandJoinApplyRequestDTO request, Long mbrId) {
+        log.info("밴드 가입 신청 수정 시작 - bandJoinAplySn: {}", bandJoinAplySn);
+        
+        BandJoinAply apply = bandMapper.selectBandJoinApplyById(bandJoinAplySn);
+        if (apply == null) {
+            throw new IllegalArgumentException("존재하지 않는 신청입니다.");
+        }
+        
+        if (!apply.getMbrId().equals(mbrId)) {
+            throw new IllegalArgumentException("본인의 신청만 수정할 수 있습니다.");
+        }
+        
+        if (!"join_stts_cd_01".equals(apply.getJoinSttsCd())) {
+            throw new IllegalArgumentException("신청 상태에서만 수정할 수 있습니다.");
+        }
+        
+        apply.setAppliedPositionCd(request.getAppliedPositionCd());
+        apply.setBandJoinAplyCn(request.getMessage());
+        
+        bandMapper.updateBandJoinApply(apply);
+        
+        log.info("밴드 가입 신청 수정 완료 - bandJoinAplySn: {}", bandJoinAplySn);
+        
+        return convertToJoinApplyResponse(bandJoinAplySn);
+    }
+    
+    /**
+     * 신청 취소
+     */
+    public void cancelBandJoinApply(Long bandJoinAplySn, Long mbrId) {
+        log.info("밴드 가입 신청 취소 시작 - bandJoinAplySn: {}", bandJoinAplySn);
+        
+        BandJoinAply apply = bandMapper.selectBandJoinApplyById(bandJoinAplySn);
+        if (apply == null) {
+            throw new IllegalArgumentException("존재하지 않는 신청입니다.");
+        }
+        
+        if (!apply.getMbrId().equals(mbrId)) {
+            throw new IllegalArgumentException("본인의 신청만 취소할 수 있습니다.");
+        }
+        
+        if (!"join_stts_cd_01".equals(apply.getJoinSttsCd())) {
+            throw new IllegalArgumentException("신청 상태에서만 취소할 수 있습니다.");
+        }
+        
+        bandMapper.cancelBandJoinApply(bandJoinAplySn);
+        
+        log.info("밴드 가입 신청 취소 완료 - bandJoinAplySn: {}", bandJoinAplySn);
+    }
+
+    // ============================================================
+    // Private 헬퍼 메서드
+    // ============================================================
+    
     private void deleteExistingImages(Long bandRcrmtPostNo) {
         try {
             fileService.deleteFilesByTarget(
@@ -339,23 +394,14 @@ public class BandService {
         }
     }
 
-    /**
-     * Entity → Response DTO 변환
-     */
     private BandRecruitResponseDTO convertToResponseDTO(Long bandRcrmtPostNo) {
-        // 1. BandRcrmtBbs 조회
         BandRcrmtBbs recruit = bandMapper.selectBandRecruitById(bandRcrmtPostNo);
-        
-        // 2. 포지션 조회
         List<String> positions = bandMapper.selectPositionsByRecruitId(bandRcrmtPostNo);
-        
-        // 3. 이미지 조회
         List<FileResponseDTO> images = fileService.getFilesByTarget(
             String.valueOf(bandRcrmtPostNo),
             "BANDRCRMTBBS"
         );
         
-        // 4. 프로필 이미지 URL 변환
         String writerProfileImage = null;
         if (recruit.getWriterProfileImage() != null) {
             writerProfileImage = "/api/files/" + recruit.getWriterProfileImage();
@@ -366,7 +412,6 @@ public class BandService {
             bandProfileImage = "/api/files/" + recruit.getBandProfileImage();
         }
         
-        // 5. DTO 생성 및 리턴
         BandRecruitResponseDTO dto = new BandRecruitResponseDTO();
         dto.setBandRcrmtPostNo(recruit.getBandRcrmtPostNo());
         dto.setBandId(recruit.getBandId());
@@ -394,5 +439,29 @@ public class BandService {
         dto.setImages(images);
         
         return dto;
+    }
+    
+    private BandJoinApplyResponseDTO convertToJoinApplyResponse(Long bandJoinAplySn) {
+        BandJoinAply apply = bandMapper.selectBandJoinApplyById(bandJoinAplySn);
+        
+        String bandProfileImage = null;
+        if (apply.getBandProfileImage() != null) {
+            bandProfileImage = "/api/files/" + apply.getBandProfileImage();
+        }
+        
+        BandJoinApplyResponseDTO response = new BandJoinApplyResponseDTO();
+        response.setBandJoinAplySn(apply.getBandJoinAplySn());
+        response.setBandRcrmtPostNo(apply.getBandRcrmtPostNo());
+        response.setBandId(apply.getBandId());  // ✅ bandId 포함
+        response.setBandName(apply.getBandName());
+        response.setBandProfileImage(bandProfileImage);
+        response.setAppliedPositionCd(apply.getAppliedPositionCd());
+        response.setAppliedPosition(apply.getAppliedPosition());
+        response.setMessage(apply.getBandJoinAplyCn());
+        response.setJoinSttsCd(apply.getJoinSttsCd());
+        response.setJoinStatus(apply.getJoinStatus());
+        response.setApplyDate(apply.getBandJoinAplyYmd());
+        
+        return response;
     }
 }
