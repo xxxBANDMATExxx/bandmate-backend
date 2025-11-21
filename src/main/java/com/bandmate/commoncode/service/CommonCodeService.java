@@ -25,23 +25,10 @@ public class CommonCodeService {
 
     private final CommonCodeMapper commonCodeMapper;
    
-    public CommonCodeResponseDTO getCommonCodesByGroupCode(List<String> typeList) {
+    public List<GroupCode> getCommonCodesByGroupCode(List<String> typeList) {
     	var groupCodeList = commonCodeMapper.getCommonCodesByGroupCode(typeList);
     	
-    	// 2. 응답 DTO 생성
-        CommonCodeResponseDTO response = new CommonCodeResponseDTO();
-    	
-    	var tradeTypes = groupCodeList.stream()
-					    			  .filter(groupCode -> "comm_group_17".equals(groupCode.getCommonCodeGroupCode()))
-					    			  .toList().get(0);
-    	var tradeRegions = groupCodeList.stream()
-						    			.filter(groupCode -> "comm_group_18".equals(groupCode.getCommonCodeGroupCode()))
-						    			.toList().get(0);
-    	    	
-    	response.setTradeRegions(tradeRegions);
-    	response.setTradeTypes(tradeTypes);
-    	
-    	return response;
+    	return groupCodeList;
     }
     
     /**

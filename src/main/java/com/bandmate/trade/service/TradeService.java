@@ -55,10 +55,15 @@ public class TradeService {
 	            .collect(Collectors.toList());
 	}
 	
+	// 중고거래 악기 계층 api 조회
 	public List<InstrumentHierarchyDTO> getInstClassify(List<String> instequipList){
 		
 		List<InstrumentHierarchyDTO> hierarchyList = trademapper.selectInstrumentEquipmentsHierarchy();
 		
 		return hierarchyList;
 	}
+	
+	
+	
+	
 }
