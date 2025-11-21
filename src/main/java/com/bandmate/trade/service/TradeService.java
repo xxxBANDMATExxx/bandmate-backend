@@ -60,6 +60,5 @@ public class TradeService {
 		List<InstrumentHierarchyDTO> hierarchyList = trademapper.selectInstrumentEquipmentsHierarchy();
 		
 		return hierarchyList;
-	
 	}
 }

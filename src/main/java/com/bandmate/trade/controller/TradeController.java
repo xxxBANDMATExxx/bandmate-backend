@@ -68,7 +68,7 @@ public class TradeController {
 					.ok()
 					.body(ApiResponse.success(instClassify, request.getRequestURI()));
 	}
-//
+
 //	// 중고악기 게시글 작성
 //	@PostMapping(value = "/trade/post", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
 //	public ResponseEntity<ApiResponse<TradeResponseDTO>> createTradePost(
