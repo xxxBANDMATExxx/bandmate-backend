@@ -1,5 +1,10 @@
 package com.bandmate.member.service;
 
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.stream.Collectors;
+
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -8,6 +13,8 @@ import com.bandmate.member.dto.MemberProfileResponse;
 import com.bandmate.member.dto.MemberProfileUpdateRequest;
 import com.bandmate.member.entity.Member;
 import com.bandmate.member.mapper.MemberMapper;
+import com.bandmate.commoncode.mapper.CommonCodeMapper;
+import com.bandmate.commoncode.entity.COMTNCD;
 import com.bandmate.exception.CustomException;
 import com.bandmate.exception.ErrorCode;
 
@@ -21,16 +28,37 @@ import lombok.extern.slf4j.Slf4j;
 public class MemberService {
 
     private final MemberMapper memberMapper;
+    private final CommonCodeMapper commonCodeMapper;
     private final PasswordEncoder passwordEncoder;
 
     /**
      * 회원 프로필 조회
+     * ✅ 수정: 포지션/지역 코드 → 이름 변환 추가
      */
     public MemberProfileResponse getMemberProfile(String memberEmail) {
         Member member = memberMapper.findByEmail(memberEmail)
             .orElseThrow(() -> new CustomException(ErrorCode.NOT_FOUND));
 
-        return convertToProfileResponse(member);
+        // 1. 기본 응답 생성 (변환 전)
+        MemberProfileResponse baseResponse = convertToProfileResponse(member);
+        
+        // 2. 코드 → 이름 변환
+        String genderName = convertCodeToName(member.getGenderCode());
+        String activityAreaName = convertCodeToName(member.getActivityAreaCode());
+        
+        // 3. 포지션 배열 변환 (쉼표 구분 → 리스트)
+        List<String> positionCodes = parsePositionCodes(member.getPositionCode());
+        List<String> positionNames = positionCodes.stream()
+            .map(this::convertCodeToName)
+            .collect(Collectors.toList());
+        
+        // 4. 변환된 값 추가하여 반환
+        return baseResponse.withConvertedNames(
+            genderName,
+            activityAreaName,
+            positionCodes,
+            positionNames
+        );
     }
 
     /**
@@ -90,24 +118,60 @@ public class MemberService {
         log.info("Profile file updated: memberId={}, fileId={}", memberId, profileFileId);
     }
 
+    // ============================================================
+    // Private 헬퍼 메서드
+    // ============================================================
+
     /**
      * Member 엔티티를 MemberProfileResponse로 변환
      */
     private MemberProfileResponse convertToProfileResponse(Member member) {
-        return new MemberProfileResponse(
+        return MemberProfileResponse.withoutConversion(
             member.getMemberId(),
             member.getMemberNickname(),
             member.getMemberEmail(),
             member.getMemberBirthDate(),
             member.getGenderCode(),
             member.getPositionCode(),
-            member.getGenreCode(),
-            null, // mainBand - 별도 조회 필요하면 추가
             member.getActivityAreaCode(),
             member.getIntroContent(),
+            null, // mainBand - 별도 조회 필요하면 추가
             member.getProfileFileId(),
             member.getJoinDate(),
             member.getLastLoginDate()
         );
+    }
+    
+    /**
+     * 포지션 코드 문자열을 배열로 변환
+     * 예: "position_02,position_04" → ["position_02", "position_04"]
+     */
+    private List<String> parsePositionCodes(String positionCode) {
+        if (positionCode == null || positionCode.trim().isEmpty()) {
+            return Collections.emptyList();
+        }
+        
+        return Arrays.stream(positionCode.split(","))
+            .map(String::trim)
+            .filter(code -> !code.isEmpty())
+            .collect(Collectors.toList());
+    }
+    
+    /**
+     * 공통코드를 이름으로 변환
+     * 예: "gender_01" → "남성"
+     */
+    private String convertCodeToName(String code) {
+        if (code == null || code.trim().isEmpty()) {
+            return null;
+        }
+        
+        try {
+            COMTNCD commonCode = commonCodeMapper.selectCommonCodeByCode(code);
+            return (commonCode != null) ? commonCode.getCommonCodeName() : code;
+        } catch (Exception e) {
+            log.warn("Failed to convert code to name: {}", code, e);
+            return code;  // 변환 실패 시 코드 그대로 반환
+        }
     }
 }

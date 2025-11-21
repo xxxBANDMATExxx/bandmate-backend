@@ -69,7 +69,22 @@ public class BandController {
 
         return ResponseEntity.ok(ApiResponse.success(bands, request.getRequestURI()));
     }
+    /**
+     * 내가 속한 모든 밴드 조회
+     * GET /api/band/my-bands
+     */
+    @GetMapping("/my-bands")
+    public ResponseEntity<ApiResponse<List<MyBandResponseDTO>>> getMyBands(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            HttpServletRequest request) {
 
+        Long mbrId = userDetails.getMemberInfo().getMemberId();
+        List<MyBandResponseDTO> bands = bandService.getMyBands(mbrId);
+
+        return ResponseEntity.ok(ApiResponse.success(bands, request.getRequestURI()));
+    }
+    
+    
     // ============================================
     // 밴드 모집글 관련 API
     // ============================================
