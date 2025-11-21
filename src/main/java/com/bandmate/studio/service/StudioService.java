@@ -32,10 +32,6 @@ public class StudioService {
     private final StudioMapper studioMapper;
     private final FileService fileService;
 
-    // ============================================
-    // 📌 Public API 메서드들
-    // ============================================
-
     /**
      * 스튜디오 생성 (임시저장 or 완료)
      */
@@ -77,18 +73,20 @@ public class StudioService {
     }
 
     /**
-     * 임시저장 수정
+     * 스튜디오 삭제 (통합)
      */
-    public StudioResponseDTO updateTempStudio(Long studioSn, StudioRequestDTO dto, Long memberId, boolean complete) {
-        String newStatus = complete ? "studio_status_01" : "studio_status_02";
-        return updateStudio(studioSn, dto, memberId, true, newStatus);
-    }
-
-    /**
-     * 임시저장 삭제
-     */
-    public void deleteTempStudio(Long studioSn, Long memberId) {
-        deleteStudio(studioSn, memberId, true);
+    @Transactional
+    public void deleteStudio(Long studioSn, Long memberId) {
+        // 1. 검증
+        validateAndGetStudio(studioSn, memberId);
+        
+        // 2. 기존 데이터 삭제 (파일 포함)
+        deleteExistingData(studioSn);
+        
+        // 3. 스튜디오 삭제
+        studioMapper.deleteStudioById(studioSn);
+        
+        log.info("스튜디오 {} 삭제 완료", studioSn);
     }
 
     /**
@@ -96,13 +94,6 @@ public class StudioService {
      */
     public StudioResponseDTO updateConfirmedStudio(Long studioSn, StudioRequestDTO dto, Long memberId) {
         return updateStudio(studioSn, dto, memberId, false, null);
-    }
-
-    /**
-     * 확정 스튜디오 삭제
-     */
-    public void deleteConfirmedStudio(Long studioSn, Long memberId) {
-        deleteStudio(studioSn, memberId, false);
     }
 
     /**
@@ -153,7 +144,7 @@ public class StudioService {
             String newStatus) {
         
         // 1. 검증
-        Studio studio = validateAndGetStudio(studioSn, memberId, isTemp);
+        Studio studio = validateAndGetStudio(studioSn, memberId);
         
         // 2. 기존 데이터 삭제 (파일 포함)
         deleteExistingData(studioSn);
@@ -174,27 +165,11 @@ public class StudioService {
         return convertToResponseDTO(studioSn);
     }
 
-    /**
-     * 스튜디오 삭제 (통합)
-     */
-    @Transactional
-    private void deleteStudio(Long studioSn, Long memberId, boolean isTemp) {
-        // 1. 검증
-        validateAndGetStudio(studioSn, memberId, isTemp);
-        
-        // 2. 기존 데이터 삭제 (파일 포함)
-        deleteExistingData(studioSn);
-        
-        // 3. 스튜디오 삭제
-        studioMapper.deleteStudioById(studioSn);
-        
-        log.info("스튜디오 {} 삭제 완료", studioSn);
-    }
-
+    
     /**
      * 스튜디오 검증 (공통)
      */
-    private Studio validateAndGetStudio(Long studioSn, Long memberId, boolean isTemp) {
+    private Studio validateAndGetStudio(Long studioSn, Long memberId) {
         Studio studio = studioMapper.getStudioInfoById(studioSn);
         
         if (studio == null) {
@@ -204,14 +179,6 @@ public class StudioService {
         // 본인 확인
         if (!studio.getMbrId().equals(memberId)) {
             throw new IllegalArgumentException("본인의 스튜디오만 수정/삭제할 수 있습니다.");
-        }
-        
-        // 상태 확인
-        String expectedStatus = isTemp ? "studio_status_02" : "studio_status_01";
-        String statusType = isTemp ? "임시저장" : "확정된";
-        
-        if (!expectedStatus.equals(studio.getStudioStatusCode())) {
-            throw new IllegalStateException(statusType + " 스튜디오만 처리 가능합니다.");
         }
         
         return studio;
