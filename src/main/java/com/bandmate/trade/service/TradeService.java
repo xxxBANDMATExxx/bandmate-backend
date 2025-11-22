@@ -6,12 +6,14 @@ import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.bandmate.exception.CustomException;
 import com.bandmate.exception.ErrorCode;
 import com.bandmate.file.entity.ComtnFile;
 import com.bandmate.file.entity.ComtnFileRel;
 import com.bandmate.file.mapper.FileMapper;
+import com.bandmate.file.util.FilesUtils;
 import com.bandmate.trade.dto.InstrumentHierarchyDTO;
 import com.bandmate.trade.dto.TradePostDTO;
 import com.bandmate.trade.dto.TradeRequestDTO;
@@ -30,6 +32,7 @@ public class TradeService {
 
 	private final TradeMapper trademapper;
 	private final FileMapper fileMapper;
+	private final FilesUtils filesUtils;
 	
 	// 중고악기 게시글 상세 조회
 	public TradeResponseDTO getTradebyId(Long tradeNO, Long memberId) {
@@ -67,6 +70,23 @@ public class TradeService {
 		return hierarchyList;
 	}
 	
+	// 에디터 이미지 임시저장 케러셀 이미지는 게시글 등록하는 시점 등록
+	public ComtnFile uploadTempEditorImage(MultipartFile multipartFile, String memberEmail) {
+		
+		ComtnFile uploadFileInfo = filesUtils.uploadFile(multipartFile);
+		fileMapper.insertFile(uploadFileInfo);
+		
+		ComtnFileRel fileRel = new ComtnFileRel();
+		fileRel.setFileIdx(uploadFileInfo.getfileIdx());
+		fileRel.setTableName("TRADEBBS");
+		fileRel.setTargetTypeId(memberEmail);
+		fileRel.setTypeCode("TEMP");
+		
+		fileMapper.insertFileRelation(fileRel);
+		
+		return uploadFileInfo;
+	}
+	
 	// 중고거래 게시글 작성
 	public TradeResponseDTO writeTradePost(TradeRequestDTO requestDTO,Long mbrId,List<ComtnFile> uploadFileList){
 		requestDTO.setMemberId(mbrId);
@@ -90,10 +110,6 @@ public class TradeService {
 				fileMapper.insertFileRelation(fileRel);
 				log.info("ㄴ. 관계 테이블 저장 완료: targetId={}", targetId);
 			}
-		}
-		
-		
-		return TradeResponseDTO.from(requestDTO);
-		
+		}	return TradeResponseDTO.from(requestDTO);
 	}
 }

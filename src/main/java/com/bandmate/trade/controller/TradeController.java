@@ -9,7 +9,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestPart;
@@ -17,6 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.bandmate.common.response.ApiResponse;
+import com.bandmate.file.entity.ComtnFile;
 import com.bandmate.file.service.FileService;
 import com.bandmate.file.util.FilesUtils;
 import com.bandmate.security.model.CustomUserDetails;
@@ -79,9 +79,10 @@ public class TradeController {
 	@PostMapping(value = "/trade/post", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
 	public ResponseEntity<?> createTradePost(
 			@ModelAttribute TradeRequestDTO requestDTO,
-			@RequestPart(name = "files") List<MultipartFile> images,
+			@RequestPart(name = "files" , required = false ) List<MultipartFile> images,
 			@AuthenticationPrincipal CustomUserDetails userDetails,
 			HttpServletRequest request) {
+		
 		Long mbrId = userDetails.getMemberInfo().getMemberId();
 		String memberEmail = userDetails.getMemberInfo().getMemberEmail();
 		
@@ -98,12 +99,16 @@ public class TradeController {
 							 .body(ApiResponse.created("완료후 데이터" , request.getRequestURI()));		
 	}
 	
+	// 리액트 퀼 이용한 에디터 이미지 임시저장
 	@PostMapping(value = "/trade/post/temp-image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
 	public ResponseEntity<?> uploadEditor(	@RequestPart("file") MultipartFile multipartFile,
+											@AuthenticationPrincipal CustomUserDetails userDetails,
 											HttpServletRequest request  ){
-		
-		var uploadFileInfo = filesUtils.uploadFile(multipartFile);
-		log.info("uploadFileInfo: {}", uploadFileInfo);
+		String memberEmail = userDetails.getMemberInfo().getMemberEmail();
+		log.info("{}<<<<<<<<<<<<<", multipartFile.getOriginalFilename());
+		// var uploadFileInfo = filesUtils.uploadFile(multipartFile);
+		ComtnFile uploadFileInfo = tradeService.uploadTempEditorImage(multipartFile, memberEmail);
+		log.info("uploadFileInfo: {}<<<<<<<<<<<<<21332132132312", uploadFileInfo);
 		
 		return ResponseEntity.status(201)
 				 .body(ApiResponse.created(uploadFileInfo , request.getRequestURI()));
