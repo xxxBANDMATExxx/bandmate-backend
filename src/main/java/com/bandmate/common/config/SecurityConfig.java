@@ -45,6 +45,7 @@ public class SecurityConfig {
 			,"/api/auth/password-reset-request"
 			,"/api/auth/reset-password"
 			,"/api/trade/**"
+			,"/attachment/**"
 	};
 	
 	private final JwtAuthenticationFilter jwtAuthenticationFilter; 
@@ -114,6 +115,6 @@ public class SecurityConfig {
     public WebSecurityCustomizer webSecurityCustomizer() {
         return (web) -> web.ignoring()
                 .requestMatchers(PathRequest.toStaticResources().atCommonLocations()) // 정적 리소스 기본 위치 (css, js, images 등)
-                .requestMatchers("/favicon.*", "/resources/**", "/error");
+                .requestMatchers("/favicon.*", "/resources/**", "/error", "/attachment/**");
     }
 }
