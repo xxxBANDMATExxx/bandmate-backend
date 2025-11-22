@@ -84,28 +84,28 @@ public class PerformanceService {
             log.info("공연 이미지 {}개 저장 완료", fileNos.size());
         }
         
-        return convertToResponseDTO(eventPostNo);
+        return convertToResponseDTOForDetail(eventPostNo);
     }
 
     /**
      * 공연 안내 글 목록 조회
      */
-    // 💡 Long -> String으로 수정
     public List<PerformanceResponseDTO> getPerformanceList(String genreCd, String startDate, String endDate, String status, String region) {
         
-    	log.info("=== 공연 목록 조회 시작 ===");  // 🔥 이 로그가 나와야 함!
+        log.info("=== 공연 목록 조회 시작 ===");
         log.info("파라미터 - genreCd: {}, startDate: {}, endDate: {}, status: {}, region: {}", 
             genreCd, startDate, endDate, status, region);
-    	
-    	List<EventBbs> performances = performanceMapper.getEventBbsList(genreCd, startDate, endDate, status, region);
-    	log.info("✅ 조회된 목록 개수: {}", performances.size());
-    	
+        
+        List<EventBbs> performances = performanceMapper.getEventBbsList(genreCd, startDate, endDate, status, region);
+        log.info("✅ 조회된 목록 개수: {}", performances.size());
+        
         if (performances == null || performances.isEmpty()) {
             return new ArrayList<>();
         }
         
+        // 🔥 변경: 이미 조회된 데이터로 바로 DTO 변환 (추가 쿼리 없음)
         List<PerformanceResponseDTO> result = performances.stream()
-                .map(event -> convertToResponseDTO(event.getEventPostNo()))
+                .map(this::convertToResponseDTOForList)
                 .collect(Collectors.toList());
         
         return result;
@@ -121,7 +121,7 @@ public class PerformanceService {
             throw new IllegalArgumentException("존재하지 않는 공연 안내 글입니다.");
         }
         
-        return convertToResponseDTO(eventPostNo);
+        return convertToResponseDTOForDetail(eventPostNo);
     }
 
     /**
@@ -160,7 +160,7 @@ public class PerformanceService {
             log.info("공연 이미지 {}개 저장 완료", fileNos.size());
         }
         
-        return convertToResponseDTO(eventPostNo);
+        return convertToResponseDTOForDetail(eventPostNo);
     }
 
     /**
@@ -232,9 +232,37 @@ public class PerformanceService {
     }
 
     /**
-     * Entity → Response DTO 변환
+     * 목록 조회용 Entity → Response DTO 변환 (추가 쿼리 없음)
      */
-    private PerformanceResponseDTO convertToResponseDTO(Long eventPostNo) {
+    private PerformanceResponseDTO convertToResponseDTOForList(EventBbs eventBbs) {
+        String status = "공연중";
+        if (eventBbs.getEventEndDt() != null && 
+            eventBbs.getEventEndDt().isBefore(LocalDateTime.now())) {
+            status = "공연종료";
+        }
+        
+        // 🎯 목록에서는 이미지 없이 반환 (이미 조회된 데이터만 사용)
+        return new PerformanceResponseDTO(
+            eventBbs.getEventPostNo(),
+            eventBbs.getPostNo(),
+            eventBbs.getPostTtl(),
+            eventBbs.getPostCn(),
+            eventBbs.getEventPlcAddr(),
+            eventBbs.getEventPlcDtlAddr(),
+            eventBbs.getEventBgngDt(),
+            eventBbs.getEventEndDt(),
+            eventBbs.getEventFeeAmt(),
+            eventBbs.getGenreCd(),        // SQL의 GROUP_CONCAT 결과
+            eventBbs.getGenreName(),      // SQL의 GROUP_CONCAT 결과
+            status,
+            new ArrayList<>()  // 목록에서는 이미지 빈 배열
+        );
+    }
+
+    /**
+     * 상세 조회용 Entity → Response DTO 변환 (추가 쿼리 실행)
+     */
+    private PerformanceResponseDTO convertToResponseDTOForDetail(Long eventPostNo) {
         // 1. EventBbs 조회
         EventBbs eventBbs = performanceMapper.getEventBbsById(eventPostNo);
         
