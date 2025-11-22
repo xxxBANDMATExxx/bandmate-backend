@@ -95,7 +95,7 @@
         );
     </insert>
     
-    <insert id="insertTradeBbs" parameterType="com.bandmate.trade.dto.TradeRequestDTO">
+    <insert id="insertTradePost" parameterType="com.bandmate.trade.dto.TradeRequestDTO">
         INSERT INTO TRADEBBS (
             POST_NO,
             INST_EQPMNT_CLSF_ID,

@@ -22,6 +22,8 @@ public interface TradeMapper {
 	
 	// 게시글 작성
 	int insertTradePost(TradeRequestDTO requestDTO);
+	//
+	int insertComtnBbs(TradeRequestDTO requestDTO);
 	// 게시글 수정
 	int updateTradePost(TradeRequestDTO requestDTO);
 }
