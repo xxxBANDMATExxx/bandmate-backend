@@ -86,7 +86,7 @@ public class FileService {
 	    
 	    return fileIdxList;
 	}
-
+	
 	/**
 	 * 특정 대상의 모든 파일 삭제
 	 * @param targetTypeId 대상 ID (예: roomSn)

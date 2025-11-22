@@ -83,10 +83,14 @@ public class TradeController {
 			@AuthenticationPrincipal CustomUserDetails userDetails,
 			HttpServletRequest request) {
 		Long mbrId = userDetails.getMemberInfo().getMemberId();
-		//TradeResponseDTO responseDTO = tradeService.writeTrade(requestDTO,mbrId);
+		String memberEmail = userDetails.getMemberInfo().getMemberEmail();
+		
+		requestDTO.setMemberEmail(memberEmail);
 		requestDTO.setImages(images);
 		
 		var uploadFileList = filesUtils.uploadFiles(images);
+		
+		TradeResponseDTO responseDTO = tradeService.writeTradePost(requestDTO,mbrId,uploadFileList);
 		
 		log.info("uploadFileList: {}", uploadFileList);
 		
@@ -104,18 +108,19 @@ public class TradeController {
 		return ResponseEntity.status(201)
 				 .body(ApiResponse.created(uploadFileInfo , request.getRequestURI()));
 	}
-	
-	// 중고악기 게시글 수정
-	@PutMapping(value = "/trade/edit/{tradePostNO}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-	public ResponseEntity<ApiResponse<TradeResponseDTO>> editTradePost(
-			@PathVariable Long tradePostNO,
-			@ModelAttribute TradeRequestDTO requestDTO,
-			@AuthenticationPrincipal CustomUserDetails userDetails,
-			HttpServletRequest request){
-			
-		TradeResponseDTO responseDTO = tradeService.EditTrade(requestDTO,tradePostNO);
-		
-		return ResponseEntity.status(201)
-							 .body(ApiResponse.success(responseDTO, request.getRequestURI()));
-	} 
 }
+	
+//	// 중고악기 게시글 수정
+//	@PutMapping(value = "/trade/edit/{tradePostNO}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+//	public ResponseEntity<ApiResponse<TradeResponseDTO>> editTradePost(
+//			@PathVariable Long tradePostNO,
+//			@ModelAttribute TradeRequestDTO requestDTO,
+//			@AuthenticationPrincipal CustomUserDetails userDetails,
+//			HttpServletRequest request){
+//			
+//		TradeResponseDTO responseDTO = tradeService.EditTrade(requestDTO,tradePostNO);
+//		
+//		return ResponseEntity.status(201)
+//							 .body(ApiResponse.success(responseDTO, request.getRequestURI()));
+//	} 
+//}
