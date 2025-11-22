@@ -6,12 +6,14 @@ import org.springframework.web.multipart.MultipartFile;
 
 import lombok.Data;
 
+@Data
 public class TradeRequestDTO {
+	private Long tradeNo;
 	private String BBSTitle;
 	private String dealTypeCd;
 	private String dealAreaCd;
-	private String instEquipmentClsfId;
-	private String upInstEquipmentClsfId;
+	private String instEquipClsfId;
+	private String upInstEquipClsfId;
 	private String modelName;
 	private int dealHopePrice;
 	private Long memberId;

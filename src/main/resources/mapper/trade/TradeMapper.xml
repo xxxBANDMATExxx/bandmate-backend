@@ -55,7 +55,6 @@
 	    <collection 
 	        property="mediumCateList"
 	        ofType="com.bandmate.trade.dto.InstrumentEquipmentsDTO"
-	        javaType="java.util.List"
 	        >
 	        <id property="instEquipClsfId" 			column="S_INST_EQPMNT_CLSF_ID"/>
 	        <result property="instEquipClsfName"	column="S_INST_EQPMNT_CLSF_NM"/>
@@ -63,7 +62,7 @@
 	</resultMap>
 	
 	<select id="selectInstrumentEquipmentsHierarchy" resultMap="InstrumentHierarchyMap">
-	    <![CDATA[
+			/* 중고악기 대분류,중분류 카테고리 */
 	    SELECT
 	        p.INST_EQPMNT_CLSF_ID AS P_INST_EQPMNT_CLSF_ID, 
 	        p.INST_EQPMNT_CLSF_NM AS P_INST_EQPMNT_CLSF_NM,
@@ -74,11 +73,60 @@
 	    LEFT JOIN 
 	        INSTEQPMNTCLSF s ON p.INST_EQPMNT_CLSF_ID = s.UP_INST_EQPMNT_CLSF_ID
 	    WHERE
-	        p.UP_INST_EQPMNT_CLSF_ID IS NULL OR p.UP_INST_EQPMNT_CLSF_ID = ''  /* 최상위 대분류만 부모로 선택 */
+	        p.UP_INST_EQPMNT_CLSF_ID IS NULL OR p.UP_INST_EQPMNT_CLSF_ID = ''
 	    ORDER BY 
-	        p.INST_EQPMNT_CLSF_ID, s.INST_EQPMNT_CLSF_ID
-	    ]]>
+	        FIELD(p.INST_EQPMNT_CLSF_ID, 'CLS_EG','CLS_AG','CLS_BS','CLS_AMP','CLS_DRUM','CLS_FX','CLS_REC','CLS_CL','CLS_ETC'), s.INST_EQPMNT_CLSF_ID
 	</select>
+	
+    <insert id="insertComtnBbs" 
+            parameterType="com.bandmate.trade.dto.TradeRequestDTO"
+            useGeneratedKeys="true" 
+            keyProperty="postNO">
+        INSERT INTO COMTNBBS (
+            POST_TTL,
+            POST_CN,
+            WRTR_MBR_ID,
+            BBS_SE_CD
+        ) VALUES (
+            #{BBSTitle},
+            #{postContent},
+            #{memberId},
+            'bbs_se_cd_10'
+        );
+    </insert>
+    
+    <insert id="insertTradeBbs" parameterType="com.bandmate.trade.dto.TradeRequestDTO">
+        INSERT INTO TRADEBBS (
+            POST_NO,
+            INST_EQPMNT_CLSF_ID,
+            DLNG_HOPE_PRC,
+            DLNG_WISH_AREA_CD,
+            DLNG_TYPE_CD,
+            MDL_NM
+        ) VALUES (
+            #{postNO}, 
+            #{instEquipClsfId},
+            #{dealHopePrice},
+            #{dealAreaCd},
+            #{dealTypeCd},
+            #{modelName}
+        );
+    </insert>
+
+	<update id="updateTradePost" parameterType="com.bandmate.trade.dto.TradeRequestDTO">
+	    UPDATE COMTNBBS A
+	    INNER JOIN TRADEBBS B ON A.POST_NO = B.POST_NO
+	    SET
+	        A.POST_TTL = #{BBSTitle},
+	        A.POST_CN = #{postContent},
+	        B.INST_EQPMNT_CLSF_ID = #{instEquipClsfId},
+	        B.DLNG_HOPE_PRC = #{dealHopePrice},
+	        B.DLNG_WISH_AREA_CD = #{dealAreaCd},
+	        B.DLNG_TYPE_CD = #{dealTypeCd},
+	        B.MDL_NM = #{modelName}
+	    WHERE
+	        B.TRADE_POST_NO = #{tradePostNo}
+	</update>
 </mapper>
 
 

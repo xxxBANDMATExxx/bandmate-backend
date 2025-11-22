@@ -34,180 +34,57 @@ public class StudioController {
 
 	private final StudioService studioService;
 
+
 	/**
 	 * 스튜디오 생성 POST 
 	 */
 	@PostMapping(value = "/create", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
 	public ResponseEntity<ApiResponse<StudioResponseDTO>> createStudio(
+			@RequestParam(value = "isTemp", defaultValue = "true") boolean isTemp,
 			@ModelAttribute StudioRequestDTO requestDTO,
 			@AuthenticationPrincipal CustomUserDetails userDetails,
 			HttpServletRequest request) {
 
-		Long mbrId = userDetails.getMemberInfo().getMemberId();
-		StudioResponseDTO responseDTO = studioService.createStudio(requestDTO, mbrId, false);
+		Long memberId = userDetails.getMemberInfo().getMemberId();
+		StudioResponseDTO responseDTO = studioService.createStudio(requestDTO, memberId, isTemp);
 
 		return ResponseEntity.status(201).body(ApiResponse.created(responseDTO, request.getRequestURI()));
 	}
-
+	
 	/**
-	 * 스튜디오 임시저장 조회 Get
+	 * 임시저장 조회
 	 */
-	@GetMapping("/create/temp")
+	@GetMapping("/temp")
 	public ResponseEntity<ApiResponse<StudioResponseDTO>> getTempStudio(
-			@AuthenticationPrincipal CustomUserDetails userDetails,
-			HttpServletRequest request) {
-
-		Long mbrId = userDetails.getMemberInfo().getMemberId();
-		StudioResponseDTO responseDTO = studioService.getTempStudio(mbrId);
-
-		if (responseDTO == null) {
-			throw new CustomException(ErrorCode.NOT_FOUND);
-		}
-
-		return ResponseEntity.ok(ApiResponse.success(responseDTO, "/studio/create"));
-	}
-
-	/**
-	 * 스튜디오 임시저장 저장 POST
-	 */
-	@PostMapping(value = "/create/temp", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-	public ResponseEntity<ApiResponse<StudioResponseDTO>> createTempStudio(
-			@ModelAttribute StudioRequestDTO requestDTO,
-			@AuthenticationPrincipal CustomUserDetails userDetails,
-			HttpServletRequest request) {
-
-		Long mbrId = userDetails.getMemberInfo().getMemberId();
-		StudioResponseDTO responseDTO = studioService.createStudio(requestDTO, mbrId, true);
-
-		return ResponseEntity.status(201).body(ApiResponse.created(responseDTO, request.getRequestURI()));
-	}
-
-	/**
-	 * 스튜디오 임시저장 수정 PUT
-	 */
-	@PutMapping("/create/temp")
-	public ResponseEntity<ApiResponse<StudioResponseDTO>> editTempStudio(
-	        @RequestParam("studioSn") Long studioSn,
-	        @RequestParam(value = "complete", defaultValue = "false") boolean complete,
-	        @ModelAttribute StudioRequestDTO studioRequestDTO,
-	        @AuthenticationPrincipal CustomUserDetails userDetails) {
-		
-	    try {
-	    	Long mbrId = userDetails.getMemberInfo().getMemberId();
-	        StudioResponseDTO response = studioService.updateTempStudio(studioSn, studioRequestDTO, mbrId, complete);
-	        
-	        String message = complete ? "스튜디오가 등록되었습니다." : "임시저장이 수정되었습니다.";
-	        return ResponseEntity.ok(ApiResponse.success(response, message));
-	        
-	    } catch (IllegalArgumentException | IllegalStateException e) {
-	        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-	                .body(ApiResponse.error(400, e.getMessage(), "/api/studio/create/temp"));
-	    } catch (Exception e) {
-	        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-	                .body(ApiResponse.error(500, "임시저장 수정 실패: " + e.getMessage(), "/api/studio/create/temp"));
-	    }	
-	}
-	
-	
-	/**
-	 * 임시저장 삭제
-	 */
-	@DeleteMapping("/create/temp")
-	public ResponseEntity<ApiResponse<Void>> deleteTempStudio(
-        @RequestParam("studioSn") Long studioSn,
-        @AuthenticationPrincipal CustomUserDetails userDetails) {
-		
-	    try {
-	    	Long mbrId = userDetails.getMemberInfo().getMemberId();
-	        studioService.deleteTempStudio(studioSn, mbrId);
-	        return ResponseEntity.ok(ApiResponse.success(null, "임시저장이 삭제되었습니다."));
-	        
-	    } catch (IllegalArgumentException | IllegalStateException e) {
-	        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-	                .body(ApiResponse.error(400, e.getMessage(), "/api/studio/create/temp"));
-	    } catch (Exception e) {
-	        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-	                .body(ApiResponse.error(500, "임시저장 삭제 실패: " + e.getMessage(), "/api/studio/create/temp"));
+	        @AuthenticationPrincipal CustomUserDetails userDetails,
+	        HttpServletRequest request) {
+	    
+	    Long memberId = userDetails.getMemberInfo().getMemberId();
+	    StudioResponseDTO responseDTO = studioService.getTempStudio(memberId);
+	    
+	    if (responseDTO == null) {
+	        throw new CustomException(ErrorCode.NOT_FOUND);
 	    }
-	}	
-	
-	
-	/**
-	 * 내 스튜디오 목록 조회
-	 */
-	@GetMapping("/my")
-	public ResponseEntity<ApiResponse<List<StudioResponseDTO>>> getMyStudios(
-	        @AuthenticationPrincipal CustomUserDetails userDetails,
-	        HttpServletRequest request) {
-	    
-	    Long mbrId = userDetails.getMemberInfo().getMemberId();
-	    List<StudioResponseDTO> studios = studioService.getMyStudios(mbrId);
-	    
-	    return ResponseEntity.ok(ApiResponse.success(studios, request.getRequestURI()));
-	}
-	
-	
-	/**
-	 * 스튜디오 상세 조회
-	 */
-	@GetMapping("/{studioSn}")
-	public ResponseEntity<ApiResponse<StudioResponseDTO>> getStudio(
-	        @PathVariable Long studioSn,
-	        @AuthenticationPrincipal CustomUserDetails userDetails,
-	        HttpServletRequest request) {
-	    
-	    Long mbrId = userDetails.getMemberInfo().getMemberId();
-	    StudioResponseDTO responseDTO = studioService.getStudioById(studioSn, mbrId);
 	    
 	    return ResponseEntity.ok(ApiResponse.success(responseDTO, request.getRequestURI()));
 	}
-	
-	
-	/**
-	 * 확정된 스튜디오 수정
-	 */
-	@PutMapping(value = "/{studioSn}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-	public ResponseEntity<ApiResponse<StudioResponseDTO>> updateStudio(
-	        @PathVariable Long studioSn,
-	        @ModelAttribute StudioRequestDTO requestDTO,
-	        @AuthenticationPrincipal CustomUserDetails userDetails,
-	        HttpServletRequest request) {
-	    
-	    try {
-	        Long memberId = userDetails.getMemberInfo().getMemberId();
-	        StudioResponseDTO response = studioService.updateConfirmedStudio(studioSn, requestDTO, memberId);  // ⭐ 변경
-	        
-	        return ResponseEntity.ok(ApiResponse.success(response, "스튜디오가 수정되었습니다."));
-	        
-	    } catch (IllegalArgumentException | IllegalStateException e) {
-	        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-	                .body(ApiResponse.error(400, e.getMessage(), request.getRequestURI()));
-	    } catch (Exception e) {
-	        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-	                .body(ApiResponse.error(500, "스튜디오 수정 실패: " + e.getMessage(), request.getRequestURI()));
-	    }
-	}
+
 	
 	/**
-	 * 확정된 스튜디오 삭제
+	 * 스튜디오 삭제 (임시저장/확정 모두)
 	 */
 	@DeleteMapping("/{studioSn}")
 	public ResponseEntity<ApiResponse<Void>> deleteStudio(
 	        @PathVariable Long studioSn,
-	        @AuthenticationPrincipal CustomUserDetails userDetails) {
+	        @AuthenticationPrincipal CustomUserDetails userDetails,
+	        HttpServletRequest request) {
 	    
-	    try {
-	        Long memberId = userDetails.getMemberInfo().getMemberId();
-	        studioService.deleteConfirmedStudio(studioSn, memberId);
-	        return ResponseEntity.ok(ApiResponse.success(null, "스튜디오가 삭제되었습니다."));
-	        
-	    } catch (IllegalArgumentException | IllegalStateException e) {
-	        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-	                .body(ApiResponse.error(400, e.getMessage(), "/api/studio/" + studioSn));
-	    } catch (Exception e) {
-	        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-	                .body(ApiResponse.error(500, "스튜디오 삭제 실패: " + e.getMessage(), "/api/studio/" + studioSn));
-	    }
+	    Long memberId = userDetails.getMemberInfo().getMemberId();
+	    studioService.deleteStudio(studioSn, memberId);
+	    
+	    return ResponseEntity.ok(ApiResponse.success(null, "스튜디오가 삭제되었습니다."));
 	}
+	
+	
 	
 }

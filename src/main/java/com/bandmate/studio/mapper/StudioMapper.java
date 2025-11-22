@@ -11,7 +11,7 @@ import com.bandmate.studio.entity.StudioRoom;
 @Mapper
 public interface StudioMapper {
 
-	// 스튜디오 등록
+	/** 스튜디오 등록 */
 	int insertStudio(Studio studio);
 	
 	// 방 등록
@@ -26,7 +26,7 @@ public interface StudioMapper {
 	// 스튜디오 정보 조회(studioSn)
 	Studio getStudioInfoById(Long studioSn);
 	
-	// 스튜디오 방 정보 조회(studioSn)	
+	/** 스튜디오 방 정보 조회(studioSn) */	
 	List<StudioRoom> getStudioRoomsInfoById(Long studioSn);
 	
 	// 방 단일 조회 (roomSn으로)
