@@ -10,6 +10,7 @@ public class ComtnFile {
 	private String filePath;					// FILE_PATH
 	private Long fileSize;						// FILE_SZ
 	private LocalDate fileRegistrationDate;		// FILE_REG_YMD
+	private String fileTemporaryYesNo; 			// FILE_TEMP_YN
 
 	public ComtnFile() {
 	}
@@ -21,6 +22,7 @@ public class ComtnFile {
 		this.filePath = builder.filePath;
 		this.fileSize = builder.fileSize;
 		this.fileRegistrationDate = builder.fileRegistrationDate;
+		this.fileTemporaryYesNo = builder.fileTemporaryYesNo;
 	}
 
 	public String getfileIdx() {
@@ -67,8 +69,12 @@ public class ComtnFile {
 		return fileRegistrationDate;
 	}
 
-	public void setFileRegDate(LocalDate fileRegistrationDate) {
-		this.fileRegistrationDate = fileRegistrationDate;
+	public String getFileTemporaryYesNo() {
+		return fileTemporaryYesNo;
+	}
+
+	public void setFileTemporaryYesNo(String fileTemporaryYesNo) {
+		this.fileTemporaryYesNo = fileTemporaryYesNo;
 	}
 
 	public static Builder builder() {
@@ -90,6 +96,8 @@ public class ComtnFile {
 		builder2.append(fileSize);
 		builder2.append(", fileRegistrationDate=");
 		builder2.append(fileRegistrationDate);
+		builder2.append(" fileTemporaryYesNo= ");
+		builder2.append(fileTemporaryYesNo);
 		builder2.append("]");
 		return builder2.toString();
 	}
@@ -101,6 +109,7 @@ public class ComtnFile {
 		private String filePath;
 		private Long fileSize;
 		private LocalDate fileRegistrationDate;
+		private String fileTemporaryYesNo;
 
 		public Builder() {
 		}
@@ -134,6 +143,11 @@ public class ComtnFile {
 			this.fileRegistrationDate = fileRegistrationDate;
 			return this;
 		}
+		
+		public Builder fileTemporaryYesNo(String fileTemporaryYesNo) {
+	        this.fileTemporaryYesNo = fileTemporaryYesNo;
+	        return this;
+	    }
 
 		public ComtnFile build() {
 			return new ComtnFile(this);
