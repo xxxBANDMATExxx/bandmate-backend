@@ -15,9 +15,11 @@ import com.bandmate.studio.dto.RoomRequestDTO;
 import com.bandmate.studio.dto.RoomResponseDTO;
 import com.bandmate.studio.dto.StudioRequestDTO;
 import com.bandmate.studio.dto.StudioResponseDTO;
+import com.bandmate.studio.entity.Reservation;
 import com.bandmate.studio.entity.Studio;
 import com.bandmate.studio.entity.StudioFacility;
 import com.bandmate.studio.entity.StudioRoom;
+import com.bandmate.studio.mapper.ReservationMapper;
 import com.bandmate.studio.mapper.StudioMapper;
 
 import lombok.RequiredArgsConstructor;
@@ -29,8 +31,9 @@ import lombok.extern.slf4j.Slf4j;
 @Service
 public class StudioService {
 
-    private final StudioMapper studioMapper;
     private final FileService fileService;
+    private final StudioMapper studioMapper;
+    private final ReservationMapper reservationMapper;
 
     /**
      * 스튜디오 생성 (임시저장 or 완료)
@@ -78,24 +81,40 @@ public class StudioService {
     @Transactional
     public void deleteStudio(Long studioSn, Long memberId) {
         // 1. 검증
-        validateAndGetStudio(studioSn, memberId);
+        Studio studio = studioMapper.getStudioInfoById(studioSn);
+        
+        if (studio == null) {
+            throw new IllegalArgumentException("존재하지 않는 스튜디오입니다.");
+        }
+        
+        // 본인 확인
+        if (!studio.getMbrId().equals(memberId)) {
+            throw new IllegalArgumentException("본인의 스튜디오만 수정/삭제할 수 있습니다.");
+        }        
         
         // 2. 기존 데이터 삭제 (파일 포함)
-        deleteExistingData(studioSn);
+        List<StudioRoom> oldRooms = studioMapper.getStudioRoomsInfoById(studioSn);
+        for (StudioRoom room : oldRooms) {
+            try {
+                fileService.deleteFilesByTarget(
+                    String.valueOf(room.getRoomSn()), 
+                    "STUDIOROOM"
+                );
+                log.info("방 {}의 파일 삭제 완료", room.getRoomSn());
+            } catch (Exception e) {
+                log.error("방 {}의 파일 삭제 실패: {}", room.getRoomSn(), e.getMessage());
+            }
+        }
+        
+        studioMapper.deleteRooms(studioSn);
+        studioMapper.deleteFacilities(studioSn);
         
         // 3. 스튜디오 삭제
         studioMapper.deleteStudioById(studioSn);
         
         log.info("스튜디오 {} 삭제 완료", studioSn);
     }
-
-    /**
-     * 확정 스튜디오 수정
-     */
-    public StudioResponseDTO updateConfirmedStudio(Long studioSn, StudioRequestDTO dto, Long memberId) {
-        return updateStudio(studioSn, dto, memberId, false, null);
-    }
-
+    
     /**
      * 내 스튜디오 목록 조회
      */
@@ -128,96 +147,177 @@ public class StudioService {
         return convertToResponseDTO(studioSn);
     }
 
-    // ============================================
-    // 🔧 Private 공통 메서드들
-    // ============================================
-
     /**
-     * 스튜디오 수정 (통합)
+     * 스튜디오 업데이트(저장된 스튜디오 -> 수정 / 임시저장 -> 확정 / 임시저장 -> 임시저장)
      */
-    @Transactional
-    private StudioResponseDTO updateStudio(
+    public StudioResponseDTO editStudio(
             Long studioSn, 
-            StudioRequestDTO studioRequestDTO, 
-            Long memberId,
-            boolean isTemp,
-            String newStatus) {
+            StudioRequestDTO requestDTO, 
+            Long memberId, 
+            boolean isTemp) {
         
-        // 1. 검증
-        Studio studio = validateAndGetStudio(studioSn, memberId);
-        
-        // 2. 기존 데이터 삭제 (파일 포함)
-        deleteExistingData(studioSn);
-        
-        // 3. 스튜디오 기본 정보 업데이트
-        updateStudioBasicInfo(studio, studioRequestDTO);
-        
-        // 4. 상태 업데이트
-        if (isTemp && newStatus != null) {
-            studio.setStudioStatusCode(newStatus);
-        }
-        
-        studioMapper.updateStudio(studio);
-        
-        // 5. 방 & 시설 저장
-        saveRoomsAndFacilities(studioSn, studioRequestDTO);
-        
-        return convertToResponseDTO(studioSn);
-    }
-
-    
-    /**
-     * 스튜디오 검증 (공통)
-     */
-    private Studio validateAndGetStudio(Long studioSn, Long memberId) {
+        // 1. 스튜디오 조회 및 권한 검증
         Studio studio = studioMapper.getStudioInfoById(studioSn);
-        
         if (studio == null) {
             throw new IllegalArgumentException("존재하지 않는 스튜디오입니다.");
         }
-        
-        // 본인 확인
         if (!studio.getMbrId().equals(memberId)) {
-            throw new IllegalArgumentException("본인의 스튜디오만 수정/삭제할 수 있습니다.");
+            throw new IllegalArgumentException("본인의 스튜디오만 수정할 수 있습니다.");
         }
         
-        return studio;
-    }
-
-    /**
-     * 기존 데이터 삭제 (공통)
-     */
-    private void deleteExistingData(Long studioSn) {
-        // 1. 방 파일 삭제
-        List<StudioRoom> oldRooms = studioMapper.getStudioRoomsInfoById(studioSn);
-        for (StudioRoom room : oldRooms) {
-            try {
-                fileService.deleteFilesByTarget(
-                    String.valueOf(room.getRoomSn()), 
-                    "STUDIOROOM"
-                );
-                log.info("방 {}의 파일 삭제 완료", room.getRoomSn());
-            } catch (Exception e) {
-                log.error("방 {}의 파일 삭제 실패: {}", room.getRoomSn(), e.getMessage());
+        // 2. 스튜디오 기본 정보 업데이트
+        studio.setStudioName(requestDTO.getStudioName());
+        studio.setStudioTelephoneNumber(requestDTO.getStudioTelephoneNumber());
+        studio.setStudioBeginningTime(requestDTO.getStudioBeginningTime());
+        studio.setStudioEndTime(requestDTO.getStudioEndTime());
+        studio.setStudioAddress(requestDTO.getStudioAddress());
+        studio.setStudioDetailAddress(requestDTO.getStudioDetailAddress());
+        studio.setStudioStatusCode(isTemp ? "studio_status_02" : "studio_status_01");
+        
+        studioMapper.updateStudio(studio);
+        log.info("스튜디오 기본 정보 업데이트 완료: studioSn={}", studioSn);
+        
+        // 3. 방 처리 (비교 후 차이만 처리)
+        List<StudioRoom> existingRooms = studioMapper.getStudioRoomsInfoById(studioSn);
+        List<Long> requestRoomSns = new ArrayList<>();
+        
+        if (requestDTO.getRooms() != null && !requestDTO.getRooms().isEmpty()) {
+            for (RoomRequestDTO roomDTO : requestDTO.getRooms()) {
+                if (roomDTO.getRoomSn() != null) {
+                    // 기존 방 업데이트
+                    requestRoomSns.add(roomDTO.getRoomSn());
+                    
+                    StudioRoom existingRoom = existingRooms.stream()
+                        .filter(r -> r.getRoomSn().equals(roomDTO.getRoomSn()))
+                        .findFirst()
+                        .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 방입니다."));
+                    
+                    // 예약 체크
+                    List<Reservation> reservations = reservationMapper.getActiveReservationsByRoomSnAndDate(roomDTO.getRoomSn(), null);
+                    boolean hasReservations = !reservations.isEmpty();
+                    
+                    if (hasReservations) {
+                        // 예약 있으면: 최소 예약 시간 변경 불가
+                        if (!existingRoom.getMinimumReservationHourBlock().equals(
+                                roomDTO.getMinimumReservationHourBlock())) {
+                            throw new IllegalStateException(
+                                existingRoom.getRoomName() + "은(는) 예약이 있어 최소 예약 시간을 변경할 수 없습니다.");
+                        }
+                    }
+                    
+                    // 방 정보 업데이트
+                    existingRoom.setRoomName(roomDTO.getRoomName());
+                    existingRoom.setRoomContent(roomDTO.getRoomContent());
+                    existingRoom.setArea(roomDTO.getArea());
+                    existingRoom.setRoomSeparationCode(roomDTO.getRoomSeparationCode());
+                    existingRoom.setHourUnitPrice(roomDTO.getHourUnitPrice());
+                    existingRoom.setMinimumReservationHourBlock(roomDTO.getMinimumReservationHourBlock());
+                    
+                    studioMapper.updateRoom(existingRoom);
+                    log.info("방 업데이트 완료: roomSn={}", existingRoom.getRoomSn());
+                    
+                    // 이미지 처리 (삭제 요청된 것만 삭제)
+                    if (roomDTO.getDeleteImages() != null && !roomDTO.getDeleteImages().isEmpty()) {
+                        for (String fileIdx : roomDTO.getDeleteImages()) {
+                            fileService.deleteFileById(fileIdx);
+                        }
+                        log.info("방 이미지 삭제 완료: roomSn={}, count={}", 
+                                 existingRoom.getRoomSn(), roomDTO.getDeleteImages().size());
+                    }
+                    
+                    // 새 이미지 추가
+                    if (roomDTO.getNewImages() != null && !roomDTO.getNewImages().isEmpty()) {
+                        fileService.saveFiles(
+                            roomDTO.getNewImages(),
+                            String.valueOf(roomDTO.getRoomSn()),
+                            "STUDIOROOM",
+                            "COMMON"
+                        );
+                        log.info("방 이미지 추가 완료: roomSn={}, count={}", 
+                                 existingRoom.getRoomSn(), roomDTO.getNewImages().size());
+                    }
+                    
+                } else {
+                    // 새 방 추가
+                    StudioRoom newRoom = new StudioRoom();
+                    newRoom.setStudioSn(studioSn);
+                    newRoom.setRoomName(roomDTO.getRoomName());
+                    newRoom.setRoomContent(roomDTO.getRoomContent());
+                    newRoom.setArea(roomDTO.getArea());
+                    newRoom.setRoomSeparationCode(roomDTO.getRoomSeparationCode());
+                    newRoom.setHourUnitPrice(roomDTO.getHourUnitPrice());
+                    newRoom.setMinimumReservationHourBlock(roomDTO.getMinimumReservationHourBlock());
+                    
+                    studioMapper.insertRoom(newRoom);
+                    log.info("새 방 추가 완료: roomSn={}", newRoom.getRoomSn());
+                    
+                    // 새 방 이미지 저장
+                    if (roomDTO.getNewImages() != null && !roomDTO.getNewImages().isEmpty()) {
+                        fileService.saveFiles(
+                            roomDTO.getNewImages(),
+                            String.valueOf(newRoom.getRoomSn()),
+                            "STUDIOROOM",
+                            "COMMON"
+                        );
+                    }
+                }
             }
         }
         
-        // 2. DB 데이터 삭제
-        studioMapper.deleteRoomsById(studioSn);
-        studioMapper.deleteFacilitiesById(studioSn);
+        // 4. 삭제된 방 처리 (요청에 없는 기존 방)
+        for (StudioRoom existingRoom : existingRooms) {
+            if (!requestRoomSns.contains(existingRoom.getRoomSn())) {
+                // 예약 체크
+                List<Reservation> reservations = reservationMapper.getActiveReservationsByRoomSnAndDate(existingRoom.getRoomSn(), null);
+                if (!reservations.isEmpty()) {
+                    throw new IllegalStateException(
+                        existingRoom.getRoomName() + "은(는) 예약이 있어 삭제할 수 없습니다.");
+                }
+                
+                // 방 파일 삭제
+                fileService.deleteFilesByTarget(String.valueOf(existingRoom.getRoomSn()), "STUDIOROOM");
+                
+                // 방 삭제
+                studioMapper.deleteRoomById(existingRoom.getRoomSn());
+                log.info("방 삭제 완료: roomSn={}", existingRoom.getRoomSn());
+            }
+        }
+        
+        // 5. 시설 처리 (기존 시설과 비교)
+        List<StudioFacility> existingFacilities = studioMapper.getStudioFacilitiesInfoById(studioSn);
+        List<String> existingFacilityCodes = existingFacilities.stream()
+            .map(StudioFacility::getStudioFacilityCode)
+            .collect(Collectors.toList());
+        
+        List<String> requestFacilityCodes = (requestDTO.getFacilityCodes() != null) 
+            ? requestDTO.getFacilityCodes() 
+            : new ArrayList<>();
+        
+        // 삭제할 시설 (기존에는 있었는데 요청에 없음)
+        for (String existingCode : existingFacilityCodes) {
+            if (!requestFacilityCodes.contains(existingCode)) {
+                studioMapper.deleteFacilityById(studioSn, existingCode);
+                log.info("시설 삭제: studioSn={}, facilityCode={}", studioSn, existingCode);
+            }
+        }
+        
+        // 추가할 시설 (요청에는 있는데 기존에 없음)
+        for (String requestCode : requestFacilityCodes) {
+            if (!existingFacilityCodes.contains(requestCode)) {
+                StudioFacility facility = new StudioFacility();
+                facility.setStudioSn(studioSn);
+                facility.setStudioFacilityCode(requestCode);
+                studioMapper.insertFacility(facility);
+                log.info("시설 추가: studioSn={}, facilityCode={}", studioSn, requestCode);
+            }
+        }
+        
+        return convertToResponseDTO(studioSn);
     }
-
-    /**
-     * 스튜디오 기본 정보 업데이트 (공통)
-     */
-    private void updateStudioBasicInfo(Studio studio, StudioRequestDTO dto) {
-        studio.setStudioName(dto.getStudioName());
-        studio.setStudioTelephoneNumber(dto.getStudioTelephoneNumber());
-        studio.setStudioBeginningTime(dto.getStudioBeginningTime());
-        studio.setStudioEndTime(dto.getStudioEndTime());
-        studio.setStudioAddress(dto.getStudioAddress());
-        studio.setStudioDetailAddress(dto.getStudioDetailAddress());
-    }
+    
+    // ============================================
+    // 🔧 Private 공통 메서드들
+    // ============================================
 
     /**
      * 방 & 시설 저장 (공통)
@@ -244,9 +344,9 @@ public class StudioService {
                 }
                 
                 // 방 이미지 저장
-                if (roomDTO.getImages() != null && !roomDTO.getImages().isEmpty()) {
+                if (roomDTO.getNewImages() != null && !roomDTO.getNewImages().isEmpty()) {
                     List<String> fileNos = fileService.saveFiles(
-                        roomDTO.getImages(),
+                        roomDTO.getNewImages(),
                         String.valueOf(roomSn),
                         "STUDIOROOM",
                         "COMMON"
