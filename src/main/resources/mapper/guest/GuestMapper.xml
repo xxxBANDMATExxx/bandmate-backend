@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.bandmate.guest.mapper.GuestMapper">
+
+    <!-- type에 풀 패키지 경로 명시 -->
+    <resultMap id="guestPostMap" type="com.bandmate.guest.entity.GuestRcrmtBbs">
+        <id property="guestRecruitmentPostNo" column="GUEST_RCRMT_POST_NO"/>
+        <result property="mbrId" column="WRTR_MBR_ID"/>
+        <result property="preferBeginAgeCd" column="PRF_BGNG_AGE_CD"/>
+        <result property="preferEndAgeCd" column="PRF_END_AGE_CD"/>
+        <result property="areaCd" column="AREA_CD"/>
+        <result property="postNo" column="POST_NO"/>
+        <result property="actYmd" column="ACT_YMD"/>
+        <result property="prfSexdstnCd" column="PRF_SEXDSTN_CD"/>
+        <result property="postTitle" column="POST_TTL"/>
+        <result property="postContent" column="POST_CN"/>
+        <result property="firstRegDate" column="FRST_REG_DT"/>
+        <result property="lastModifyDate" column="LAST_MDFCN_DT"/>
+        <result property="writerNickname" column="NKNM"/>
+        <result property="writerProfileImg" column="PROFILE_FILE_IDX"/>
+        <result property="InquiryCount" column="INQ_CNT"/>
+    </resultMap>
+
+    <!-- 
+        ==================================================
+        WRITE (등록) 
+        ==================================================
+    -->
+
+    <!-- parameterType에 풀 패키지 경로 명시 -->
+    <insert id="writeComtnBbs" parameterType="com.bandmate.guest.entity.GuestRcrmtBbs" useGeneratedKeys="true" keyProperty="postNo">
+        INSERT INTO COMTNBBS (
+          WRTR_MBR_ID, POST_TTL, POST_CN, BBS_SE_CD, FRST_REG_DT, LAST_MDFCN_DT, INQ_CNT
+        ) VALUES (
+          #{mbrId}, #{postTitle}, #{postContent}, #{bbsSeCd}, NOW(), NOW(), 0
+        )
+    </insert>
+
+    <!-- parameterType에 풀 패키지 경로 명시 -->
+    <insert id="writeGuestRcrmtBbs" parameterType="com.bandmate.guest.entity.GuestRcrmtBbs" useGeneratedKeys="true" keyProperty="guestRecruitmentPostNo">
+        INSERT INTO GUESTRCRMTBBS (
+           PRF_BGNG_AGE_CD, PRF_END_AGE_CD, AREA_CD, POST_NO, ACT_YMD, PRF_SEXDSTN_CD
+        ) VALUES (
+           #{preferBeginAgeCd}, #{preferEndAgeCd}, #{areaCd}, #{postNo}, #{actYmd}, #{prfSexdstnCd}
+        )
+    </insert>
+
+    <!-- parameterType에 풀 패키지 경로 명시 -->
+    <insert id="writeRcrmtPosition" parameterType="com.bandmate.guest.entity.GuestRcrmtPosition">
+        INSERT INTO GUESTRCRMTPOSITION (
+            GUEST_RCRMT_POST_NO, POSITION_CD, RCRMT_NOPE
+        ) VALUES (
+            #{guestRecruitmentPostNo}, #{positionCd}, #{rcrmtNope}
+        )
+    </insert>
+
+    <!-- 
+        ==================================================
+        GET (조회) 
+        ==================================================
+    -->
+    
+    <!-- resultType에 풀 패키지 경로 명시 -->
+    <select id="getGuestPostList" resultType="com.bandmate.guest.dto.GuestResponseDTO">
+        SELECT
+            T1.GUEST_RCRMT_POST_NO, T2.POST_TTL AS postTitle, T1.ACT_YMD AS actYmd,
+            T3.NKNM AS writerNickname, T2.INQ_CNT AS InquiryCount, T2.FRST_REG_DT AS firstRegDate
+        FROM GUESTRCRMTBBS T1
+        JOIN COMTNBBS T2 ON T1.POST_NO = T2.POST_NO
+        JOIN MBR T3 ON T1.MBR_ID = T3.WRTR_MBR_ID
+        WHERE 1=1
+        <if test="region != null and region != ''">
+            AND T1.AREA_CD = #{region}
+        </if>
+        <!-- 추가적인 필터링 조건이 필요하면 여기에 작성 -->
+        ORDER BY T2.FRST_REG_DT DESC
+    </select>
+    
+    <select id="getGuestPostById" resultMap="guestPostMap">
+        SELECT T1.*, T2.POST_TTL, T2.POST_CN, T2.FRST_REG_DT, T2.LAST_MDFCN_DT, T2.WRTR_MBR_ID,
+               T3.NKNM, T3.PROFILE_FILE_IDX, T2.INQ_CNT
+        FROM GUESTRCRMTBBS T1
+        JOIN COMTNBBS T2 ON T1.POST_NO = T2.POST_NO
+        JOIN MBR T3 ON T2.WRTR_MBR_ID = T3.MBR_ID
+        WHERE T1.GUEST_RCRMT_POST_NO = #{guestRecruitmentPostNo}
+    </select>
+    
+    <!-- resultType에 풀 패키지 경로 명시 -->
+    <select id="getPositionsByGuestPostNo" resultType="com.bandmate.guest.dto.PositionInfoDTO">
+        SELECT
+            T1.POSITION_CD, T1.RCRMT_NOPE,
+            T2.COMTN_CD_NM AS positionName,
+            (SELECT COUNT(T3.MBR_ID) FROM GUESTLINEUP T3 WHERE T3.GUEST_RCRMT_POST_NO = #{guestRecruitmentPostNo} AND T3.CFM_POSITION_CD = T1.POSITION_CD) AS confirmedCount
+        FROM GUESTRCRMTPOSITION T1
+        JOIN COMTNCD T2 ON T1.POSITION_CD = T2.COMTN_CD
+        WHERE T1.GUEST_RCRMT_POST_NO = #{guestRecruitmentPostNo}
+    </select>
+
+    <!-- 
+        ==================================================
+        EDIT (수정) 
+        ==================================================
+    -->
+
+    <!-- parameterType에 풀 패키지 경로 명시 -->
+    <update id="editComtnBbs" parameterType="com.bandmate.guest.entity.GuestRcrmtBbs">
+        UPDATE COMTNBBS
+        SET 
+            POST_TTL = #{postTitle}, 
+            POST_CN = #{postContent}, 
+            LAST_MDFCN_DT = NOW()
+        WHERE POST_NO = #{postNo}
+    </update>
+
+    <!-- parameterType에 풀 패키지 경로 명시 -->
+    <update id="editGuestRcrmtBbs" parameterType="com.bandmate.guest.entity.GuestRcrmtBbs">
+        UPDATE GUESTRCRMTBBS
+        SET 
+            PRF_BGNG_AGE_CD = #{preferBeginAgeCd}, 
+            PRF_END_AGE_CD = #{preferEndAgeCd}, 
+            AREA_CD = #{areaCd}, 
+            ACT_YMD = #{actYmd},
+            PRF_SEXDSTN_CD = #{prfSexdstnCd}
+        WHERE GUEST_RCRMT_POST_NO = #{guestRecruitmentPostNo}
+    </update>
+
+    <!-- 
+        ==================================================
+        DELETE (삭제) 
+        ==================================================
+    -->
+
+    <delete id="deletePositionsByGuestPostNo">
+        DELETE FROM GUESTRCRMTPOSITION
+        WHERE GUEST_RCRMT_POST_NO = #{guestRecruitmentPostNo}
+    </delete>
+
+    <delete id="deleteGuestRcrmtBbs">
+        DELETE FROM GUESTRCRMTBBS
+        WHERE GUEST_RCRMT_POST_NO = #{guestRecruitmentPostNo}
+    </delete>
+
+    <delete id="deleteComtnBbs">
+        DELETE FROM COMTNBBS
+        WHERE POST_NO = #{postNo}
+    </delete>
+
+</mapper>

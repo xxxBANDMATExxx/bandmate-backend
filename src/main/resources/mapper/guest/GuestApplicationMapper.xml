@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.bandmate.guest.mapper.GuestApplicationMapper">
+
+    <!-- 
+        ==================================================
+        RESULT MAPS 
+        ==================================================
+    -->
+    <!-- type에 풀 패키지 경로 명시 -->
+    <resultMap id="applicationMap" type="com.bandmate.guest.entity.GuestAply">
+        <!-- GUESTAPLY 기본 컬럼 -->
+        <id property="guestAplyId" column="GUEST_APLY_ID"/>
+        <result property="guestRecruitmentPostNo" column="GUEST_RCRMT_POST_NO"/>
+        <result property="mbrId" column="MBR_ID"/>
+        <result property="joinSttsCd" column="JOIN_STTS_CD"/>
+        <result property="guestAplyYmd" column="GUEST_APLY_YMD"/>
+        <result property="guestAplyCn" column="GUEST_APLY_CN"/>
+
+        <!-- MBR (신청자 정보) -->
+        <result property="applicantNickname" column="NKNM"/>
+        <result property="applicantProfileImg" column="PROFILE_FILE_IDX"/>
+
+        <!-- 신청 인원 상세 (1:N 관계) - ofType에 풀 패키지 경로 명시 -->
+        <collection property="appliedDetails" ofType="com.bandmate.guest.entity.RcrmtPositionGuest">
+            <id property="rcrmtPositionSn" column="RCRMT_POSITION_SN"/>
+            <result property="positionCd" column="POSITION_CD"/>
+            <result property="rcrmtNope" column="RCRMT_NOPE"/>
+            <result property="positionName" column="POSITION_NM"/>
+        </collection>
+    </resultMap>
+
+    <!-- 
+        ==================================================
+        APPLY/WRITE (등록) 
+        ==================================================
+    -->
+
+    <!-- parameterType에 풀 패키지 경로 명시 -->
+    <insert id="applyGuest" parameterType="com.bandmate.guest.entity.GuestAply" useGeneratedKeys="true" keyProperty="guestAplyId">
+        INSERT INTO GUESTAPLY (
+            GUEST_RCRMT_POST_NO, MBR_ID, JOIN_STTS_CD, GUEST_APLY_YMD, GUEST_APLY_CN
+        ) VALUES (
+            #{guestRecruitmentPostNo}, #{mbrId}, 'pending', NOW(), #{guestAplyCn}
+        )
+    </insert>
+
+    <!-- parameterType에 풀 패키지 경로 명시 -->
+    <insert id="writeApplicationPosition" parameterType="com.bandmate.guest.entity.RcrmtPositionGuest">
+        INSERT INTO RCRMTPOSITIONGUEST (
+            POSITION_CD, GUEST_APLY_ID, RCRMT_NOPE
+        ) VALUES (
+            #{positionCd}, #{guestAplyId}, #{rcrmtNope}
+        )
+    </insert>
+
+    <!-- 
+        ==================================================
+        GET (조회) 
+        ==================================================
+    -->
+
+    <select id="getApplicationById" resultMap="applicationMap">
+        SELECT T1.*, T2.NKNM, T2.PROFILE_FILE_IDX,
+               T3.RCRMT_POSITION_SN, T3.POSITION_CD, T3.RCRMT_NOPE,
+               T4.COMTN_CD_NM AS POSITION_NM
+        FROM GUESTAPLY T1
+        JOIN MBR T2 ON T1.MBR_ID = T2.MBR_ID
+        LEFT JOIN RCRMTPOSITIONGUEST T3 ON T1.GUEST_APLY_ID = T3.GUEST_APLY_ID
+        LEFT JOIN COMTNCD T4 ON T3.POSITION_CD = T4.COMTN_CD
+        WHERE T1.GUEST_APLY_ID = #{guestAplyId}
+    </select>
+
+    <!-- resultType에 풀 패키지 경로 명시 -->
+    <select id="getApplicationsByGuestPostNo" resultType="com.bandmate.guest.dto.GuestApplicationResponseDTO">
+        SELECT
+            T1.GUEST_APLY_ID, T1.MBR_ID, T1.JOIN_STTS_CD, T1.GUEST_APLY_YMD,
+            T2.NKNM AS applicantNickname, T2.PROFILE_FILE_IDX AS applicantProfileImg
+        FROM GUESTAPLY T1
+        JOIN MBR T2 ON T1.MBR_ID = T2.MBR_ID
+        WHERE T1.GUEST_RCRMT_POST_NO = #{guestRecruitmentPostNo}
+        ORDER BY T1.GUEST_APLY_YMD DESC
+    </select>
+    
+    <!-- resultType에 풀 패키지 경로 명시 -->
+    <select id="getMyApplications" resultType="com.bandmate.guest.dto.GuestApplicationResponseDTO">
+        SELECT
+            T1.GUEST_APLY_ID, T1.MBR_ID, T1.JOIN_STTS_CD, T1.GUEST_APLY_YMD,
+            T2.NKNM AS applicantNickname, T2.PROFILE_FILE_IDX AS applicantProfileImg
+        FROM GUESTAPLY T1
+        JOIN MBR T2 ON T1.MBR_ID = T2.MBR_ID
+        WHERE T1.MBR_ID = #{mbrId}
+        ORDER BY T1.GUEST_APLY_YMD DESC
+    </select>
+
+    <!-- 
+        ==================================================
+        IS (상태 변경) 
+        ==================================================
+    -->
+    
+    <update id="isApplicationStatus">
+        UPDATE GUESTAPLY
+        SET JOIN_STTS_CD = #{joinSttsCd}
+        WHERE GUEST_APLY_ID = #{guestAplyId}
+    </update>
+
+    <!-- 
+        ==================================================
+        DELETE (삭제) 
+        ==================================================
+    -->
+
+    <delete id="deleteApplicationPositions">
+        DELETE FROM RCRMTPOSITIONGUEST
+        WHERE GUEST_APLY_ID = #{guestAplyId}
+    </delete>
+
+    <delete id="deleteApplication">
+        DELETE FROM GUESTAPLY
+        WHERE GUEST_APLY_ID = #{guestAplyId}
+    </delete>
+
+</mapper>

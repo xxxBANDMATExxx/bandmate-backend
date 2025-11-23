@@ -8,6 +8,7 @@ import lombok.Data;
 
 @Data
 public class TradeRequestDTO {
+	private Long postNO;
 	private Long tradeNo;
 	private String BBSTitle;
 	private String dealTypeCd;
@@ -17,6 +18,7 @@ public class TradeRequestDTO {
 	private String modelName;
 	private int dealHopePrice;
 	private Long memberId;
+	private String memberEmail;
 	private String postContent;
 	private List<MultipartFile> images;
 }
