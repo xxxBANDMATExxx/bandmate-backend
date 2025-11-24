@@ -1,9 +1,5 @@
 package com.bandmate.trade.dto;
 
-import java.util.List;
-
-import org.springframework.web.multipart.MultipartFile;
-
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -15,24 +11,36 @@ import lombok.ToString;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class TradeResponseDTO{
+public class TradeResponseDTO {
 
-	private Long tradeNo;
-    private String modelName;
-    private String dealTypeCd;
-    private String dealAreaCd;
-    private int dealHopePrice;
+    private Long tradeNo;
+    private Long postNO;
     private String instEquipmentId;
+    private String instEquipClsfName;
+    private String modelName;
+    private String dealTypeCode;
+    private String dealAreaCode;
+    private String dealAreaName;
+    private int dealHopePrice;
+    private String bbsTitle;
+    private String postContent;
+    private Long mbrId;
+    private String writerNickname;
+    private String creationDate;
+    
     
     public static TradeResponseDTO from(TradeRequestDTO requestDTO) {
         return TradeResponseDTO.builder()
                 .tradeNo(requestDTO.getTradeNo())
+                .postNO(requestDTO.getPostNO())
+                .dealTypeCode(requestDTO.getDealTypeCd()) 
+                .dealAreaCode(requestDTO.getDealAreaCd()) 
                 .modelName(requestDTO.getModelName())
-                .dealTypeCd(requestDTO.getDealTypeCd()) 
-                .dealAreaCd(requestDTO.getDealAreaCd()) 
                 .dealHopePrice(requestDTO.getDealHopePrice())
-                .instEquipmentId(requestDTO.getInstEquipClsfId()) // TradeRequestDTO 필드명에 맞춰 매핑
-              //  .imageUrls(null) // 파일 경로는 나중에 따로 처리하거나 null로 둡니다.
+                .instEquipmentId(requestDTO.getInstEquipClsfId())
+                .bbsTitle(requestDTO.getBBSTitle())
+                .postContent(requestDTO.getPostContent())
+                .mbrId(requestDTO.getMemberId())                
                 .build();
-	};
+    }
 }

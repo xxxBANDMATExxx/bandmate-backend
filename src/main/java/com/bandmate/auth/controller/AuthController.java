@@ -64,6 +64,7 @@ public class AuthController {
 		var principal = (CustomUserDetails) authentication.getPrincipal();
 		
 		var memberEmail = principal.getUsername();
+		var memberNickName = principal.getMemberInfo().getMemberNickname();
 		var role = authentication.getAuthorities().stream().map(GrantedAuthority::getAuthority)
 														   .collect(Collectors.joining(","));
 		String jwtAccessToken = jwtProvider.createAccessToken(memberEmail , role);
@@ -78,7 +79,7 @@ public class AuthController {
 		return ResponseEntity
 					  .ok()
 					  .header("Authorization", "Bearer " + jwtAccessToken)
-					  .body(ApiResponse.success( LoginResponse.of(jwtAccessToken ,"Bearer", memberEmail, role , jwtRefreshToken) , "로그인 성공"));
+					  .body(ApiResponse.success( LoginResponse.of(jwtAccessToken ,"Bearer", memberEmail, role, memberNickName, jwtRefreshToken) , "로그인 성공"));
 	}
 	@PostMapping("/logout")
 	public ResponseEntity<?> logout(HttpServletRequest request){

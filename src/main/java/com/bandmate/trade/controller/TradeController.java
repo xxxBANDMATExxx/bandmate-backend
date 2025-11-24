@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -52,12 +53,12 @@ public class TradeController {
 	}
 	
 	// 중고악기 상세 게시글 조회
-	@GetMapping("/trade/post/{tradePostNO}")
+	@GetMapping("/trade/post/{tradeNO}")
 	public ResponseEntity<ApiResponse<TradeResponseDTO>> getTrade(
-			@PathVariable Long tradePostNO,
+			@PathVariable(name="tradeNO") Long tradePostNO,
 			@AuthenticationPrincipal CustomUserDetails userDetails,
 			HttpServletRequest request){
-		Long mbrId = userDetails.getMemberInfo().getMemberId();
+		Long mbrId = (userDetails != null ) ? userDetails.getMemberInfo().getMemberId() : null ;
 		TradeResponseDTO responseDTO = tradeService.getTradebyId(tradePostNO, mbrId);
 		
 		return ResponseEntity.ok(ApiResponse.success(responseDTO, request.getRequestURI()));

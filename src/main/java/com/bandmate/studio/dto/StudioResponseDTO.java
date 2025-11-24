@@ -5,13 +5,13 @@ import java.util.List;
 
 public record StudioResponseDTO(
 	    Long studioSn
-	    , String studioNm
-	    , Time studioBgngTm
-	    , Time studioEndTm
-	    , String studioTelno
-	    , String studioAddr
-	    , String studioDtlAddr
-	    , String studioSttsCd
+	    , String studioName
+	    , Time studioBeginningTime
+	    , Time studioEndTime
+	    , String studioTelephoneNumber
+	    , String studioAddress
+	    , String studioDetailAddress
+	    , String studioStatusCode
 	    , List<RoomResponseDTO> rooms
 	    , List<String> facilityCodes
 	) {}

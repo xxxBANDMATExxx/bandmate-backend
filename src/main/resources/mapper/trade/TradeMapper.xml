@@ -6,20 +6,34 @@
 	<select id="getTradeInfoById" parameterType="long" resultType="com.bandmate.trade.entity.Trade">
 		/* 중고악기 게시글 조회 */
 		SELECT
-			TRADE_POST_NO			AS tradeNO
-		   ,POST_NO					AS postNO
-		   ,INST_EQPMNT_CLSF_ID		AS instEquipmentId
-		   ,DLNG_HOPE_PRC			AS dealHopePrice
-	       ,DLNG_WISH_AREA_CD		AS dealAreaCode
-		   ,DLNG_TYPE_CD			AS dealTypeCode
-		   ,MDL_NM					AS modelName
+			 t.TRADE_POST_NO			AS tradeNO
+		    ,t.POST_NO					AS postNO
+		    ,t.INST_EQPMNT_CLSF_ID		AS instEquipmentId
+		    ,t.DLNG_HOPE_PRC			AS dealHopePrice
+	        ,t.DLNG_WISH_AREA_CD		AS dealAreaCode
+		    ,t.DLNG_TYPE_CD				AS dealTypeCode
+		    ,t.MDL_NM 					AS modelName
+		    ,c.POST_TTL					AS bbsTitle
+		    ,c.POST_CN					AS postContent
+		    ,c.WRTR_MBR_ID				AS mbrId
+		    ,c.FRST_REG_DT				AS creationDate
+		    ,i.INST_EQPMNT_CLSF_NM		AS instEquipClsfName
+		    ,m.NKNM 					AS writerNickname
+		    ,cm.COMTN_CD_NM				AS dealAreaName
 		FROM
-			TRADEBBS
+			TRADEBBS t INNER JOIN COMTNBBS c 
+			ON t.POST_NO = c.POST_NO
+			INNER JOIN INSTEQPMNTCLSF i 
+			ON t.INST_EQPMNT_CLSF_ID = i.INST_EQPMNT_CLSF_ID
+			INNER JOIN MBR m  
+			ON c.WRTR_MBR_ID = m.MBR_ID
+			INNER JOIN COMTNCD cm
+			ON t.DLNG_WISH_AREA_CD = cm.COMTN_CD
 		WHERE
 			TRADE_POST_NO = #{tradeNO};
 	</select>
 	
-	<select id="getTradesByMbrId" resultType="com.bandmate.trade.entity.Trade">
+	<select id="getTradesByMbrId" resultType="com.bandmate.trade.dto.TradePostDTO">
         /* 중고악기 게시글 리스트 조회 */
         SELECT
             T.TRADE_POST_NO			AS tradeNO

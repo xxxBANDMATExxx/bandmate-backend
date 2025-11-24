@@ -58,17 +58,19 @@ public class StudioController {
 	public ResponseEntity<ApiResponse<StudioResponseDTO>> getTempStudio(
 	        @AuthenticationPrincipal CustomUserDetails userDetails,
 	        HttpServletRequest request) {
-	    
+
 	    Long memberId = userDetails.getMemberInfo().getMemberId();
 	    StudioResponseDTO responseDTO = studioService.getTempStudio(memberId);
-	    
+
+	    // ✅ 임시저장 없을 때 204 No Content 또는 빈 응답 반환
 	    if (responseDTO == null) {
-	        throw new CustomException(ErrorCode.NOT_FOUND);
+	        return ResponseEntity
+	                .status(204)  // 204 No Content
+	                .body(ApiResponse.success(null, "임시저장된 데이터가 없습니다."));
 	    }
-	    
+
 	    return ResponseEntity.ok(ApiResponse.success(responseDTO, request.getRequestURI()));
 	}
-
 	
 	/**
 	 * 스튜디오 삭제 (임시저장/확정 모두)
@@ -85,6 +87,37 @@ public class StudioController {
 	    return ResponseEntity.ok(ApiResponse.success(null, "스튜디오가 삭제되었습니다."));
 	}
 	
-	
+	/**
+	 * 스튜디오 상세 조회
+	 */
+	@GetMapping("/{studioSn}")
+	public ResponseEntity<ApiResponse<StudioResponseDTO>> getStudio(
+	        @PathVariable Long studioSn,
+	        @AuthenticationPrincipal CustomUserDetails userDetails,
+	        HttpServletRequest request) {
+	    
+	    Long memberId = userDetails.getMemberInfo().getMemberId();
+	    StudioResponseDTO responseDTO = studioService.getStudioById(studioSn, memberId);
+	    
+	    return ResponseEntity.ok(ApiResponse.success(responseDTO, request.getRequestURI()));
+	}
+
+	/**
+	 * 스튜디오 수정 (임시저장 수정/확정, 확정 수정)
+	 */
+	@PutMapping("/{studioSn}")
+	public ResponseEntity<ApiResponse<StudioResponseDTO>> editStudio(
+	        @PathVariable Long studioSn,
+	        @RequestParam(value = "isTemp", defaultValue = "false") boolean isTemp,
+	        @ModelAttribute StudioRequestDTO requestDTO,
+	        @AuthenticationPrincipal CustomUserDetails userDetails,
+	        HttpServletRequest request) {
+	    
+	    Long memberId = userDetails.getMemberInfo().getMemberId();
+	    StudioResponseDTO responseDTO = studioService.editStudio(studioSn, requestDTO, memberId, isTemp);
+	    
+	    String message = isTemp ? "임시저장이 수정되었습니다." : "스튜디오가 수정되었습니다.";
+	    return ResponseEntity.ok(ApiResponse.success(responseDTO, message));
+	}
 	
 }

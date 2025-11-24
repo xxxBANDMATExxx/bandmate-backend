@@ -76,7 +76,7 @@ public class ReservationService {
         LocalDate date = parseDate(dateStr);
         
         // 2. 해당 날짜의 기존 예약 조회
-        List<Reservation> existingReservations = reservationMapper.getActiveReservationsByRoomAndDate(roomSn, date);
+        List<Reservation> existingReservations = reservationMapper.getActiveReservationsByRoomSnAndDate(roomSn, date);
         List<Long> reservationSns = existingReservations.stream()
             .map(Reservation::getReservationSn)
             .collect(Collectors.toList());
@@ -193,7 +193,7 @@ public class ReservationService {
      * 방 검증
      */
     private StudioRoom validateRoom(Long roomSn) {
-    	StudioRoom room = studioMapper.getRoomById(roomSn);
+    	StudioRoom room = studioMapper.getStudioRoomInfoById(roomSn);
         if (room == null) {
             throw new IllegalArgumentException("존재하지 않는 방입니다.");
         }
@@ -319,7 +319,7 @@ public class ReservationService {
         }
         
         // 2. 중복 예약 체크
-        List<Reservation> existingReservations = reservationMapper.getActiveReservationsByRoomAndDate(
+        List<Reservation> existingReservations = reservationMapper.getActiveReservationsByRoomSnAndDate(
             requestDTO.getRoomSn(), 
             reservationDate
         );
