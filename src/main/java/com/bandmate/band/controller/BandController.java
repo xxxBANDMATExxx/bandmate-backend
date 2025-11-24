@@ -24,6 +24,7 @@ import com.bandmate.band.dto.BandRecruitRequestDTO;
 import com.bandmate.band.dto.BandRecruitResponseDTO;
 import com.bandmate.band.dto.BandRequestDTO;
 import com.bandmate.band.dto.BandResponseDTO;
+import com.bandmate.band.dto.BandScheduleDTO;
 import com.bandmate.band.dto.MyBandResponseDTO;
 import com.bandmate.band.entity.BandMember;
 import com.bandmate.band.service.BandService;
@@ -49,6 +50,17 @@ public class BandController {
     
     @PostMapping(value = "/create", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ApiResponse<String>> createBand(
+            @ModelAttribute BandRequestDTO dto,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+
+        Long mbrId = userDetails.getMemberInfo().getMemberId();
+        bandService.createBand(dto, mbrId);
+
+        return ResponseEntity.ok(ApiResponse.success("밴드 생성 완료!", "/api/band/create"));
+    }
+    
+    @PostMapping(value = "/update", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<ApiResponse<String>> updateBand(
             @ModelAttribute BandRequestDTO dto,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
 
@@ -517,6 +529,26 @@ public class BandController {
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body(ApiResponse.error(500, "해체 실패: " + e.getMessage(), request.getRequestURI()));
+        }
+    }
+    
+    /**
+     * 밴드 일정 목록 조회
+     * GET /api/band/{bandId}/schedules
+     */
+    @GetMapping("/{bandId}/schedules")
+    public ResponseEntity<ApiResponse<List<BandScheduleDTO>>> getBandSchedules(
+            @PathVariable Long bandId,
+            HttpServletRequest request) {
+
+        try {
+            List<BandScheduleDTO> schedules = bandService.getBandSchedules(bandId);
+
+            return ResponseEntity.ok(ApiResponse.success(schedules, request.getRequestURI()));
+
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(ApiResponse.error(500, "조회 실패: " + e.getMessage(), request.getRequestURI()));
         }
     }
 }

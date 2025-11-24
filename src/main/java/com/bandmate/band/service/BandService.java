@@ -14,12 +14,14 @@ import com.bandmate.band.dto.BandRecruitRequestDTO;
 import com.bandmate.band.dto.BandRecruitResponseDTO;
 import com.bandmate.band.dto.BandRequestDTO;
 import com.bandmate.band.dto.BandResponseDTO;
+import com.bandmate.band.dto.BandScheduleDTO;
 import com.bandmate.band.dto.MyBandResponseDTO;
 import com.bandmate.band.entity.Band;
 import com.bandmate.band.entity.BandGenre;
 import com.bandmate.band.entity.BandJoinAply;
 import com.bandmate.band.entity.BandMember;
 import com.bandmate.band.entity.BandRcrmtBbs;
+import com.bandmate.band.entity.BandSchedule;
 import com.bandmate.band.entity.RcrmtPosition;
 import com.bandmate.band.mapper.BandMapper;
 import com.bandmate.exception.CustomException;
@@ -94,6 +96,48 @@ public class BandService {
 		}
 		
 		log.info("밴드 생성 전체 프로세스 완료 - bandId: {}", bandId);
+	}
+	
+	// ============================================================
+	// 기존 밴드 수정 로직
+	// ============================================================
+	public void updateBand(BandRequestDTO dto, Long mbrId) {
+		log.info("밴드 수정 시작 - 생성자 회원 ID: {}, 밴드명: {}", mbrId, dto.getBandname());
+		
+		Band band = Band.builder()
+			.bandNm(dto.getBandname())
+			.areaCd(dto.getDistrict())
+			.sexdstnCd(dto.getGender())
+			.bandFndnYmd(LocalDate.parse(dto.getFormationDate()))
+			.rprsFileIdx(null)
+			.build();
+		System.out.println("ddd");
+		/*
+		 * bandMapper.insertBand(band); Long bandId = band.getBandId();
+		 * log.info("밴드 생성 완료 - bandId: {}", bandId);
+		 * 
+		 * String rprsFileIdx = null; if (dto.getImage() != null &&
+		 * !dto.getImage().isEmpty()) { log.info("밴드 대표 이미지 업로드 시작 - bandId: {}",
+		 * bandId); rprsFileIdx = fileService.saveFiles( dto.getImage(),
+		 * String.valueOf(bandId), "BAND", "COMMON" );
+		 * log.info("이미지 업로드 완료 - fileIdx: {}", rprsFileIdx);
+		 * bandMapper.updateBandProfileImage(bandId, rprsFileIdx); }
+		 * 
+		 * BandMember bandMember = new BandMember(); bandMember.setBandId(bandId);
+		 * bandMember.setMbrId(mbrId); bandMember.setBandJbttlCd("band_jbttl_cd_01"); //
+		 * 밴드 마스터 bandMember.setJoinSttsCd("join_stts_cd_02");
+		 * bandMember.setJoinYmd(LocalDate.now());
+		 * 
+		 * bandMapper.insertBandMember(bandMember); log.info("밴드 멤버 등록 완료 - 밴드마스터: {}",
+		 * mbrId);
+		 * 
+		 * List<String> genres = dto.getGenre(); if (genres != null &&
+		 * !genres.isEmpty()) { for (String genreCode : genres) { BandGenre bandGenre =
+		 * new BandGenre(bandId, genreCode); bandMapper.insertBandGenre(bandGenre); }
+		 * log.info("밴드 장르 등록 완료 - 장르 수: {}", genres.size()); }
+		 * 
+		 * log.info("밴드 생성 전체 프로세스 완료 - bandId: {}", bandId);
+		 */
 	}
 
 	// ============================================================
@@ -757,5 +801,31 @@ public class BandService {
 			: null);
 		
 		return response;
+	}
+	
+	/**
+	 * 밴드 일정 목록 조회
+	 * @param bandId 밴드 ID
+	 * @return 일정 목록
+	 */
+	public List<BandScheduleDTO> getBandSchedules(Long bandId) {
+	    
+	    List<BandSchedule> schedules = bandMapper.getBandSchedules(bandId);
+	    
+	    return schedules.stream()
+	        .map(schedule -> BandScheduleDTO.builder()
+	            .bandSchdlId(schedule.getBandSchdlId())
+	            .bandId(schedule.getBandId())
+	            .bgngDt(schedule.getBgngDt())
+	            .endDt(schedule.getEndDt())
+	            .bandSchdlTtl(schedule.getBandSchdlTtl())
+	            .bandSchdlCn(schedule.getBandSchdlCn())
+	            .colorCd(schedule.getColorCd())
+	            .wrtrMbrId(schedule.getWrtrMbrId())
+	            .writerNickname(schedule.getWriterNickname())
+	            .writerProfileImage(schedule.getWriterProfileImage())
+	            .isWriterMaster(schedule.getIsWriterMaster())
+	            .build())
+	        .collect(Collectors.toList());
 	}
 }

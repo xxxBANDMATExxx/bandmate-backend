@@ -10,6 +10,7 @@ import com.bandmate.band.entity.BandGenre;
 import com.bandmate.band.entity.BandJoinAply;
 import com.bandmate.band.entity.BandMember;
 import com.bandmate.band.entity.BandRcrmtBbs;
+import com.bandmate.band.entity.BandSchedule;
 import com.bandmate.band.entity.RcrmtPosition;
 
 /**
@@ -248,4 +249,11 @@ public interface BandMapper {
      * 밴드 평균 연령 조회
      */
     Integer getBandAverageAge(@Param("bandId") Long bandId);
+    
+    /**
+     * 밴드 일정 목록 조회
+     * @param bandId 밴드 ID
+     * @return 일정 목록
+     */
+    List<BandSchedule> getBandSchedules(@Param("bandId") Long bandId);
 }
