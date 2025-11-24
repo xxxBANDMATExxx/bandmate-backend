@@ -1,6 +1,7 @@
 package com.bandmate.band.controller;
 
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -22,7 +23,9 @@ import com.bandmate.band.dto.BandJoinApplyResponseDTO;
 import com.bandmate.band.dto.BandRecruitRequestDTO;
 import com.bandmate.band.dto.BandRecruitResponseDTO;
 import com.bandmate.band.dto.BandRequestDTO;
+import com.bandmate.band.dto.BandResponseDTO;
 import com.bandmate.band.dto.MyBandResponseDTO;
+import com.bandmate.band.entity.BandMember;
 import com.bandmate.band.service.BandService;
 import com.bandmate.common.response.ApiResponse;
 import com.bandmate.security.model.CustomUserDetails;
@@ -69,6 +72,7 @@ public class BandController {
 
         return ResponseEntity.ok(ApiResponse.success(bands, request.getRequestURI()));
     }
+    
     /**
      * 내가 속한 모든 밴드 조회
      * GET /api/band/my-bands
@@ -261,6 +265,258 @@ public class BandController {
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body(ApiResponse.error(500, "취소 실패: " + e.getMessage(), request.getRequestURI()));
+        }
+    }
+    
+    // ============================================
+    // ✅ 신규: 신청자 목록 조회 (밴드마스터용)
+    // ============================================
+    
+    /**
+     * 특정 모집글의 신청자 목록 조회
+     * GET /api/band/invite/post/{bandRcrmtPostNo}/applications
+     */
+    @GetMapping("/invite/post/{bandRcrmtPostNo}/applications")
+    public ResponseEntity<ApiResponse<List<BandJoinApplyResponseDTO>>> getApplicationsByRecruitPost(
+            @PathVariable Long bandRcrmtPostNo,
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            HttpServletRequest request) {
+
+        try {
+            Long mbrId = userDetails.getMemberInfo().getMemberId();
+            List<BandJoinApplyResponseDTO> applications = bandService.getApplicationsByRecruitPost(bandRcrmtPostNo, mbrId);
+
+            return ResponseEntity.ok(ApiResponse.success(applications, request.getRequestURI()));
+
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(ApiResponse.error(400, e.getMessage(), request.getRequestURI()));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(ApiResponse.error(500, "조회 실패: " + e.getMessage(), request.getRequestURI()));
+        }
+    }
+
+    // ============================================
+    // ✅ 신규: 신청 승인
+    // ============================================
+    
+    /**
+     * 신청 승인
+     * POST /api/band/join/approve/{bandJoinAplySn}
+     */
+    @PostMapping("/join/approve/{bandJoinAplySn}")
+    public ResponseEntity<ApiResponse<Void>> approveBandJoinApply(
+            @PathVariable Long bandJoinAplySn,
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            HttpServletRequest request) {
+
+        try {
+            Long mbrId = userDetails.getMemberInfo().getMemberId();
+            bandService.approveBandJoinApply(bandJoinAplySn, mbrId);
+
+            return ResponseEntity.ok(ApiResponse.success(null, "신청이 승인되었습니다."));
+
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(ApiResponse.error(400, e.getMessage(), request.getRequestURI()));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(ApiResponse.error(500, "승인 실패: " + e.getMessage(), request.getRequestURI()));
+        }
+    }
+
+    // ============================================
+    // ✅ 신규: 신청 거절
+    // ============================================
+    
+    /**
+     * 신청 거절
+     * POST /api/band/join/reject/{bandJoinAplySn}
+     */
+    @PostMapping("/join/reject/{bandJoinAplySn}")
+    public ResponseEntity<ApiResponse<Void>> rejectBandJoinApply(
+            @PathVariable Long bandJoinAplySn,
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            HttpServletRequest request) {
+
+        try {
+            Long mbrId = userDetails.getMemberInfo().getMemberId();
+            bandService.rejectBandJoinApply(bandJoinAplySn, mbrId);
+
+            return ResponseEntity.ok(ApiResponse.success(null, "신청이 거절되었습니다."));
+
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(ApiResponse.error(400, e.getMessage(), request.getRequestURI()));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(ApiResponse.error(500, "거절 실패: " + e.getMessage(), request.getRequestURI()));
+        }
+    }
+
+    // ============================================
+    // ✅ 신규: 모집 완료
+    // ============================================
+    
+    /**
+     * 모집 완료
+     * POST /api/band/invite/post/{bandRcrmtPostNo}/complete
+     */
+    @PostMapping("/invite/post/{bandRcrmtPostNo}/complete")
+    public ResponseEntity<ApiResponse<Void>> completeBandRecruit(
+            @PathVariable Long bandRcrmtPostNo,
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            HttpServletRequest request) {
+
+        try {
+            Long mbrId = userDetails.getMemberInfo().getMemberId();
+            bandService.completeBandRecruit(bandRcrmtPostNo, mbrId);
+
+            return ResponseEntity.ok(ApiResponse.success(null, "모집이 완료되었습니다."));
+
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(ApiResponse.error(400, e.getMessage(), request.getRequestURI()));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(ApiResponse.error(500, "모집 완료 실패: " + e.getMessage(), request.getRequestURI()));
+        }
+    }
+
+    // ============================================
+    // ✅ 신규: 마스터 위임
+    // ============================================
+    
+    /**
+     * 마스터 위임
+     * POST /api/band/{bandId}/delegate-master
+     * Body: { "newMasterId": 123 }
+     */
+    @PostMapping("/{bandId}/delegate-master")
+    public ResponseEntity<ApiResponse<Void>> delegateMaster(
+            @PathVariable Long bandId,
+            @RequestBody Map<String, Long> requestBody,
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            HttpServletRequest request) {
+
+        try {
+            Long currentMasterId = userDetails.getMemberInfo().getMemberId();
+            Long newMasterId = requestBody.get("newMasterId");
+            
+            if (newMasterId == null) {
+                throw new IllegalArgumentException("새 마스터 ID를 입력해주세요.");
+            }
+            
+            bandService.delegateMaster(bandId, currentMasterId, newMasterId);
+
+            return ResponseEntity.ok(ApiResponse.success(null, "마스터 권한이 위임되었습니다."));
+
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(ApiResponse.error(400, e.getMessage(), request.getRequestURI()));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(ApiResponse.error(500, "위임 실패: " + e.getMessage(), request.getRequestURI()));
+        }
+    }
+    
+    // ============================================
+    // ✅ 신규: 밴드 메인 페이지 관련 API
+    // ============================================
+    
+    /**
+     * 밴드 상세 조회
+     * GET /api/band/{bandId}
+     */
+    @GetMapping("/{bandId}")
+    public ResponseEntity<ApiResponse<BandResponseDTO>> getBandDetail(
+            @PathVariable Long bandId,
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            HttpServletRequest request) {
+
+        try {
+            Long mbrId = userDetails.getMemberInfo().getMemberId();
+            BandResponseDTO response = bandService.getBandDetail(bandId, mbrId);
+
+            return ResponseEntity.ok(ApiResponse.success(response, request.getRequestURI()));
+
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(ApiResponse.error(400, e.getMessage(), request.getRequestURI()));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(ApiResponse.error(500, "조회 실패: " + e.getMessage(), request.getRequestURI()));
+        }
+    }
+    
+    /**
+     * 밴드 멤버 목록 조회 (마스터 위임용)
+     * GET /api/band/{bandId}/members
+     */
+    @GetMapping("/{bandId}/members")
+    public ResponseEntity<ApiResponse<List<BandMember>>> getBandMembers(
+            @PathVariable Long bandId,
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            HttpServletRequest request) {
+
+        try {
+            Long mbrId = userDetails.getMemberInfo().getMemberId();
+            List<BandMember> members = bandService.getBandMembers(bandId, mbrId);
+
+            return ResponseEntity.ok(ApiResponse.success(members, request.getRequestURI()));
+
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(ApiResponse.error(400, e.getMessage(), request.getRequestURI()));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(ApiResponse.error(500, "조회 실패: " + e.getMessage(), request.getRequestURI()));
+        }
+    }
+    
+    /**
+     * 활성 모집글 번호 조회
+     * GET /api/band/{bandId}/recruit-post-id
+     */
+    @GetMapping("/{bandId}/recruit-post-id")
+    public ResponseEntity<ApiResponse<Long>> getActiveRecruitPostId(
+            @PathVariable Long bandId,
+            HttpServletRequest request) {
+
+        try {
+            Long recruitPostId = bandService.getActiveRecruitPostId(bandId);
+            
+            return ResponseEntity.ok(ApiResponse.success(recruitPostId, request.getRequestURI()));
+
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(ApiResponse.error(500, "조회 실패: " + e.getMessage(), request.getRequestURI()));
+        }
+    }
+    
+    /**
+     * 밴드 해체
+     * DELETE /api/band/{bandId}
+     */
+    @DeleteMapping("/{bandId}")
+    public ResponseEntity<ApiResponse<Void>> deleteBand(
+            @PathVariable Long bandId,
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            HttpServletRequest request) {
+
+        try {
+            Long mbrId = userDetails.getMemberInfo().getMemberId();
+            bandService.deleteBand(bandId, mbrId);
+
+            return ResponseEntity.ok(ApiResponse.success(null, "밴드가 해체되었습니다."));
+
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(ApiResponse.error(400, e.getMessage(), request.getRequestURI()));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(ApiResponse.error(500, "해체 실패: " + e.getMessage(), request.getRequestURI()));
         }
     }
 }
