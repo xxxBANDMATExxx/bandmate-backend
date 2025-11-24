@@ -79,6 +79,7 @@ public class CommonCodeController {
     		String groupCode = GroupCode.getGroupCodeByName(type);
     		groupCodeList.add(groupCode);
     	}
+    	log.info("요청된 공통 코드 그룹: {}", typeList);
     	var codeList = commonCodeService.getCommonCodesByGroupCode(groupCodeList);
     	
     	return ResponseEntity
