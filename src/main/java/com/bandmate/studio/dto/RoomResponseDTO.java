@@ -7,11 +7,11 @@ import com.bandmate.file.dto.FileResponseDTO;
 
 public record RoomResponseDTO (
 	    Long roomSn
-	    , String roomNm
-	    , String roomCn
+	    , String roomName
+	    , String roomContent
 	    , BigDecimal area
-	    , String roomSeCd
-	    , Integer hrUntprc
-	    , Integer minRsvtHrBlck
+	    , String roomSeparationCode
+	    , Integer hourUnitPrice
+	    , Integer minimumReservationHourBlock
 	    , List<FileResponseDTO> images
 ){}
