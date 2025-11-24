@@ -32,4 +32,12 @@ public class BandJoinApplyResponseDTO {
     private String joinSttsCd;            // 상태 코드
     private String joinStatus;            // 상태명 (변환)
     private LocalDate applyDate;          // 신청일
+    
+    
+    private String memberNickname;        // 신청자 닉네임
+    private String memberProfileImage;    // 신청자 프로필 이미지 URL
+    private String memberAge;             // 신청자 나이
+    private String memberGender;          // 신청자 성별
+    private String memberLocation;        // 신청자 활동지역 
+    private String memberInstrument;      // 신청자 주 악기 
 }
