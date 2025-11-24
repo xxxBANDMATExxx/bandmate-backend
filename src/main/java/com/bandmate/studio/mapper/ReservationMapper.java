@@ -28,7 +28,7 @@ public interface ReservationMapper {
     Reservation getReservationByOrderId(@Param("orderId") String orderId);
     
     // 특정 날짜/방의 예약 목록 조회 (취소되지 않은 것만)
-    List<Reservation> getActiveReservationsByRoomAndDate(
+    List<Reservation> getActiveReservationsByRoomSnAndDate(
         @Param("roomSn") Long roomSn, 
         @Param("reservationDate") LocalDate reservationDate
     );

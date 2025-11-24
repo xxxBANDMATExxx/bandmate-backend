@@ -105,7 +105,7 @@
     </select>
 
     <!-- 특정 날짜/방의 예약 목록 조회 (취소되지 않은 것만) -->
-    <select id="getActiveReservationsByRoomAndDate" resultType="com.bandmate.studio.entity.Reservation">
+    <select id="getActiveReservationsByRoomSnAndDate" resultType="com.bandmate.studio.entity.Reservation">
         /* 특정 날짜/방의 활성 예약 목록 조회 */
         SELECT 
             RSVT_SN             AS reservationSn,
@@ -118,7 +118,9 @@
             FRST_REG_YMD        AS createdDateTime
         FROM RSVT
         WHERE ROOM_SN = #{roomSn}
+        <if test="reservationDate != null and reservationDate != ''">
           AND RSVT_YMD = #{reservationDate}
+         </if>
           AND RSVT_STTS_CD != 'rsvt_stts_02'
     </select>
 
