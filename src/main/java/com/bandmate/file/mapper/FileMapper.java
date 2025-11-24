@@ -1,6 +1,7 @@
 package com.bandmate.file.mapper;
 
 import java.util.List;
+import java.util.Map;
 
 import org.apache.ibatis.annotations.Mapper;
 
@@ -28,4 +29,9 @@ public interface FileMapper {
 	// 파일 정보 삭제
 	int deleteFileById(String fileIdx);
 	
+	// 파일 임시저장 -> 저장 업데이트
+	int updateTempFilesToPost(Map<String, Object> params);
+	
+	// 오래된 임시저장 파일 스케쥴링
+	List<ComtnFile> selectOldTempFiles();
 }

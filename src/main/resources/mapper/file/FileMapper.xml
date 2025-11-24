@@ -66,5 +66,31 @@
 	    DELETE FROM COMTNFILE
 	    WHERE FILE_IDX = #{fileIdx}
 	</delete>
-
+	
+	<!-- 임시저장 파일 저장으로 업데이트 -->
+	<update id="updateTempFilesToPost" parameterType="map">
+	    UPDATE COMTNFILEREL 
+	    SET
+	        TRGT_TYPE_ID = #{postNO},
+	        TBL_NM = 'TRADEBBS'
+	    WHERE
+	        TRGT_TYPE_ID = #{memberEmail}
+	        AND TBL_NM = 'TEMP'
+	        AND TYPE_CD = 'EDITOR' 
+	</update>
+	
+	<!-- 오래된 임시저장 파일 조회 -->
+    <select id="selectOldTempFiles" resultType="com.bandmate.file.entity.ComtnFile">
+        SELECT 
+            F.FILE_IDX as fileIdx,
+            F.FILE_PATH as filePath,
+            F.STRG_FILE_NM as storageFileName,
+            F.ORGNL_FILE_NM as originalFileName
+        FROM COMTNFILE F              
+        JOIN COMTNFILEREL R ON F.FILE_IDX = R.FILE_IDX
+        WHERE
+            R.TBL_NM = 'TEMP'
+            AND R.TYPE_CD = 'EDITOR'
+            AND F.FILE_REG_YMD <![CDATA[<]]> DATE_SUB(NOW(), INTERVAL 1 DAY)
+    </select>
 </mapper>

@@ -1,9 +1,11 @@
 package com.bandmate.trade.service;
 
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
-import java.util.stream.Collectors;
+import java.util.Map;
 
+import org.springframework.jdbc.support.CustomSQLErrorCodesTranslation;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -30,42 +32,50 @@ import lombok.extern.slf4j.Slf4j;
 @Service
 public class TradeService {
 
-	private final TradeMapper trademapper;
+	private final TradeMapper tradeMapper;
 	private final FileMapper fileMapper;
 	private final FilesUtils filesUtils;
 	
 	// 중고악기 게시글 상세 조회
-	public TradeResponseDTO getTradebyId(Long tradeNO, Long memberId) {
-		Trade trade = trademapper.getTradeInfoById(tradeNO);
+	public TradeResponseDTO getTradebyId( Long tradeNO , Long mbrId) {
+		Trade trade = tradeMapper.getTradeInfoById(tradeNO);
 		if(trade == null) {
 			throw new CustomException(ErrorCode.TRADE_POST_NOT_FOUND);
+			
 		}
-		return new TradeResponseDTO(
-				trade.getTradeNO(),
-				trade.getModelName(),
-				trade.getDealTypeCode(),
-				trade.getDealAreaCode(),
-				trade.getDealHopePrice(),
-				trade.getInstEquipmentId()
-		);
+		
+		return TradeResponseDTO.builder()
+							   .tradeNo(trade.getTradeNO())
+							   .postNO(trade.getPostNO())
+							   .instEquipmentId(trade.getInstEquipmentId())
+							   .dealHopePrice(trade.getDealHopePrice())
+							   .dealAreaCode(trade.getDealAreaCode())
+							   .dealAreaName(trade.getDealAreaName())
+							   .dealTypeCode(trade.getDealTypeCode())
+							   .modelName(trade.getModelName())
+							   .bbsTitle(trade.getBbsTitle())
+							   .postContent(trade.getPostContent())
+							   .mbrId(trade.getMbrId())
+							   .creationDate(trade.getCreationDate())
+							   .instEquipClsfName(trade.getInstEquipClsfName())
+							   .writerNickname(trade.getWriterNickname())
+							   .build();
 	}
 	// 중고악기 게시글 리스트 조회
 	public List<TradePostDTO> getTrades(Long memberId) {
-	    List<Trade> tradePosts = trademapper.getTradesByMbrId(memberId);
+	    List<TradePostDTO> tradePosts = tradeMapper.getTradesByMbrId(memberId);
 
 	    if(tradePosts == null || tradePosts.isEmpty()) {
 	        return Collections.emptyList();
 	    }
 
-	    return tradePosts.stream()
-	            .map(TradePostDTO::from)  // ⭐ 간결!
-	            .collect(Collectors.toList());
+	    return tradePosts;
 	}
 	
 	// 중고거래 악기 계층 api 조회
 	public List<InstrumentHierarchyDTO> getInstClassify(List<String> instequipList){
 		
-		List<InstrumentHierarchyDTO> hierarchyList = trademapper.selectInstrumentEquipmentsHierarchy();
+		List<InstrumentHierarchyDTO> hierarchyList = tradeMapper.selectInstrumentEquipmentsHierarchy();
 		
 		return hierarchyList;
 	}
@@ -78,9 +88,9 @@ public class TradeService {
 		
 		ComtnFileRel fileRel = new ComtnFileRel();
 		fileRel.setFileIdx(uploadFileInfo.getfileIdx());
-		fileRel.setTableName("TRADEBBS");
+		fileRel.setTableName("TEMP");
 		fileRel.setTargetTypeId(memberEmail);
-		fileRel.setTypeCode("TEMP");
+		fileRel.setTypeCode("EDITOR");
 		
 		fileMapper.insertFileRelation(fileRel);
 		
@@ -88,28 +98,37 @@ public class TradeService {
 	}
 	
 	// 중고거래 게시글 작성
+
 	public TradeResponseDTO writeTradePost(TradeRequestDTO requestDTO,Long mbrId,List<ComtnFile> uploadFileList){
 		requestDTO.setMemberId(mbrId);
-		trademapper.insertComtnBbs(requestDTO);
-		trademapper.insertTradePost(requestDTO);
-		var targetId = String.valueOf(requestDTO.getMemberEmail());
+		tradeMapper.insertComtnBbs(requestDTO);
+		tradeMapper.insertTradePost(requestDTO);
+
+		var postNO = String.valueOf(requestDTO.getPostNO());
+		var memberEmail = requestDTO.getMemberEmail();
 		var WriterId = requestDTO.getMemberId();
+
 		if(uploadFileList != null && !uploadFileList.isEmpty()) {
 			for(ComtnFile comtnFile : uploadFileList ) {
-				
 				fileMapper.insertFile(comtnFile);
-				log.info("ㄱ. 파일 테이블 저장 완료: fileIdx={}", comtnFile.getfileIdx());
+				log.info("파일 테이블 저장: fileIdx={} <<<<<<<<", comtnFile.getfileIdx());
 				var fileIdx = comtnFile.getfileIdx();
-				
+
 				ComtnFileRel fileRel = new ComtnFileRel();
-				fileRel.setFileIdx(fileIdx);
-				fileRel.setTableName("temp");
-				fileRel.setTargetTypeId(targetId);
-				fileRel.setTypeCode("COMMON");
-				
+				fileRel.setFileIdx(comtnFile.getfileIdx());
+				fileRel.setTableName("TRADEBBS");
+				fileRel.setTargetTypeId(postNO);
+				fileRel.setTypeCode("CAROUSEL");
 				fileMapper.insertFileRelation(fileRel);
-				log.info("ㄴ. 관계 테이블 저장 완료: targetId={}", targetId);
+				log.info("관계 테이블 저장: targetId={} <<<<<<<<21332", postNO);
 			}
-		}	return TradeResponseDTO.from(requestDTO);
+		} 	// (이메일) -> 게시글번호 에디터이미지 소유권 변경
+		Map<String, Object> updateParams = new HashMap<>();
+			updateParams.put("postNO", postNO);
+			updateParams.put("memberEmail", memberEmail);
+			updateParams.put("TEMP", "TRADEBBS");
+			fileMapper.updateTempFilesToPost(updateParams);
+
+			return TradeResponseDTO.from(requestDTO);
 	}
 }
