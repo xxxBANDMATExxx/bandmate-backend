@@ -4,8 +4,8 @@ import java.util.List;
 
 import org.apache.ibatis.annotations.Mapper;
 
-import com.bandmate.trade.dto.InstrumentEquipmentsDTO;
 import com.bandmate.trade.dto.InstrumentHierarchyDTO;
+import com.bandmate.trade.dto.TradeRequestDTO;
 import com.bandmate.trade.entity.Trade;
 
 @Mapper
@@ -20,4 +20,10 @@ public interface TradeMapper {
 	
 	List<InstrumentHierarchyDTO> selectInstrumentEquipmentsHierarchy();
 	
+	// 게시글 작성
+	int insertTradePost(TradeRequestDTO requestDTO);
+	//
+	int insertComtnBbs(TradeRequestDTO requestDTO);
+	// 게시글 수정
+	int updateTradePost(TradeRequestDTO requestDTO);
 }

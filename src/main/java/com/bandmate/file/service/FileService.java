@@ -86,7 +86,7 @@ public class FileService {
 	    
 	    return fileIdxList;
 	}
-
+	
 	/**
 	 * 특정 대상의 모든 파일 삭제
 	 * @param targetTypeId 대상 ID (예: roomSn)
@@ -131,6 +131,41 @@ public class FileService {
 	    }
 	}
 
+	/**
+	 * 특정 파일 삭제
+	 * @param 파일 IDX
+	 */
+	public void deleteFileById(String fileIdx) {
+	    try {
+	        // 1. 파일 조회
+	    	ComtnFile targetFile = fileMapper.selectFileById(fileIdx);
+	        
+	        if (targetFile == null) {
+	            log.info("삭제할 파일 없음 - fileIdx: {}", fileIdx);
+	            return;
+	        }
+	        
+	        // 2. 파일 삭제
+            if (targetFile != null) {
+                // 2-2. 실제 파일 삭제
+                deletePhysicalFile(targetFile.getFilePath());
+                
+                // 2-3. 파일 관계 삭제
+                fileMapper.deleteFileRelById(fileIdx);
+                
+                // 2-4. 파일 정보 삭제
+                fileMapper.deleteFileById(fileIdx);
+                
+                log.info("파일 삭제 완료 - fileNo: {}, path: {}", fileIdx, targetFile.getFilePath());
+            }
+	        
+	    } catch (Exception e) {
+	        log.error("파일 삭제 실패 - fileIdx: {}, error: {}", 
+	        		fileIdx, e.getMessage());
+	        throw new RuntimeException("파일 삭제 중 오류 발생", e);
+	    }
+	}
+	
 	/**
 	 * 실제 파일 삭제
 	 */

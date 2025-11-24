@@ -1,6 +1,5 @@
 package com.bandmate.trade.controller;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.http.MediaType;
@@ -12,9 +11,14 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.bandmate.common.response.ApiResponse;
+import com.bandmate.file.entity.ComtnFile;
+import com.bandmate.file.service.FileService;
+import com.bandmate.file.util.FilesUtils;
 import com.bandmate.security.model.CustomUserDetails;
 import com.bandmate.trade.dto.InstrumentHierarchyDTO;
 import com.bandmate.trade.dto.TradePostDTO;
@@ -33,6 +37,8 @@ import lombok.extern.slf4j.Slf4j;
 public class TradeController {
 
 	private final TradeService tradeService;
+	private final FileService fileService;
+	private final FilesUtils filesUtils;
 	
 	// 중고악기 게시글 조회
 	@GetMapping("/trade")
@@ -46,13 +52,13 @@ public class TradeController {
 	}
 	
 	// 중고악기 상세 게시글 조회
-	@GetMapping("/trade/post/{tradeNO}")
+	@GetMapping("/trade/post/{tradePostNO}")
 	public ResponseEntity<ApiResponse<TradeResponseDTO>> getTrade(
-			@PathVariable Long tradeNO,
+			@PathVariable Long tradePostNO,
 			@AuthenticationPrincipal CustomUserDetails userDetails,
 			HttpServletRequest request){
 		Long mbrId = userDetails.getMemberInfo().getMemberId();
-		TradeResponseDTO responseDTO = tradeService.getTradebyId(tradeNO, mbrId);
+		TradeResponseDTO responseDTO = tradeService.getTradebyId(tradePostNO, mbrId);
 		
 		return ResponseEntity.ok(ApiResponse.success(responseDTO, request.getRequestURI()));
 	}
@@ -68,22 +74,58 @@ public class TradeController {
 					.ok()
 					.body(ApiResponse.success(instClassify, request.getRequestURI()));
 	}
-//
-//	// 중고악기 게시글 작성
-//	@PostMapping(value = "/trade/post", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-//	public ResponseEntity<ApiResponse<TradeResponseDTO>> createTradePost(
+
+	// 중고악기 게시글 작성
+	@PostMapping(value = "/trade/post", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+	public ResponseEntity<?> createTradePost(
+			@ModelAttribute TradeRequestDTO requestDTO,
+			@RequestPart(name = "files" , required = false ) List<MultipartFile> images,
+			@AuthenticationPrincipal CustomUserDetails userDetails,
+			HttpServletRequest request) {
+		
+		Long mbrId = userDetails.getMemberInfo().getMemberId();
+		String memberEmail = userDetails.getMemberInfo().getMemberEmail();
+		
+		requestDTO.setMemberEmail(memberEmail);
+		requestDTO.setImages(images);
+		
+		var uploadFileList = filesUtils.uploadFiles(images);
+		
+		TradeResponseDTO responseDTO = tradeService.writeTradePost(requestDTO,mbrId,uploadFileList);
+		
+		log.info("uploadFileList: {}", uploadFileList);
+		
+		return ResponseEntity.status(201)
+							 .body(ApiResponse.created("완료후 데이터" , request.getRequestURI()));		
+	}
+	
+	// 리액트 퀼 이용한 에디터 이미지 임시저장
+	@PostMapping(value = "/trade/post/temp-image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+	public ResponseEntity<?> uploadEditor(	@RequestPart("file") MultipartFile multipartFile,
+											@AuthenticationPrincipal CustomUserDetails userDetails,
+											HttpServletRequest request  ){
+		String memberEmail = userDetails.getMemberInfo().getMemberEmail();
+		log.info("{}<<<<<<<<<<<<<", multipartFile.getOriginalFilename());
+		// var uploadFileInfo = filesUtils.uploadFile(multipartFile);
+		ComtnFile uploadFileInfo = tradeService.uploadTempEditorImage(multipartFile, memberEmail);
+		log.info("uploadFileInfo: {}<<<<<<<<<<<<<21332132132312", uploadFileInfo);
+		
+		return ResponseEntity.status(201)
+				 .body(ApiResponse.created(uploadFileInfo , request.getRequestURI()));
+	}
+}
+	
+//	// 중고악기 게시글 수정
+//	@PutMapping(value = "/trade/edit/{tradePostNO}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+//	public ResponseEntity<ApiResponse<TradeResponseDTO>> editTradePost(
+//			@PathVariable Long tradePostNO,
 //			@ModelAttribute TradeRequestDTO requestDTO,
 //			@AuthenticationPrincipal CustomUserDetails userDetails,
-//			HttpServletRequest request) {
-//		Long mbrId = userDetails.getMemberInfo().getMemberId();
-//		
-//		TradeResponseDTO responseDTO = tradeService.writeTrade(requestDTO,mbrId);
+//			HttpServletRequest request){
+//			
+//		TradeResponseDTO responseDTO = tradeService.EditTrade(requestDTO,tradePostNO);
 //		
 //		return ResponseEntity.status(201)
-//							 .body(ApiResponse.created(responseDTO , request.getRequestURI()));
-//
-//		
-//		
-//	}
-
-}
+//							 .body(ApiResponse.success(responseDTO, request.getRequestURI()));
+//	} 
+//}

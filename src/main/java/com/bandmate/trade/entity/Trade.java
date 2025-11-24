@@ -19,5 +19,4 @@ public class Trade {
 	private String BBSTitle;
 	private String InstClsfCode;
 	private String CreationDate;
-	private List<MultipartFile> images;
 }
