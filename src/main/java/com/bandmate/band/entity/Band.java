@@ -2,6 +2,7 @@ package com.bandmate.band.entity;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+
 import lombok.Builder;
 import lombok.Getter;
 import lombok.Setter;
@@ -15,7 +16,6 @@ import lombok.NoArgsConstructor;
 @Setter
 @NoArgsConstructor
 public class Band {
-
     // 밴드 ID (PK, AUTO_INCREMENT)
     private Long bandId;
     
@@ -37,8 +37,12 @@ public class Band {
     // 등록일시
     private LocalDateTime frstRegYmd;
     
+    // 조회용 추가 필드
     private Integer memberCount;
-
+    private String areaName;        // 지역명 (변환)
+    private String genderName;      // 성별명 (변환)
+    private Boolean isMaster;       // 현재 사용자가 마스터인지 여부
+    
     /**
      * Builder 패턴 생성자
      */
