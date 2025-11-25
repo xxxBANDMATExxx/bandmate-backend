@@ -38,4 +38,5 @@ public class BandResponseDTO {
     
     // 권한 정보
     private Boolean isMaster;               // 현재 사용자가 마스터인지 여부
+    private Boolean isMember; 
 }
