@@ -13,5 +13,4 @@ public class FileResponseDTO {
     private String storageFileName;
     private String filePath;
     private Long fileSize;
-    private String fileUrl;
 }

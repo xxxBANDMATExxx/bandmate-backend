@@ -29,7 +29,7 @@ public class WebConfig implements WebMvcConfigurer{
 	@Override
 	public void addResourceHandlers(ResourceHandlerRegistry registry) {
 		registry.addResourceHandler("/attachment/**")
-        		.addResourceLocations("file:///C:/home/bandmate/attachment/");
+        		.addResourceLocations("file:///D:/home/bandmate/attachment/");
 		WebMvcConfigurer.super.addResourceHandlers(registry);
 	}
 }
