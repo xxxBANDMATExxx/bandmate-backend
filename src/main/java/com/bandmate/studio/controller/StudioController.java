@@ -102,22 +102,22 @@ public class StudioController {
 	    return ResponseEntity.ok(ApiResponse.success(responseDTO, request.getRequestURI()));
 	}
 
-	/**
-	 * 스튜디오 수정 (임시저장 수정/확정, 확정 수정)
-	 */
-	@PutMapping("/{studioSn}")
-	public ResponseEntity<ApiResponse<StudioResponseDTO>> editStudio(
-	        @PathVariable Long studioSn,
-	        @RequestParam(value = "isTemp", defaultValue = "false") boolean isTemp,
-	        @ModelAttribute StudioRequestDTO requestDTO,
-	        @AuthenticationPrincipal CustomUserDetails userDetails,
-	        HttpServletRequest request) {
-	    
-	    Long memberId = userDetails.getMemberInfo().getMemberId();
-	    StudioResponseDTO responseDTO = studioService.editStudio(studioSn, requestDTO, memberId, isTemp);
-	    
-	    String message = isTemp ? "임시저장이 수정되었습니다." : "스튜디오가 수정되었습니다.";
-	    return ResponseEntity.ok(ApiResponse.success(responseDTO, message));
-	}
+//	/**
+//	 * 스튜디오 수정 (임시저장 수정/확정, 확정 수정)
+//	 */
+//	@PutMapping("/{studioSn}")
+//	public ResponseEntity<ApiResponse<StudioResponseDTO>> editStudio(
+//	        @PathVariable Long studioSn,
+//	        @RequestParam(value = "isTemp", defaultValue = "false") boolean isTemp,
+//	        @ModelAttribute StudioRequestDTO requestDTO,
+//	        @AuthenticationPrincipal CustomUserDetails userDetails,
+//	        HttpServletRequest request) {
+//	    
+//	    Long memberId = userDetails.getMemberInfo().getMemberId();
+//	    StudioResponseDTO responseDTO = studioService.editStudio(studioSn, requestDTO, memberId, isTemp);
+//	    
+//	    String message = isTemp ? "임시저장이 수정되었습니다." : "스튜디오가 수정되었습니다.";
+//	    return ResponseEntity.ok(ApiResponse.success(responseDTO, message));
+//	}
 	
 }
