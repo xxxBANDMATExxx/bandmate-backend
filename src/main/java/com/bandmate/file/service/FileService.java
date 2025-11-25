@@ -206,8 +206,7 @@ public class FileService {
                         fileInfo.getFileOriginalName(),
                         fileInfo.getStorageFileName(),
                         fileInfo.getFilePath(),
-                        fileInfo.getFileSize(),
-                        "/api/files/" + fileInfo.getfileIdx()
+                        fileInfo.getFileSize()
                     ));
                 }
             }

@@ -47,12 +47,18 @@ public class Band {
      * Builder 패턴 생성자
      */
     @Builder
-    public Band(String bandNm, String areaCd, String sexdstnCd, 
+    public Band(Long bandId,String bandNm, String areaCd, String sexdstnCd, 
                 LocalDate bandFndnYmd, String rprsFileIdx) {
+    	this.bandId = bandId;
         this.bandNm = bandNm;
         this.areaCd = areaCd;
         this.sexdstnCd = sexdstnCd;
         this.bandFndnYmd = bandFndnYmd;
         this.rprsFileIdx = rprsFileIdx;
     }
+    
+    /**
+     * 밴드원 확인
+     */
+    private Boolean isMember;
 }

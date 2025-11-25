@@ -101,43 +101,75 @@ public class BandService {
 	// ============================================================
 	// 기존 밴드 수정 로직
 	// ============================================================
-	public void updateBand(BandRequestDTO dto, Long mbrId) {
-		log.info("밴드 수정 시작 - 생성자 회원 ID: {}, 밴드명: {}", mbrId, dto.getBandname());
-		
-		Band band = Band.builder()
-			.bandNm(dto.getBandname())
-			.areaCd(dto.getDistrict())
-			.sexdstnCd(dto.getGender())
-			.bandFndnYmd(LocalDate.parse(dto.getFormationDate()))
-			.rprsFileIdx(null)
-			.build();
-		System.out.println("ddd");
-		/*
-		 * bandMapper.insertBand(band); Long bandId = band.getBandId();
-		 * log.info("밴드 생성 완료 - bandId: {}", bandId);
-		 * 
-		 * String rprsFileIdx = null; if (dto.getImage() != null &&
-		 * !dto.getImage().isEmpty()) { log.info("밴드 대표 이미지 업로드 시작 - bandId: {}",
-		 * bandId); rprsFileIdx = fileService.saveFiles( dto.getImage(),
-		 * String.valueOf(bandId), "BAND", "COMMON" );
-		 * log.info("이미지 업로드 완료 - fileIdx: {}", rprsFileIdx);
-		 * bandMapper.updateBandProfileImage(bandId, rprsFileIdx); }
-		 * 
-		 * BandMember bandMember = new BandMember(); bandMember.setBandId(bandId);
-		 * bandMember.setMbrId(mbrId); bandMember.setBandJbttlCd("band_jbttl_cd_01"); //
-		 * 밴드 마스터 bandMember.setJoinSttsCd("join_stts_cd_02");
-		 * bandMember.setJoinYmd(LocalDate.now());
-		 * 
-		 * bandMapper.insertBandMember(bandMember); log.info("밴드 멤버 등록 완료 - 밴드마스터: {}",
-		 * mbrId);
-		 * 
-		 * List<String> genres = dto.getGenre(); if (genres != null &&
-		 * !genres.isEmpty()) { for (String genreCode : genres) { BandGenre bandGenre =
-		 * new BandGenre(bandId, genreCode); bandMapper.insertBandGenre(bandGenre); }
-		 * log.info("밴드 장르 등록 완료 - 장르 수: {}", genres.size()); }
-		 * 
-		 * log.info("밴드 생성 전체 프로세스 완료 - bandId: {}", bandId);
-		 */
+	/**
+	 * 밴드 정보 수정
+	 */
+	@Transactional
+	public void updateBand(Long bandId, BandRequestDTO dto, Long mbrId) {
+	    log.info("밴드 수정 시작 - bandId: {}, 수정자 회원 ID: {}, 밴드명: {}", bandId, mbrId, dto.getBandname());
+
+	    // 1. 기본 밴드 정보 업데이트
+	    Band band = Band.builder()
+	        .bandId(bandId)  // 👈 bandId 추가!
+	        .bandNm(dto.getBandname())
+	        .areaCd(dto.getDistrict())
+	        .sexdstnCd(dto.getGender())
+	        .bandFndnYmd(LocalDate.parse(dto.getFormationDate()))
+	        .build();
+	    
+	    bandMapper.updateBand(band);
+	    log.info("밴드 기본 정보 수정 완료 - bandId: {}", bandId);
+
+	 // 2. 이미지 업데이트 (새 이미지가 있는 경우)
+	    if (dto.getImage() != null && !dto.getImage().isEmpty()) {
+	        log.info("밴드 대표 이미지 업로드 시작 - bandId: {}", bandId);
+	        
+	        // ✅ 1단계: 기존 파일 ID 저장
+	        String oldFileIdx = bandMapper.getBandImageFileIdx(bandId);
+	        
+	        // ✅ 2단계: 새 이미지 업로드
+	        String rprsFileIdx = fileService.saveFiles(
+	            dto.getImage(),
+	            String.valueOf(bandId),
+	            "BAND",
+	            "COMMON"
+	        );
+	        log.info("이미지 업로드 완료 - fileIdx: {}", rprsFileIdx);
+	        
+	        // ✅ 3단계: RPRS_FILE_IDX를 새 파일로 업데이트 (참조 해제)
+	        bandMapper.updateBandProfileImage(bandId, rprsFileIdx);
+	        
+	        // ✅ 4단계: 기존 이미지 삭제 (이제 참조 없음)
+	        if (oldFileIdx != null) {
+	            try {
+	            	fileService.deleteFileById(oldFileIdx);
+	                log.info("기존 밴드 이미지 삭제 완료 - bandId: {}", bandId);
+	            } catch (Exception e) {
+	                log.warn("기존 이미지 삭제 실패 (계속 진행) - bandId: {}, error: {}", bandId, e.getMessage());
+	            }
+	        }
+	    }
+
+	    // 3. 장르 정보 수정 (기존 삭제 후 재등록)
+	    bandMapper.deleteBandGenres(bandId);
+	    
+	    List<String> genres = dto.getGenre();
+	    if (genres != null && !genres.isEmpty()) {
+	        for (String genreCode : genres) {
+	            BandGenre bandGenre = new BandGenre(bandId, genreCode);
+	            bandMapper.insertBandGenre(bandGenre);
+	        }
+	        log.info("밴드 장르 수정 완료 - 장르 수: {}", genres.size());
+	    }
+
+	    log.info("밴드 수정 전체 프로세스 완료 - bandId: {}", bandId);
+	}
+
+	/**
+	 * 밴드 마스터 권한 확인 (새로 추가)
+	 */
+	public boolean isBandMaster(Long bandId, Long mbrId) {
+	    return bandMapper.checkBandMasterPermission(bandId, mbrId);
 	}
 
 	// ============================================================
@@ -355,10 +387,14 @@ public class BandService {
 			throw new IllegalArgumentException("존재하지 않는 모집글입니다.");
 		}
 		
-		boolean isDuplicate = bandMapper.checkDuplicateApply(request.getBandRcrmtPostNo(), mbrId);
-		if (isDuplicate) {
-			log.warn("중복 신청 시도 - mbrId: {}, postNo: {}", mbrId, request.getBandRcrmtPostNo());
-			throw new IllegalArgumentException("이미 신청한 모집글입니다.");
+		// ✅ 1. 밴드 멤버 체크 (최우선)
+		if (bandMapper.checkIfAlreadyMember(request.getBandRcrmtPostNo(), mbrId)) {
+		    throw new IllegalArgumentException("이미 가입된 밴드입니다.");
+		}
+
+		// ✅ 2. 대기 중인 신청만 체크
+		if (bandMapper.checkPendingApply(request.getBandRcrmtPostNo(), mbrId)) {
+		    throw new IllegalArgumentException("이미 신청 대기 중입니다.");
 		}
 		
 		BandJoinAply apply = BandJoinAply.builder()
@@ -403,6 +439,10 @@ public class BandService {
 			throw new IllegalArgumentException("존재하지 않는 신청입니다.");
 		}
 		
+		if (bandMapper.checkIfAlreadyMember(request.getBandRcrmtPostNo(), mbrId)) {
+	        throw new IllegalArgumentException("이미 가입된 밴드입니다.");
+	    }
+		
 		if (!apply.getMbrId().equals(mbrId)) {
 			throw new IllegalArgumentException("본인의 신청만 수정할 수 있습니다.");
 		}
@@ -410,6 +450,7 @@ public class BandService {
 		if (!"join_stts_cd_01".equals(apply.getJoinSttsCd())) {
 			throw new IllegalArgumentException("신청 상태에서만 수정할 수 있습니다.");
 		}
+		
 		
 		apply.setAppliedPositionCd(request.getAppliedPositionCd());
 		apply.setBandJoinAplyCn(request.getMessage());
@@ -639,24 +680,29 @@ public class BandService {
 			.genres(genreCodes)
 			.genreNames(genreNames)
 			.isMaster(band.getIsMaster())
+			.isMember(band.getIsMember()) 
 			.build();
 		
 		log.info("밴드 상세 조회 완료 - bandId: {}, isMaster: {}", bandId, response.getIsMaster());
 		return response;
 	}
 	
-	public List<BandMember> getBandMembers(Long bandId, Long mbrId) {
-		log.info("밴드 멤버 목록 조회 시작 - bandId: {}, mbrId: {}", bandId, mbrId);
-		
-		boolean isMaster = bandMapper.checkBandMasterPermission(bandId, mbrId);
-		if (!isMaster) {
-			throw new CustomException(ErrorCode.FORBIDDEN);
-		}
-		
-		List<BandMember> members = bandMapper.getBandMembers(bandId);
-		
-		log.info("밴드 멤버 목록 조회 완료 - 멤버 수: {}", members.size());
-		return members;
+	/**
+	 * 밴드 멤버 목록 조회 (권한 체크 제거)
+	 */
+	public List<BandMember> getBandMembers(Long bandId) {  // ⭐ mbrId 파라미터 제거
+	    log.info("밴드 멤버 목록 조회 시작 - bandId: {}", bandId);
+	    
+	    // ❌ 권한 체크 제거
+	    // boolean isMaster = bandMapper.checkBandMasterPermission(bandId, mbrId);
+	    // if (!isMaster) {
+	    //     throw new CustomException(ErrorCode.FORBIDDEN);
+	    // }
+	    
+	    List<BandMember> members = bandMapper.getBandMembers(bandId);
+	    
+	    log.info("밴드 멤버 목록 조회 완료 - 멤버 수: {}", members.size());
+	    return members;
 	}
 	
 	public Long getActiveRecruitPostId(Long bandId) {
@@ -709,6 +755,25 @@ public class BandService {
 		}
 		
 		log.info("밴드 해체 전체 프로세스 완료 - bandId: {}", bandId);
+	}
+	
+	/**
+	 * 밴드 탈퇴
+	 */
+	@Transactional
+	public void leaveBand(Long bandId, Long mbrId) {
+	    log.info("밴드 탈퇴 시작 - bandId: {}, mbrId: {}", bandId, mbrId);
+	    
+	    // 마스터는 탈퇴 불가
+	    boolean isMaster = bandMapper.checkBandMasterPermission(bandId, mbrId);
+	    if (isMaster) {
+	        throw new IllegalArgumentException("마스터는 탈퇴할 수 없습니다. 먼저 마스터를 위임해주세요.");
+	    }
+	    
+	    // 멤버 삭제
+	    bandMapper.deleteBandMemberByMbrId(bandId, mbrId);
+	    
+	    log.info("밴드 탈퇴 완료 - bandId: {}, mbrId: {}", bandId, mbrId);
 	}
 
 	// ============================================================
@@ -813,19 +878,79 @@ public class BandService {
 	    List<BandSchedule> schedules = bandMapper.getBandSchedules(bandId);
 	    
 	    return schedules.stream()
-	        .map(schedule -> BandScheduleDTO.builder()
-	            .bandSchdlId(schedule.getBandSchdlId())
-	            .bandId(schedule.getBandId())
-	            .bgngDt(schedule.getBgngDt())
-	            .endDt(schedule.getEndDt())
-	            .bandSchdlTtl(schedule.getBandSchdlTtl())
-	            .bandSchdlCn(schedule.getBandSchdlCn())
-	            .colorCd(schedule.getColorCd())
-	            .wrtrMbrId(schedule.getWrtrMbrId())
-	            .writerNickname(schedule.getWriterNickname())
-	            .writerProfileImage(schedule.getWriterProfileImage())
-	            .isWriterMaster(schedule.getIsWriterMaster())
-	            .build())
-	        .collect(Collectors.toList());
+	            .map(schedule -> BandScheduleDTO.builder()
+	                .bandSchdlSn(schedule.getBandSchdlSn())   // 일정 ID
+	                .bandId(schedule.getBandId())             // 밴드 ID
+	                .schdlNm(schedule.getSchdlNm())           // 일정 제목
+	                .schdlCn(schedule.getSchdlCn())           // 일정 내용
+	                .schdlYmd(schedule.getSchdlYmd())         // 일정 날짜 (YYYY-MM-DD)
+	                .schdlBgngTm(schedule.getSchdlBgngTm())   // 시작 시간 (HH:mm)
+	                .schdlEndTm(schedule.getSchdlEndTm())     // 종료 시간 (HH:mm)
+	                .build())
+	            .collect(Collectors.toList());
+	}
+	
+	@Transactional
+	public BandScheduleDTO createBandSchedule(Long bandId, BandScheduleDTO scheduleDTO, Long mbrId) {
+	    log.info("일정 추가 시작 - bandId: {}, mbrId: {}", bandId, mbrId);
+	    
+	    // 밴드 마스터 권한 확인
+	    boolean isMaster = bandMapper.checkBandMasterPermission(bandId, mbrId);
+	    if (!isMaster) {
+	        throw new IllegalArgumentException("밴드 마스터만 일정을 추가할 수 있습니다.");
+	    }
+	    
+	    // 일정 추가
+	    scheduleDTO.setBandId(bandId);
+	    bandMapper.insertBandSchedule(scheduleDTO);
+	    
+	    log.info("일정 추가 완료 - scheduleId: {}", scheduleDTO.getBandSchdlSn());
+	    return scheduleDTO;
+	}
+
+	@Transactional
+	public BandScheduleDTO updateBandSchedule(Long bandId, Long scheduleId, BandScheduleDTO scheduleDTO, Long mbrId) {
+	    log.info("일정 수정 시작 - bandId: {}, scheduleId: {}, mbrId: {}", bandId, scheduleId, mbrId);
+	    
+	    // 밴드 마스터 권한 확인
+	    boolean isMaster = bandMapper.checkBandMasterPermission(bandId, mbrId);
+	    if (!isMaster) {
+	        throw new IllegalArgumentException("밴드 마스터만 일정을 수정할 수 있습니다.");
+	    }
+	    
+	    // 일정 존재 확인
+	    BandScheduleDTO existingSchedule = bandMapper.getBandScheduleById(scheduleId);
+	    if (existingSchedule == null || !existingSchedule.getBandId().equals(bandId)) {
+	        throw new IllegalArgumentException("존재하지 않는 일정이거나 해당 밴드의 일정이 아닙니다.");
+	    }
+	    
+	    // 일정 수정
+	    scheduleDTO.setBandSchdlSn(scheduleId);
+	    scheduleDTO.setBandId(bandId);
+	    bandMapper.updateBandSchedule(scheduleDTO);
+	    
+	    log.info("일정 수정 완료 - scheduleId: {}", scheduleId);
+	    return scheduleDTO;
+	}
+	@Transactional
+	public void deleteBandSchedule(Long bandId, Long scheduleId, Long mbrId) {
+	    log.info("일정 삭제 시작 - bandId: {}, scheduleId: {}, mbrId: {}", bandId, scheduleId, mbrId);
+	    
+	    // 밴드 마스터 권한 확인
+	    boolean isMaster = bandMapper.checkBandMasterPermission(bandId, mbrId);
+	    if (!isMaster) {
+	        throw new IllegalArgumentException("밴드 마스터만 일정을 삭제할 수 있습니다.");
+	    }
+	    
+	    // 일정 존재 확인
+	    BandScheduleDTO existingSchedule = bandMapper.getBandScheduleById(scheduleId);
+	    if (existingSchedule == null || !existingSchedule.getBandId().equals(bandId)) {
+	        throw new IllegalArgumentException("존재하지 않는 일정이거나 해당 밴드의 일정이 아닙니다.");
+	    }
+	    
+	    // 일정 삭제
+	    bandMapper.deleteBandSchedule(scheduleId);
+	    
+	    log.info("일정 삭제 완료 - scheduleId: {}", scheduleId);
 	}
 }

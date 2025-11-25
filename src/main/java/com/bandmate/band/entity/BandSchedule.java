@@ -1,32 +1,25 @@
 package com.bandmate.band.entity;
 
-import java.time.LocalDateTime;
-
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * 밴드 일정 엔티티
+ * 밴드 일정 엔티티 (DB 컬럼 매핑)
  */
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
 public class BandSchedule {
-    
-    private Long bandSchdlId;       // 밴드일정 ID (PK)
-    private Long bandId;            // 밴드 ID (FK)
-    private LocalDateTime bgngDt;   // 시작일 (datetime)
-    private LocalDateTime endDt;    // 종료일 (datetime)
-    private String bandSchdlTtl;    // 밴드일정제목
-    private String bandSchdlCn;     // 밴드일정내용
-    private String colorCd;         // 색상 RGB코드
-    private Long wrtrMbrId;         // 작성자 회원 ID
-    
-    // JOIN 결과
-    private String writerNickname;      // 작성자 닉네임
-    private String writerProfileImage;  // 작성자 프로필 이미지
-    private Boolean isWriterMaster;     // 작성자가 마스터인지 여부
+
+    private Long bandSchdlSn;    // 일정 ID (BAND_SCHDL_SN)
+    private Long bandId;         // 밴드 ID (BAND_ID)
+    private String schdlNm;      // 일정 제목 (SCHDL_NM)
+    private String schdlCn;      // 일정 내용 (SCHDL_CN)
+    private String schdlYmd;     // 일정 날짜 (SCHDL_YMD) - YYYY-MM-DD
+    private String schdlBgngTm;  // 시작 시간 (SCHDL_BGNG_TM) - HH:mm
+    private String schdlEndTm;   // 종료 시간 (SCHDL_END_TM) - HH:mm
+
 }

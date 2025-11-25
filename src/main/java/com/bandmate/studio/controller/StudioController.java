@@ -2,7 +2,6 @@ package com.bandmate.studio.controller;
 
 import java.util.List;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -17,8 +16,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.bandmate.common.response.ApiResponse;
-import com.bandmate.exception.CustomException;
-import com.bandmate.exception.ErrorCode;
 import com.bandmate.security.model.CustomUserDetails;
 import com.bandmate.studio.dto.StudioRequestDTO;
 import com.bandmate.studio.dto.StudioResponseDTO;
@@ -33,7 +30,6 @@ import lombok.RequiredArgsConstructor;
 public class StudioController {
 
 	private final StudioService studioService;
-
 
 	/**
 	 * 스튜디오 생성 POST 
@@ -85,6 +81,20 @@ public class StudioController {
 	    studioService.deleteStudio(studioSn, memberId);
 	    
 	    return ResponseEntity.ok(ApiResponse.success(null, "스튜디오가 삭제되었습니다."));
+	}
+	
+	/**
+	 * 내 스튜디오 조회(목록)
+	 */
+	@GetMapping("/me")
+	public ResponseEntity<ApiResponse<List<StudioResponseDTO>>> getMyStudios(
+	        @AuthenticationPrincipal CustomUserDetails userDetails,
+	        HttpServletRequest request) {
+	    
+	    Long memberId = userDetails.getMemberInfo().getMemberId();
+	    List<StudioResponseDTO> responseDTO = studioService.getMyStudios(memberId);
+	    
+	    return ResponseEntity.ok(ApiResponse.success(responseDTO, request.getRequestURI()));
 	}
 	
 	/**
