@@ -23,9 +23,9 @@ public interface StudioMapper {
 	
 	/** 임시저장 스튜디오 조회 */
 	Studio getTempByMbrId(Long mbrId);
-	
-	/** 회원의 스튜디오 목록 조회 */
-	List<Studio> getStudiosByMbrId(Long mbrId);
+		
+	/** 내 스튜디오 목록 조회 */
+	List<Studio> getStudiosByMbrId(Long memberId);
 	
 	/** 스튜디오 정보 조회 */
 	Studio getStudioInfoById(Long studioSn);

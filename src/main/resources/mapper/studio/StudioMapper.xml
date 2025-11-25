@@ -220,7 +220,7 @@
 	</delete>
 	
 	<!-- 선택된 시설 삭제 -->
-	<delete id="deleteFacilityById" parameterType="long">
+	<delete id="deleteFacilityById">
 		/* 스튜디오 삭제 */
 	    DELETE FROM STUDIOFCLT
 	    WHERE STUDIO_SN = #{studioSn} 

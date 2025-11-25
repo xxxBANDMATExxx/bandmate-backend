@@ -5,6 +5,7 @@ import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 
 import com.bandmate.trade.dto.InstrumentHierarchyDTO;
+import com.bandmate.trade.dto.TradePostDTO;
 import com.bandmate.trade.dto.TradeRequestDTO;
 import com.bandmate.trade.entity.Trade;
 
@@ -14,7 +15,7 @@ public interface TradeMapper {
 	// 게시글 상세 조회
 	Trade getTradeInfoById(Long tradeNO);
 	// 게시글 리스트 조회
-	List<Trade> getTradesByMbrId(Long memberId);
+	List<TradePostDTO> getTradesByMbrId(Long memberId);
 	
 	//List<InstrumentEquipmentsDTO> selectInstrumentEquipments();
 	
@@ -22,8 +23,8 @@ public interface TradeMapper {
 	
 	// 게시글 작성
 	int insertTradePost(TradeRequestDTO requestDTO);
-	//
 	int insertComtnBbs(TradeRequestDTO requestDTO);
+	
 	// 게시글 수정
 	int updateTradePost(TradeRequestDTO requestDTO);
 }

@@ -1,9 +1,5 @@
 package com.bandmate.trade.entity;
 
-import java.util.List;
-
-import org.springframework.web.multipart.MultipartFile;
-
 import lombok.Data;
 
 @Data
@@ -14,9 +10,13 @@ public class Trade {
 	private String modelName;
 	private String dealTypeCode;
 	private String dealAreaCode;
+	private String dealAreaName;
 	private int dealHopePrice;
 	private String instEquipmentId;
-	private String BBSTitle;
+	private String bbsTitle;
+	private String postContent;
 	private String InstClsfCode;
-	private String CreationDate;
+	private String instEquipClsfName;
+	private String creationDate;
+	private String writerNickname;
 }
