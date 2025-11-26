@@ -1,4 +1,4 @@
-package com.bandmate.studio.dto;
+package com.bandmate.studio.dto.studio;
 
 import java.math.BigDecimal;
 import java.util.List;

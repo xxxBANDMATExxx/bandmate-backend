@@ -16,7 +16,8 @@
 		    STUDIO_TELNO,
 		    STUDIO_ADDR,
 		    STUDIO_DTL_ADDR,
-		    STUDIO_STTS_CD
+		    STUDIO_STTS_CD,
+		    REGION_CD
 		) VALUES (
 		    #{mbrId},
 		    #{studioName},
@@ -25,7 +26,8 @@
 		    #{studioTelephoneNumber},
 		    #{studioAddress},
 		    #{studioDetailAddress},
-		    #{studioStatusCode}
+		    #{studioStatusCode},
+		    #{regionCode}
 		);
 	</insert>
 
@@ -97,7 +99,8 @@
 	        STUDIO_TELNO 		AS studioTelephoneNumber,
 	        STUDIO_ADDR 		AS studioAddress,
 	        STUDIO_DTL_ADDR 	AS studioDetailAddress,
-	        STUDIO_STTS_CD 		AS studioStatusCode
+	        STUDIO_STTS_CD 		AS studioStatusCode,
+	        REGION_CD			AS regionCode
 	     FROM STUDIO
 	    WHERE MBR_ID = #{mbrId}
 	      AND STUDIO_STTS_CD = 'studio_status_01'
@@ -174,7 +177,8 @@
 	        STUDIO_TELNO 	= #{studioTelephoneNumber},
 	        STUDIO_ADDR 	= #{studioAddress},
 	        STUDIO_DTL_ADDR = #{studioDetailAddress},
-	        STUDIO_STTS_CD 	= #{studioStatusCode}
+	        STUDIO_STTS_CD 	= #{studioStatusCode},
+	        REGION_CD		= #{region_cd}
 	    WHERE STUDIO_SN = #{studioSn};
 	</update>
 	
