@@ -13,6 +13,8 @@ import com.bandmate.guest.entity.GuestRcrmtPosition;
 @Mapper
 public interface GuestMapper {
     
+	List<GuestResponseDTO> selectMyGuestPosts(Long memberId);
+	
     // 모집글 등록 (write)
     int writeComtnBbs(GuestRcrmtBbs guestRcrmtBbs);
     int writeGuestRcrmtBbs(GuestRcrmtBbs guestRcrmtBbs);

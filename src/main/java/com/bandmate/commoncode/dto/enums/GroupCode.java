@@ -28,7 +28,7 @@ public enum GroupCode {
     USER_AUTHORITY("comm_group_08", "사이트회원권한코드"),
     JOIN_STATUS("comm_group_09", "가입 상태 코드"),
 
-    // 밴드 관련 그룹
+    // 밴드, 게스트 관련 그룹
     BAND_POSITION("comm_group_05", "밴드 포지션 코드"),
     CONFIRMED_POSITION("comm_group_10", "확정 포지션 코드"),
     BAND_ROLE("comm_group_13", "밴드원 직책 코드"),
