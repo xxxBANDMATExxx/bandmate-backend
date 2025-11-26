@@ -4,7 +4,7 @@
   "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.bandmate.trade.mapper.TradeMapper">
 	<resultMap id="tradeResultMap" type="com.bandmate.trade.entity.Trade">
-		<id  	column="TRADE_POST_NO" 			property="tradeNO"/>
+		<id  	column="TRADE_POST_NO" 			property="tradeNo"/>
 		<result column="POST_NO" 				property="postNO" />
 		<result column="INST_EQPMNT_CLSF_ID" 	property="instEquipmentId" />
 		<result column="DLNG_HOPE_PRC" 			property="dealHopePrice" />
@@ -67,13 +67,13 @@
 			LEFT JOIN COMTNFILE cf 
 			ON cfr.FILE_IDX = cf.FILE_IDX
 		WHERE
-			TRADE_POST_NO = #{tradeNO};
+			TRADE_POST_NO = #{tradeNo}
 	</select>
 	
 	<select id="getTradesByMbrId" resultType="com.bandmate.trade.dto.TradePostDTO">
         /* 중고악기 게시글 리스트 조회 */
         SELECT
-            T.TRADE_POST_NO			AS tradeNO
+            T.TRADE_POST_NO			AS tradeNo
            ,T.POST_NO				AS postNO
            ,T.INST_EQPMNT_CLSF_ID	AS instClsfCD
            ,T.DLNG_HOPE_PRC			AS dealHopePrice
@@ -163,28 +163,13 @@
             #{modelName}
         );
     </insert>
-
-	<update id="updateTradePost" parameterType="com.bandmate.trade.dto.TradeRequestDTO">
-	    UPDATE COMTNBBS A
-	    INNER JOIN TRADEBBS B ON A.POST_NO = B.POST_NO
-	    SET
-	        A.POST_TTL = #{BBSTitle},
-	        A.POST_CN = #{postContent},
-	        B.INST_EQPMNT_CLSF_ID = #{instEquipClsfId},
-	        B.DLNG_HOPE_PRC = #{dealHopePrice},
-	        B.DLNG_WISH_AREA_CD = #{dealAreaCd},
-	        B.DLNG_TYPE_CD = #{dealTypeCd},
-	        B.MDL_NM = #{modelName}
-	    WHERE
-	        B.TRADE_POST_NO = #{tradePostNo}
-	</update>
 	
 	<delete id="deleteTradePost" parameterType="long">
 		DELETE
 		FROM
 			TRADEBBS 
 		WHERE
-			TRADE_POST_NO = #{tradeNO}
+			TRADE_POST_NO = #{tradeNo}
 	</delete>
 	
 	<delete id="deleteComtnBbs" parameterType="long">
@@ -195,6 +180,29 @@
 			POST_NO = #{postNO}
 	</delete>
 	
+	<update id="updateComtnBbs"  parameterType="com.bandmate.trade.dto.TradeRequestDTO">
+        UPDATE 
+        	COMTNBBS
+        SET
+        	POST_CN = #{postContent},
+            LAST_MDFCN_DT = NOW(),
+            WRTR_MBR_ID = #{memberId}
+        WHERE
+            POST_NO = #{postNO}
+    </update>
+    
+    <update id="updateTradePost" parameterType="com.bandmate.trade.dto.TradeRequestDTO">
+        UPDATE
+        	TRADEBBS
+        SET
+            INST_EQPMNT_CLSF_ID = #{instEquipClsfId},
+            DLNG_HOPE_PRC       = #{dealHopePrice},
+            DLNG_WISH_AREA_CD   = #{dealAreaCd},
+            DLNG_TYPE_CD        = #{dealTypeCd},
+            MDL_NM              = #{modelName}
+        WHERE
+            TRADE_POST_NO = #{tradeNo}
+    </update>
 </mapper>
 
 

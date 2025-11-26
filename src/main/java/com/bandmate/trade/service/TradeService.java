@@ -44,7 +44,7 @@ public class TradeService {
 		if(trade == null) throw new CustomException(ErrorCode.TRADE_POST_NOT_FOUND);
 			
 		return TradeResponseDTO.builder()
-							   .tradeNo(trade.getTradeNO())
+							   .tradeNo(trade.getTradeNo())
 							   .postNO(trade.getPostNO())
 							   .instEquipmentId(trade.getInstEquipmentId())
 							   .dealHopePrice(trade.getDealHopePrice())
@@ -154,4 +154,44 @@ public class TradeService {
 	}
 		
 	// 중고거래 게시글 수정
+	public TradeResponseDTO EditTrade(TradeRequestDTO requestDTO, Long tradeNO,Long mbrId,List<ComtnFile> uploadFileList) {
+		
+		Trade trade = tradeMapper.getTradeInfoById(tradeNO);
+		if(trade == null) throw new CustomException(ErrorCode.TRADE_POST_NOT_FOUND);
+		if(!trade.getMbrId().equals(mbrId)) throw new CustomException(ErrorCode.UNAUTHORIZED);
+		
+		requestDTO.setTradeNo(tradeNO);
+		requestDTO.setPostNO(trade.getPostNO());
+		requestDTO.setMemberId(mbrId);
+		
+		tradeMapper.updateTradePost(requestDTO);
+		tradeMapper.updateComtnBbs(requestDTO);
+		
+		String postNOstr = String.valueOf(trade.getPostNO());
+		
+		fileService.deleteFilesByTarget(postNOstr, "TRADEBBS");
+		
+		if(uploadFileList != null && !uploadFileList.isEmpty()) {
+			for(ComtnFile comtnFile : uploadFileList) {
+				fileMapper.insertFile(comtnFile);
+				log.info("게시글 수정 파일 등록테스트 {} <<<" , comtnFile.getfileIdx());
+				
+				ComtnFileRel fileRel = new ComtnFileRel();
+				fileRel.setFileIdx(comtnFile.getfileIdx());
+				fileRel.setTableName("TRADEBBS");
+				fileRel.setTypeCode("CAROUSEL");
+				fileRel.setTargetTypeId(postNOstr);
+				fileMapper.insertFileRelation(fileRel);
+				log.info("게시글 수정 파일관계 등록테스트 {} <<<" , postNOstr);
+			}
+		}
+			Map<String , Object> updateParams = new HashMap<>();
+				updateParams.put("postNO",postNOstr);
+				updateParams.put("memberEmail", trade.getMemberEmail());
+				updateParams.put("TEMP", "TRADEBBS");
+				
+		fileMapper.updateTempFilesToPost(updateParams); 
+			
+		return TradeResponseDTO.from(requestDTO);
+	}
 }

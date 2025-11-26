@@ -133,18 +133,29 @@ public class TradeController {
 		
 	return ResponseEntity.ok(ApiResponse.success( null , request.getRequestURI()));	
 	}
-//	
-//	// 중고악기 게시글 수정
-//	@PutMapping(value = "/trade/edit/{tradePostNO}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-//	public ResponseEntity<ApiResponse<TradeResponseDTO>> editTradePost(
-//			@PathVariable Long tradePostNO,
-//			@ModelAttribute TradeRequestDTO requestDTO,
-//			@AuthenticationPrincipal CustomUserDetails userDetails,
-//			HttpServletRequest request){
-//			
-//		TradeResponseDTO responseDTO = tradeService.EditTrade(requestDTO,tradePostNO);
-//		
-//		return ResponseEntity.status(201)
-//							 .body(ApiResponse.success(responseDTO, request.getRequestURI()));
-//	} 
+	
+	// 중고악기 게시글 수정
+	@PutMapping(value = "/trade/edit/{tradeNO}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+	public ResponseEntity<ApiResponse<TradeResponseDTO>> editTradePost(
+			@PathVariable Long tradeNO,
+			@ModelAttribute TradeRequestDTO requestDTO,
+			@RequestPart(name = "files" , required = false ) List<MultipartFile> images,
+			@AuthenticationPrincipal CustomUserDetails userDetails,
+			HttpServletRequest request){
+		
+		Long mbrId = userDetails.getMemberInfo().getMemberId();
+		String memberEmail = userDetails.getMemberInfo().getMemberEmail();
+		
+		List<ComtnFile> uploadFileList = null;
+		if(images != null && !images.isEmpty()) {
+			uploadFileList = filesUtils.uploadFiles(images);
+		}
+		
+		requestDTO.setMemberEmail(memberEmail);
+		
+		TradeResponseDTO responseDTO = tradeService.EditTrade(requestDTO,tradeNO,mbrId,uploadFileList);
+		
+		return ResponseEntity.status(201)
+							 .body(ApiResponse.success(responseDTO, request.getRequestURI()));
+	} 
 }

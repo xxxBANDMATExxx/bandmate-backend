@@ -8,7 +8,7 @@ import lombok.Data;
 
 @Data
 public class Trade {
-	private Long tradeNO;
+	private Long tradeNo;
 	private Long mbrId;
 	private Long postNO;
 	private String modelName;
