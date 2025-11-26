@@ -44,15 +44,11 @@ public class GuestService {
      */
     @Transactional(readOnly = true)
     public List<GuestResponseDTO> getGuestPostList(String region, String startAge, String endAge, String gender, String position) {
-        // 1. 게시글 기본 정보 조회
         List<GuestResponseDTO> posts = guestMapper.getGuestPostList(region, startAge, endAge, gender, position);
         
         if (posts != null) {
             for (GuestResponseDTO post : posts) {
-                // 2. 공통코드 이름 변환 (기존 로직)
                 convertCodesToNames(post);
-                
-                // ✅ [추가] 3. 각 게시글에 해당하는 포지션 목록 조회하여 세팅
                 try {
                     List<PositionInfoDTO> positions = guestMapper.getPositionsByGuestPostNo(post.getGuestRecruitmentPostNo());
                     post.setPositions(positions);
@@ -69,13 +65,15 @@ public class GuestService {
      */
     @Transactional(readOnly = true)
     public GuestResponseDTO getGuestPostDetail(Long guestRecruitmentPostNo) {
+        // 1. Entity 조회 (XML에서 postNo 매핑이 잘 되어야 함)
         GuestRcrmtBbs guest = guestMapper.getGuestPostById(guestRecruitmentPostNo);
         if (guest == null) throw new CustomException(ErrorCode.NOT_FOUND);
 
+        // 2. DTO 변환
         GuestResponseDTO dto = convertEntityToDto(guest); 
         convertCodesToNames(dto); 
 
-        // 포지션 & 이미지 조회
+        // 3. 포지션 & 이미지 조회
         List<PositionInfoDTO> positions = guestMapper.getPositionsByGuestPostNo(guestRecruitmentPostNo);
         dto.setPositions(positions);
         
@@ -85,7 +83,6 @@ public class GuestService {
             dto.setImages(List.of());
         }
 
-        // 상태 계산 (마감 여부)
         boolean isCompleted = positions != null && !positions.isEmpty() && 
                               positions.stream().allMatch(PositionInfoDTO::isCompleted);
         dto.setStatus(isCompleted ? "마감" : "모집중");
@@ -98,24 +95,20 @@ public class GuestService {
      */
     @Transactional
     public GuestResponseDTO writeGuestPost(GuestRequestDTO dto, Long mbrId, List<ComtnFile> uploadFileList) {
-        // 1. COMTNBBS (공통 게시판)
         GuestRcrmtBbs guest = new GuestRcrmtBbs();
         guest.setMbrId(mbrId);
         guest.setPostTitle(dto.getPostTitle());
         guest.setPostContent(dto.getPostContent());
         guestMapper.writeComtnBbs(guest);
         
-        // 2. GUESTRCRMTBBS (게스트 상세)
         guest.setPostNo(guest.getPostNo());
-        mapDtoToEntity(dto, guest); // DTO -> Entity 매핑
+        mapDtoToEntity(dto, guest);
         guestMapper.writeGuestRcrmtBbs(guest);
         
         Long guestPostNO = guest.getGuestRecruitmentPostNo();
         
-        // 3. 포지션 저장
         savePositions(guestPostNO, dto.getPosition());
         
-        // 4. 이미지 매핑 저장
         if(uploadFileList != null) {
             registerPostImages(guest.getPostNo(), uploadFileList);
         }
@@ -131,7 +124,6 @@ public class GuestService {
         GuestRcrmtBbs guest = guestMapper.getGuestPostById(guestRecruitmentPostNo);
         validateOwner(guest, mbrId);
 
-        // 업데이트
         guest.setPostTitle(dto.getPostTitle());
         guest.setPostContent(dto.getPostContent());
         guestMapper.editComtnBbs(guest);
@@ -139,7 +131,6 @@ public class GuestService {
         mapDtoToEntity(dto, guest);
         guestMapper.editGuestRcrmtBbs(guest);
         
-        // 포지션 재설정
         guestMapper.deletePositionsByGuestPostNo(guestRecruitmentPostNo);
         savePositions(guestRecruitmentPostNo, dto.getPosition());
         
@@ -207,6 +198,7 @@ public class GuestService {
         dto.setWriterMbrId(entity.getMbrId());
         dto.setWriterNickname(entity.getWriterNickname());
         dto.setWriterProfileImg(entity.getWriterProfileImg());
+        dto.setWriterEmail(entity.getWriterEmail());        
         dto.setActYmd(entity.getActYmd());
         dto.setFirstRegDate(entity.getFirstRegDate());
         dto.setLastModifyDate(entity.getLastModifyDate());
@@ -219,15 +211,12 @@ public class GuestService {
     }
 
     private void convertCodesToNames(GuestResponseDTO dto) {
-        // 지역 이름
         if (dto.getAreaCd() != null) {
             dto.setProvinceName(getCodeName(dto.getAreaCd()));
         }
-        // 성별
         String genderName = getCodeName(dto.getGender());
         dto.setGender(genderName != null ? genderName : "성별무관");
 
-        // 연령대
         String start = getCodeName(dto.getPreferBeginAgeCd());
         String end = getCodeName(dto.getPreferEndAgeCd());
         dto.setAgeRange((start != null && end != null) ? start + " ~ " + end : "연령무관");
@@ -242,13 +231,7 @@ public class GuestService {
         }
     }
     
-    /**
-     * 내가 작성한 게스트 모집글 목록 조회
-     * @param memberId 회원 ID
-     * @return 내가 작성한 게스트 모집글 리스트
-     */
     public List<GuestResponseDTO> getMyGuestPosts(Long memberId) {
-        // memberId로 작성한 게스트 모집글 조회
         return guestMapper.selectMyGuestPosts(memberId);
     }
 }
