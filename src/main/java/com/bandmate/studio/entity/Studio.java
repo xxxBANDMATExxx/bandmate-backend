@@ -16,5 +16,6 @@ public class Studio {
     private String studioAddress;       	// STUDIO_ADDR
     private String studioDetailAddress; 	// STUDIO_DTL_ADDR
     private String studioStatusCode;    	// STUDIO_STTS_CD
+    private String regionCode;    			// REGION_CD
     
 }

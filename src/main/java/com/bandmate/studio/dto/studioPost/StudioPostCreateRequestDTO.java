@@ -1,4 +1,4 @@
-package com.bandmate.studio.dto;
+package com.bandmate.studio.dto.studioPost;
 
 import lombok.Data;
 

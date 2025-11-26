@@ -1,20 +1,24 @@
 package com.bandmate.studio.service;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.bandmate.commoncode.entity.CommonCode;
+import com.bandmate.commoncode.entity.GroupCode;
+import com.bandmate.commoncode.mapper.CommonCodeMapper;
 import com.bandmate.exception.CustomException;
 import com.bandmate.exception.ErrorCode;
 import com.bandmate.file.dto.FileResponseDTO;
 import com.bandmate.file.service.FileService;
-import com.bandmate.studio.dto.RoomRequestDTO;
-import com.bandmate.studio.dto.RoomResponseDTO;
-import com.bandmate.studio.dto.StudioRequestDTO;
-import com.bandmate.studio.dto.StudioResponseDTO;
+import com.bandmate.studio.dto.studio.RoomRequestDTO;
+import com.bandmate.studio.dto.studio.RoomResponseDTO;
+import com.bandmate.studio.dto.studio.StudioRequestDTO;
+import com.bandmate.studio.dto.studio.StudioResponseDTO;
 import com.bandmate.studio.entity.Reservation;
 import com.bandmate.studio.entity.Studio;
 import com.bandmate.studio.entity.StudioFacility;
@@ -34,6 +38,9 @@ public class StudioService {
     private final FileService fileService;
     private final StudioMapper studioMapper;
     private final ReservationMapper reservationMapper;
+    private final CommonCodeMapper commonCodeMapper;
+
+    private List<CommonCode> regionCodeCache = null;
 
     /**
      * 스튜디오 생성 (임시저장 or 완료)
@@ -49,6 +56,9 @@ public class StudioService {
         studio.setStudioAddress(requestDTO.getStudioAddress());
         studio.setStudioDetailAddress(requestDTO.getStudioDetailAddress());
         studio.setStudioStatusCode(isTemp ? "studio_status_02" : "studio_status_01");
+        
+        String regionCode = convertAddressToRegionCode(requestDTO.getStudioAddress());
+        studio.setRegionCode(regionCode);
         
         int count = studioMapper.insertStudio(studio);
         if(count > 0) log.info("스튜디오 등록 수 : {}", count);
@@ -173,6 +183,9 @@ public class StudioService {
         studio.setStudioAddress(requestDTO.getStudioAddress());
         studio.setStudioDetailAddress(requestDTO.getStudioDetailAddress());
         studio.setStudioStatusCode(isTemp ? "studio_status_02" : "studio_status_01");
+        
+        String regionCode = convertAddressToRegionCode(requestDTO.getStudioAddress());
+        studio.setRegionCode(regionCode);
         
         studioMapper.updateStudio(studio);
         log.info("스튜디오 기본 정보 업데이트 완료: studioSn={}", studioSn);
@@ -417,8 +430,81 @@ public class StudioService {
             studio.getStudioAddress(),
             studio.getStudioDetailAddress(),
             studio.getStudioStatusCode(),
+            studio.getRegionCode(),
             roomDTOs,
             facilityCodes
         );
     }
+    
+    // ============================================
+    // 지역코드 변환 관련 메서드
+    // ============================================
+    
+    /**
+     * 지역코드 조회 (캐싱)
+     */
+    private List<CommonCode> getRegionCodes() {
+        if (regionCodeCache == null) {
+            // ✅ GroupCode 목록 조회
+            List<GroupCode> groupCodes = commonCodeMapper.getCommonCodesByGroupCode(
+                Arrays.asList("comm_group_06")
+            );
+            
+            // ✅ GroupCode에서 CommonCode 목록 추출
+            if (!groupCodes.isEmpty()) {
+                regionCodeCache = groupCodes.get(0).getCommonCodeList();
+                log.info("✅ 지역코드 캐시 로드 완료: {}개", regionCodeCache.size());
+            } else {
+                regionCodeCache = List.of(); // 빈 리스트
+                log.warn("⚠️ 지역코드 그룹 조회 실패");
+            }
+        }
+        return regionCodeCache;
+    }
+    
+    /**
+     * 주소 → 지역코드 변환
+     * 
+     * 예시:
+     * - "서울 종로구 돈화문로5길 28-5" → region_cd_1111
+     * - "경기 김포시 사우로 3-12" → region_cd_41??
+     * 
+     * @param address 도로명 주소
+     * @return 지역코드 (매칭 실패 시 null)
+     */
+    private String convertAddressToRegionCode(String address) {
+        if (address == null || address.trim().isEmpty()) {
+            return null;
+        }
+        
+        List<CommonCode> regionCodes = getRegionCodes();
+        
+        if (regionCodes.isEmpty()) {
+            log.warn("⚠️ 지역코드 캐시가 비어있습니다");
+            return null;
+        }
+        
+        // 길이순 정렬 (긴 것부터 = 소분류 우선)
+        List<CommonCode> sortedCodes = regionCodes.stream()
+            .sorted((a, b) -> Integer.compare(
+                b.getCommonCodeDetailName().length(), 
+                a.getCommonCodeDetailName().length()
+            ))
+            .collect(Collectors.toList());
+        
+        // 매칭
+        for (CommonCode code : sortedCodes) {
+            String regionName = code.getCommonCodeDetailName(); // "서울 종로구"
+            
+            if (address.contains(regionName)) {
+                log.info("✅ 주소 변환 성공: '{}' → '{}' ({})", 
+                         address, code.getCommonCodeDetailCode(), regionName);
+                return code.getCommonCodeDetailCode(); // region_cd_1111
+            }
+        }
+        
+        log.warn("⚠️ 주소 변환 실패: '{}'", address);
+        return null;
+    }
+    
 }
