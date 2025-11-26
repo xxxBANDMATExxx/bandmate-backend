@@ -7,6 +7,7 @@ import java.util.stream.Collectors;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.bandmate.band.dto.BandJoinApplyRequestDTO;
 import com.bandmate.band.dto.BandJoinApplyResponseDTO;
@@ -17,6 +18,7 @@ import com.bandmate.band.dto.BandResponseDTO;
 import com.bandmate.band.dto.BandScheduleDTO;
 import com.bandmate.band.dto.MyBandResponseDTO;
 import com.bandmate.band.entity.Band;
+import com.bandmate.band.entity.BandGallery;
 import com.bandmate.band.entity.BandGenre;
 import com.bandmate.band.entity.BandJoinAply;
 import com.bandmate.band.entity.BandMember;
@@ -27,6 +29,7 @@ import com.bandmate.band.mapper.BandMapper;
 import com.bandmate.exception.CustomException;
 import com.bandmate.exception.ErrorCode;
 import com.bandmate.file.dto.FileResponseDTO;
+import com.bandmate.file.entity.ComtnFile;
 import com.bandmate.file.service.FileService;
 
 import lombok.RequiredArgsConstructor;
@@ -45,7 +48,7 @@ public class BandService {
 	private final FileService fileService;
 
 	// ============================================================
-	// 기존 밴드 생성 로직 (수정됨)
+	// 기존 밴드 생성 로직 
 	// ============================================================
 	
 	public void createBand(BandRequestDTO dto, Long mbrId) {
@@ -674,7 +677,7 @@ public class BandService {
 			.genderName(band.getGenderName())
 			.bandFndnYmd(band.getBandFndnYmd())
 			.rprsFileIdx(band.getRprsFileIdx())
-			.bandProfileImage(profileImageUrl)
+			.bandProfileImage(band.getRprsFilePath())
 			.memberCount(band.getMemberCount())
 			.averageAge(averageAge)
 			.genres(genreCodes)
@@ -828,7 +831,7 @@ public class BandService {
 		dto.setBandAreaCd(recruit.getBandAreaCd());
 		dto.setBandGender(recruit.getBandGender());
 		dto.setBandFoundedDate(recruit.getBandFoundedDate());
-		dto.setBandProfileImage(bandProfileImage);
+		dto.setBandProfileImage(recruit.getBandProfilePath());
 		dto.setBandMemberCount(recruit.getBandMemberCount());
 		dto.setBandGenres(recruit.getBandGenres());
 		dto.setRegionName(recruit.getRegionName());
@@ -852,7 +855,7 @@ public class BandService {
 		response.setBandRcrmtPostNo(apply.getBandRcrmtPostNo());
 		response.setBandId(apply.getBandId());
 		response.setBandName(apply.getBandName());
-		response.setBandProfileImage(bandProfileImage);
+		response.setBandProfileImage(apply.getBandProfilePath());
 		response.setAppliedPositionCd(apply.getAppliedPositionCd());
 		response.setAppliedPosition(apply.getAppliedPosition());
 		response.setMessage(apply.getBandJoinAplyCn());
@@ -884,8 +887,10 @@ public class BandService {
 	                .schdlNm(schedule.getSchdlNm())           // 일정 제목
 	                .schdlCn(schedule.getSchdlCn())           // 일정 내용
 	                .schdlYmd(schedule.getSchdlYmd())         // 일정 날짜 (YYYY-MM-DD)
+	                .schdlEndYmd(schedule.getSchdlEndYmd())         // 일정 날짜 (YYYY-MM-DD)	                
 	                .schdlBgngTm(schedule.getSchdlBgngTm())   // 시작 시간 (HH:mm)
 	                .schdlEndTm(schedule.getSchdlEndTm())     // 종료 시간 (HH:mm)
+	                .colorCd(schedule.getColorCd())
 	                .build())
 	            .collect(Collectors.toList());
 	}
@@ -894,13 +899,11 @@ public class BandService {
 	public BandScheduleDTO createBandSchedule(Long bandId, BandScheduleDTO scheduleDTO, Long mbrId) {
 	    log.info("일정 추가 시작 - bandId: {}, mbrId: {}", bandId, mbrId);
 	    
-	    // 밴드 마스터 권한 확인
-	    boolean isMaster = bandMapper.checkBandMasterPermission(bandId, mbrId);
-	    if (!isMaster) {
-	        throw new IllegalArgumentException("밴드 마스터만 일정을 추가할 수 있습니다.");
+	    // ✅ 밴드 멤버 확인 (마스터 → 멤버로 변경)
+	    if (!bandMapper.checkBandMember(bandId, mbrId)) {
+	        throw new IllegalArgumentException("밴드 멤버만 일정을 추가할 수 있습니다.");
 	    }
 	    
-	    // 일정 추가
 	    scheduleDTO.setBandId(bandId);
 	    bandMapper.insertBandSchedule(scheduleDTO);
 	    
@@ -912,10 +915,9 @@ public class BandService {
 	public BandScheduleDTO updateBandSchedule(Long bandId, Long scheduleId, BandScheduleDTO scheduleDTO, Long mbrId) {
 	    log.info("일정 수정 시작 - bandId: {}, scheduleId: {}, mbrId: {}", bandId, scheduleId, mbrId);
 	    
-	    // 밴드 마스터 권한 확인
-	    boolean isMaster = bandMapper.checkBandMasterPermission(bandId, mbrId);
-	    if (!isMaster) {
-	        throw new IllegalArgumentException("밴드 마스터만 일정을 수정할 수 있습니다.");
+	    // ✅ 밴드 멤버 확인 (마스터 → 멤버로 변경)
+	    if (!bandMapper.checkBandMember(bandId, mbrId)) {
+	        throw new IllegalArgumentException("밴드 멤버만 일정을 수정할 수 있습니다.");
 	    }
 	    
 	    // 일정 존재 확인
@@ -936,10 +938,9 @@ public class BandService {
 	public void deleteBandSchedule(Long bandId, Long scheduleId, Long mbrId) {
 	    log.info("일정 삭제 시작 - bandId: {}, scheduleId: {}, mbrId: {}", bandId, scheduleId, mbrId);
 	    
-	    // 밴드 마스터 권한 확인
-	    boolean isMaster = bandMapper.checkBandMasterPermission(bandId, mbrId);
-	    if (!isMaster) {
-	        throw new IllegalArgumentException("밴드 마스터만 일정을 삭제할 수 있습니다.");
+	    // ✅ 밴드 멤버 확인 (마스터 → 멤버로 변경)
+	    if (!bandMapper.checkBandMember(bandId, mbrId)) {
+	        throw new IllegalArgumentException("밴드 멤버만 일정을 수정할 수 있습니다.");
 	    }
 	    
 	    // 일정 존재 확인
@@ -953,4 +954,99 @@ public class BandService {
 	    
 	    log.info("일정 삭제 완료 - scheduleId: {}", scheduleId);
 	}
+	
+	// ============================================================
+	// 밴드 갤러리
+	// ============================================================
+	
+
+	@Transactional
+	public BandGallery createBandGallery(Long bandId, Long memberId, String content, List<MultipartFile> images) {
+		// 2. 밴드 갤러리 insert
+		BandGallery bandGallery = new BandGallery();
+		bandGallery.setBandId(bandId);
+		bandGallery.setGalleryCn(content);
+		bandGallery.setWrtrMbrId(memberId);
+		
+		bandMapper.insertBandGallery(bandGallery);
+		
+		log.info("insert 후 bandGallery 상태값: {}", bandGallery);
+		
+		List<ComtnFile> fileList = fileService.saveFiles(images, bandGallery.getBandGallerySn(), "BANDGALLERY", "GALLERY");
+		
+		bandGallery.setImageList(fileList);
+		
+		return bandGallery;
+	
+	}
+
+	public List<BandGallery> getBandGalleryByBandId(Long bandId) {
+		return bandMapper.getBandGalleryInfoByBandId(bandId);
+	}
+	
+	/**
+	 * 갤러리 삭제
+	 * - 밴드마스터 또는 작성자만 삭제 가능
+	 */
+	@Transactional
+	public void deleteBandGallery(Long bandId, List<Long> galleryIds, Long mbrId) {
+	    log.info("갤러리 삭제 시작 - bandId: {}, mbrId: {}, galleryIds: {}", bandId, mbrId, galleryIds);
+	    
+	    // 1. 밴드 존재 여부 확인
+	    Band band = bandMapper.getBandDetail(bandId, mbrId);
+	    if (band == null) {
+	        throw new IllegalArgumentException("존재하지 않는 밴드입니다.");
+	    }
+
+	    // 2. 밴드 멤버 여부 확인
+	    if (!bandMapper.checkBandMember(bandId, mbrId)) {
+	        throw new IllegalArgumentException("밴드 멤버만 삭제할 수 있습니다.");
+	    }
+
+	    boolean isMaster = bandMapper.checkBandMasterPermission(bandId, mbrId);
+
+	    // 3. 각 갤러리 삭제 처리
+	    for (Long gallerySn : galleryIds) {
+	        BandGallery gallery = bandMapper.selectBandGalleryById(gallerySn);
+	        
+	        if (gallery == null) {
+	            log.warn("갤러리를 찾을 수 없습니다: gallerySn={}", gallerySn);
+	            continue;
+	        }
+	        
+	        // 해당 갤러리가 이 밴드의 것인지 확인
+	        if (!gallery.getBandId().equals(bandId)) {
+	            throw new IllegalArgumentException("해당 밴드의 갤러리가 아닙니다.");
+	        }
+
+	        // 권한 체크: 마스터가 아니고 작성자도 아니면 삭제 불가
+	        if (!isMaster && !gallery.getWrtrMbrId().equals(mbrId)) {
+	            throw new IllegalArgumentException("삭제 권한이 없습니다.");
+	        }
+
+	        // 4. 갤러리와 연결된 파일 삭제
+	        try {
+	            fileService.deleteFilesByTarget(
+	                String.valueOf(gallerySn),
+	                "BANDGALLERY"
+	            );
+	            log.info("갤러리 파일 삭제 완료 - gallerySn: {}", gallerySn);
+	        } catch (Exception e) {
+	            log.error("갤러리 파일 삭제 실패 - gallerySn: {}, error: {}", gallerySn, e.getMessage());
+	        }
+
+	        // 5. 갤러리 삭제
+	        int deleted = bandMapper.deleteBandGallery(gallerySn);
+	        if (deleted == 0) {
+	            throw new RuntimeException("갤러리 삭제에 실패했습니다.");
+	        }
+
+	        log.info("갤러리 삭제 완료 - gallerySn: {}, mbrId: {}", gallerySn, mbrId);
+	    }
+	    
+	    log.info("갤러리 삭제 전체 프로세스 완료 - bandId: {}, 삭제된 갤러리 수: {}", bandId, galleryIds.size());
+	}
+	
+	
+	
 }
