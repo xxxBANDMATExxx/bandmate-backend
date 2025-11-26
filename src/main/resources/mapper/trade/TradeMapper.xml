@@ -3,23 +3,54 @@
   PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
   "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.bandmate.trade.mapper.TradeMapper">
-	<select id="getTradeInfoById" parameterType="long" resultType="com.bandmate.trade.entity.Trade">
+	<resultMap id="tradeResultMap" type="com.bandmate.trade.entity.Trade">
+		<id  	column="TRADE_POST_NO" 			property="tradeNO"/>
+		<result column="POST_NO" 				property="postNO" />
+		<result column="INST_EQPMNT_CLSF_ID" 	property="instEquipmentId" />
+		<result column="DLNG_HOPE_PRC" 			property="dealHopePrice" />
+		<result column="DLNG_WISH_AREA_CD" 		property="dealAreaCode" />
+		<result column="DLNG_TYPE_CD" 			property="dealTypeCode" />
+		<result column="MDL_NM" 				property="modelName" />
+		<result column="POST_TTL" 				property="bbsTitle" />
+		<result column="POST_CN" 				property="postContent" />
+		<result column="WRTR_MBR_ID" 			property="mbrId" />
+		<result column="FRST_REG_DT" 			property="creationDate" />
+		<result column="INST_EQPMNT_CLSF_NM" 	property="instEquipClsfName" />
+		<result column="NKNM" 					property="writerNickname" />
+		<result column="MBR_EML" 				property="memberEmail" />
+		<result column="DEAL_AREA_NAME" 		property="dealAreaName" />
+		<result column="DEAL_TYPE_NAME" 		property="dealTypeName" />
+		<collection property="imageFileInfo" ofType="com.bandmate.file.dto.FileResponseDTO">
+			<id  	column="FILE_IDX" 		property="fileIdx"/>
+			<result column="ORGNL_FILE_NM" 	property="orginalFileName" />
+			<result column="STRG_FILE_NM" 	property="storageFileName" />
+			<result column="FILE_PATH" 		property="filePath" />
+			<result column="FILE_SZ" 		property="fileSize" />
+		</collection>
+	</resultMap>
+	<select id="getTradeInfoById" parameterType="long" resultMap="tradeResultMap">
 		/* 중고악기 게시글 조회 */
 		SELECT
-			 t.TRADE_POST_NO			AS tradeNO
-		    ,t.POST_NO					AS postNO
-		    ,t.INST_EQPMNT_CLSF_ID		AS instEquipmentId
-		    ,t.DLNG_HOPE_PRC			AS dealHopePrice
-	        ,t.DLNG_WISH_AREA_CD		AS dealAreaCode
-		    ,t.DLNG_TYPE_CD				AS dealTypeCode
-		    ,t.MDL_NM 					AS modelName
-		    ,c.POST_TTL					AS bbsTitle
-		    ,c.POST_CN					AS postContent
-		    ,c.WRTR_MBR_ID				AS mbrId
-		    ,c.FRST_REG_DT				AS creationDate
-		    ,i.INST_EQPMNT_CLSF_NM		AS instEquipClsfName
-		    ,m.NKNM 					AS writerNickname
-		    ,cm.COMTN_CD_NM				AS dealAreaName
+			 t.TRADE_POST_NO			
+		    ,t.POST_NO					
+		    ,t.INST_EQPMNT_CLSF_ID		
+		    ,t.DLNG_HOPE_PRC			
+	        ,t.DLNG_WISH_AREA_CD		
+		    ,t.DLNG_TYPE_CD				
+		    ,t.MDL_NM 					
+		    ,c.POST_TTL					
+		    ,c.POST_CN					
+		    ,c.WRTR_MBR_ID				
+		    ,c.FRST_REG_DT				
+		    ,i.INST_EQPMNT_CLSF_NM		
+		    ,m.NKNM
+		    ,m.MBR_EML
+		    ,cm.COMTN_CD_NM				AS DEAL_AREA_NAME
+		    ,cm2.COMTN_CD_NM			AS DEAL_TYPE_NAME
+		    ,cf.FILE_IDX 				
+		    ,cf.FILE_PATH				
+		    ,cf.ORGNL_FILE_NM 			
+		    ,cf.STRG_FILE_NM			
 		FROM
 			TRADEBBS t INNER JOIN COMTNBBS c 
 			ON t.POST_NO = c.POST_NO
@@ -29,6 +60,12 @@
 			ON c.WRTR_MBR_ID = m.MBR_ID
 			INNER JOIN COMTNCD cm
 			ON t.DLNG_WISH_AREA_CD = cm.COMTN_CD
+			INNER JOIN COMTNCD cm2
+			ON t.DLNG_TYPE_CD = cm2.COMTN_CD
+			LEFT JOIN COMTNFILEREL cfr 
+			ON t.POST_NO = cfr.TRGT_TYPE_ID
+			LEFT JOIN COMTNFILE cf 
+			ON cfr.FILE_IDX = cf.FILE_IDX
 		WHERE
 			TRADE_POST_NO = #{tradeNO};
 	</select>
@@ -141,6 +178,23 @@
 	    WHERE
 	        B.TRADE_POST_NO = #{tradePostNo}
 	</update>
+	
+	<delete id="deleteTradePost" parameterType="long">
+		DELETE
+		FROM
+			TRADEBBS 
+		WHERE
+			TRADE_POST_NO = #{tradeNO}
+	</delete>
+	
+	<delete id="deleteComtnBbs" parameterType="long">
+		DELETE
+		FROM
+			COMTNBBS 
+		WHERE
+			POST_NO = #{postNO}
+	</delete>
+	
 </mapper>
 
 

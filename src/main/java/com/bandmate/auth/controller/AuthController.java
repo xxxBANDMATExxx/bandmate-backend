@@ -33,6 +33,10 @@ import com.bandmate.security.utils.JwtProvider;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.bind.annotation.GetMapping;
+import java.util.Map;
+
 
 @RestController
 @RequestMapping("/api/auth")
@@ -120,6 +124,20 @@ public class AuthController {
 	public ResponseEntity<?> resetPassword(@RequestBody @Valid ResetPassword resetPassword){
 		authService.resetPassword(resetPassword);
 		return ResponseEntity.ok("비밀번호가 성공적으로 재설정되었습니다.");
+	}
+	
+	
+	@GetMapping("/me")
+	public ResponseEntity<?> getCurrentUser() {
+	    Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+	    CustomUserDetails userDetails = (CustomUserDetails) authentication.getPrincipal();
+	    
+	    Long memberId = userDetails.getMemberInfo().getMemberId();
+	    
+	    Map<String, Object> userInfo = Map.of("memberId", memberId);
+	    
+	    return ResponseEntity.ok()
+	        .body(ApiResponse.success(userInfo, "현재 사용자 정보"));
 	}
 	
 }

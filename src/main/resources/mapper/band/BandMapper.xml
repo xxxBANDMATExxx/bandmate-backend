@@ -90,6 +90,23 @@
           AND bm.JOIN_STTS_CD = 'join_stts_cd_02'
         ORDER BY b.FRST_REG_YMD DESC
     </select>
+    
+	    <!-- 밴드 기본 정보 수정 (추가) -->
+	<update id="updateBand">
+	    UPDATE BAND
+	    SET BAND_NM = #{bandNm},
+	        AREA_CD = #{areaCd},
+	        SEXDSTN_CD = #{sexdstnCd},
+	        BAND_FNDN_YMD = #{bandFndnYmd}
+	    WHERE BAND_ID = #{bandId}
+	</update>
+	
+	<!-- 밴드 이미지 파일 인덱스 조회 (추가) -->
+	<select id="getBandImageFileIdx" resultType="String">
+	    SELECT RPRS_FILE_IDX
+	    FROM BAND
+	    WHERE BAND_ID = #{bandId}
+	</select>
 
     <!-- ============================================ -->
     <!-- 밴드 모집글 관련 -->
@@ -372,7 +389,7 @@
     <!-- 신청 취소 -->
     <update id="cancelBandJoinApply">
         UPDATE BANDJOINAPLY
-        SET JOIN_STTS_CD = 'join_stts_cd_04'
+        SET JOIN_STTS_CD = 'join_stts_cd_02'
         WHERE BAND_JOIN_APLY_SN = #{bandJoinAplySn}
     </update>
 
@@ -394,7 +411,11 @@
 	        status.COMTN_CD_NM AS joinStatus,
 	        m.NKNM AS memberNickname,
 	        m.PROFILE_FILE_IDX AS memberProfileImage,
-	        age.COMTN_CD_NM AS memberAge,
+	        CASE 
+	            WHEN m.BRDT IS NOT NULL 
+	            THEN CONCAT(YEAR(CURDATE()) - YEAR(m.BRDT), '세')
+	            ELSE NULL 
+	        END AS memberAge,
 	        genderCode.COMTN_CD_NM AS memberGender,
 	        location.COMTN_CD_NM AS memberLocation,
 	        instrument.COMTN_CD_NM AS memberInstrument
@@ -402,7 +423,6 @@
 	    LEFT JOIN COMTNCD pos ON bja.APPLIED_POSITION_CD = pos.COMTN_CD
 	    LEFT JOIN COMTNCD status ON bja.JOIN_STTS_CD = status.COMTN_CD
 	    LEFT JOIN MBR m ON bja.MBR_ID = m.MBR_ID
-	    LEFT JOIN COMTNCD age ON m.AGE_CD = age.COMTN_CD
 	    LEFT JOIN COMTNCD genderCode ON m.SEXDSTN_CD = genderCode.COMTN_CD
 	    LEFT JOIN COMTNCD location ON m.ACT_AREA_CD = location.COMTN_CD
 	    LEFT JOIN COMTNCD instrument ON m.POSITION_CD = instrument.COMTN_CD
@@ -413,7 +433,7 @@
     <!-- 신청 승인 -->
     <update id="approveBandJoinApply">
         UPDATE BANDJOINAPLY
-        SET JOIN_STTS_CD = 'join_stts_cd_02'
+        SET JOIN_STTS_CD = 'join_stts_cd_04'
         WHERE BAND_JOIN_APLY_SN = #{bandJoinAplySn}
     </update>
 
@@ -449,33 +469,45 @@
     
     <!-- 밴드 상세 조회 -->
     <select id="getBandDetail" resultType="com.bandmate.band.entity.Band">
-        SELECT 
-            b.BAND_ID AS bandId,
-            b.BAND_NM AS bandNm,
-            b.AREA_CD AS areaCd,
-            area.COMTN_CD_NM AS areaName,
-            b.SEXDSTN_CD AS sexdstnCd,
-            gender.COMTN_CD_NM AS genderName,
-            b.BAND_FNDN_YMD AS bandFndnYmd,
-            b.RPRS_FILE_IDX AS rprsFileIdx,
-            (SELECT COUNT(*) 
-             FROM BANDMBR 
-             WHERE BAND_ID = b.BAND_ID 
-             AND JOIN_STTS_CD = 'join_stts_cd_02') AS memberCount,
-            (SELECT CASE 
-                WHEN MBR_ID = #{mbrId} AND BAND_JBTTL_CD = 'band_jbttl_cd_01' THEN TRUE 
-                ELSE FALSE 
-             END
-             FROM BANDMBR 
-             WHERE BAND_ID = b.BAND_ID 
-             AND MBR_ID = #{mbrId}
-             AND JOIN_STTS_CD = 'join_stts_cd_02'
-             LIMIT 1) AS isMaster
-        FROM BAND b
-        LEFT JOIN COMTNCD area ON b.AREA_CD = area.COMTN_CD
-        LEFT JOIN COMTNCD gender ON b.SEXDSTN_CD = gender.COMTN_CD
-        WHERE b.BAND_ID = #{bandId}
-    </select>
+	    SELECT
+	        b.BAND_ID AS bandId,
+	        b.BAND_NM AS bandNm,
+	        b.AREA_CD AS areaCd,
+	        area.COMTN_CD_NM AS areaName,
+	        b.SEXDSTN_CD AS sexdstnCd,
+	        gender.COMTN_CD_NM AS genderName,
+	        b.BAND_FNDN_YMD AS bandFndnYmd,
+	        b.RPRS_FILE_IDX AS rprsFileIdx,
+	        (SELECT COUNT(*)
+	         FROM BANDMBR
+	         WHERE BAND_ID = b.BAND_ID
+	         AND JOIN_STTS_CD = 'join_stts_cd_02') AS memberCount,
+	        <!-- ✅ isMaster 수정 -->
+	        CASE 
+	            WHEN EXISTS (
+	                SELECT 1 FROM BANDMBR 
+	                WHERE BAND_ID = b.BAND_ID 
+	                AND MBR_ID = #{mbrId}
+	                AND JOIN_STTS_CD = 'join_stts_cd_02'
+	                AND BAND_JBTTL_CD = 'band_jbttl_cd_01'
+	            ) THEN TRUE 
+	            ELSE FALSE 
+	        END AS isMaster,
+	        <!-- ✅ isMember는 그대로 유지 (이미 올바름) -->
+	        CASE
+	            WHEN EXISTS (
+	                SELECT 1 FROM BANDMBR
+	                WHERE BAND_ID = b.BAND_ID
+	                AND MBR_ID = #{mbrId}
+	                AND JOIN_STTS_CD = 'join_stts_cd_02'
+	            ) THEN TRUE
+	            ELSE FALSE
+	        END AS isMember
+	    FROM BAND b
+	    LEFT JOIN COMTNCD area ON b.AREA_CD = area.COMTN_CD
+	    LEFT JOIN COMTNCD gender ON b.SEXDSTN_CD = gender.COMTN_CD
+	    WHERE b.BAND_ID = #{bandId}
+	</select>
     
     <!-- 밴드 멤버 목록 조회 (현재 마스터 제외) -->
     <select id="getBandMembers" resultType="com.bandmate.band.entity.BandMember">
@@ -498,7 +530,19 @@
 	        CASE WHEN bm.BAND_JBTTL_CD = 'band_jbttl_cd_01' THEN 0 ELSE 1 END,
 	        bm.JOIN_YMD ASC
 	</select>
-    
+	
+		<!-- 이미 밴드 멤버인지 확인 -->
+	<select id="checkIfAlreadyMember" resultType="boolean">
+	    SELECT EXISTS (
+	        SELECT 1 
+	        FROM BANDMBR bm
+	        INNER JOIN BANDRCRMTBBS brb ON bm.BAND_ID = brb.BAND_ID
+	        WHERE brb.BAND_RCRMT_POST_NO = #{bandRcrmtPostNo}
+	          AND bm.MBR_ID = #{mbrId}
+	          AND bm.JOIN_STTS_CD = 'join_stts_cd_02'
+	    )
+	</select>
+	    
     <!-- 활성 모집글 번호 조회 -->
     <select id="getActiveRecruitPostId" resultType="Long">
         SELECT BAND_RCRMT_POST_NO
@@ -546,29 +590,92 @@
     
     
 	    <!-- 밴드 일정 목록 조회 -->
-	<select id="getBandSchedules" resultType="com.bandmate.band.entity.BandSchedule">
+	<select id="getBandSchedules" resultType="com.bandmate.band.dto.BandScheduleDTO">
 	    SELECT 
-	        bs.BAND_SCHDL_ID AS bandSchdlId,
+	        bs.BAND_SCHDL_SN AS bandSchdlSn,  
 	        bs.BAND_ID AS bandId,
-	        bs.BGNG_DT AS bgngDt,
-	        bs.END_DT AS endDt,
-	        bs.BAND_SCHDL_TTL AS bandSchdlTtl,
-	        bs.BAND_SCHDL_CN AS bandSchdlCn,
-	        bs.COLOR_CD AS colorCd,
-	        bs.WRTR_MBR_ID AS wrtrMbrId,
-	        m.NKNM AS writerNickname,
-	        m.PROFILE_FILE_IDX AS writerProfileImage,
-	        CASE 
-	            WHEN bm.BAND_JBTTL_CD = 'band_jbttl_cd_01' THEN TRUE 
-	            ELSE FALSE 
-	        END AS isWriterMaster
+	        bs.SCHDL_NM AS schdlNm,
+	        bs.SCHDL_CN AS schdlCn,
+	        bs.SCHDL_YMD AS schdlYmd,
+	        bs.SCHDL_BGNG_TM AS schdlBgngTm,
+	        bs.SCHDL_END_TM AS schdlEndTm
 	    FROM BANDSCHDL bs
-	    LEFT JOIN MBR m ON bs.WRTR_MBR_ID = m.MBR_ID
-	    LEFT JOIN BANDMBR bm ON bs.BAND_ID = bm.BAND_ID 
-	        AND bs.WRTR_MBR_ID = bm.MBR_ID
-	        AND bm.JOIN_STTS_CD = 'join_stts_cd_02'
 	    WHERE bs.BAND_ID = #{bandId}
-	    ORDER BY bs.BGNG_DT ASC
+	    ORDER BY bs.SCHDL_BGNG_TM ASC
 	</select>
+	
+	
+	<!-- BandMapper.xml에 추가 -->
+
+<!-- 밴드 일정 추가 -->
+<insert id="insertBandSchedule" parameterType="com.bandmate.band.dto.BandScheduleDTO" 
+        useGeneratedKeys="true" keyProperty="bandSchdlSn">
+    INSERT INTO BANDSCHDL (
+        BAND_ID,
+        SCHDL_NM,
+        SCHDL_CN,
+        SCHDL_YMD,
+        SCHDL_BGNG_TM,
+        SCHDL_END_TM
+    ) VALUES (
+        #{bandId},
+        #{schdlNm},
+        #{schdlCn},
+        #{schdlYmd},
+        #{schdlBgngTm},
+        #{schdlEndTm}
+    )
+</insert>
+
+	<!-- 밴드 일정 단건 조회 -->
+	<select id="getBandScheduleById" parameterType="long" 
+	        resultType="com.bandmate.band.dto.BandScheduleDTO">
+	    SELECT 
+	        BAND_SCHDL_SN AS bandSchdlSn,
+	        BAND_ID AS bandId,
+	        SCHDL_NM AS schdlNm,
+	        SCHDL_CN AS schdlCn,
+	        SCHDL_YMD AS schdlYmd,
+	        SCHDL_BGNG_TM AS schdlBgngTm,
+	        SCHDL_END_TM AS schdlEndTm
+	    FROM BANDSCHDL
+	    WHERE BAND_SCHDL_SN = #{scheduleId}
+	</select>
+
+	<!-- 밴드 일정 수정 -->
+	<update id="updateBandSchedule" parameterType="com.bandmate.band.dto.BandScheduleDTO">
+	    UPDATE BANDSCHDL
+	    SET SCHDL_NM = #{schdlNm},
+	        SCHDL_CN = #{schdlCn},
+	        SCHDL_YMD = #{schdlYmd},
+	        SCHDL_BGNG_TM = #{schdlBgngTm},
+	        SCHDL_END_TM = #{schdlEndTm}
+	    WHERE BAND_SCHDL_SN = #{bandSchdlSn}
+	</update>
+	
+	<!-- 밴드 일정 삭제 -->
+	<delete id="deleteBandSchedule" parameterType="long">
+	    DELETE FROM BANDSCHDL
+	    WHERE BAND_SCHDL_SN = #{scheduleId}
+	</delete>
+		
+	
+	<!-- ✅ 대기 중인 신청만 체크 -->
+	<select id="checkPendingApply" resultType="boolean">
+	    SELECT EXISTS (
+	        SELECT 1 
+	        FROM BANDJOINAPLY 
+	        WHERE BAND_RCRMT_POST_NO = #{bandRcrmtPostNo}
+	          AND MBR_ID = #{mbrId}
+	          AND JOIN_STTS_CD = 'join_stts_cd_01'
+	    )
+	</select>
+	
+	<!-- 특정 멤버 삭제 -->
+<delete id="deleteBandMemberByMbrId">
+    DELETE FROM BANDMBR 
+    WHERE BAND_ID = #{bandId}
+      AND MBR_ID = #{mbrId}
+</delete>
 
 </mapper>

@@ -129,7 +129,7 @@ public class StudioService {
             .map(studio -> convertToResponseDTO(studio.getStudioSn()))
             .collect(Collectors.toList());
     }
-
+    
     /**
      * 스튜디오 상세 조회
      */

@@ -16,7 +16,7 @@ public class TradeRequestDTO {
 	private String instEquipClsfId;
 	private String upInstEquipClsfId;
 	private String modelName;
-	private int dealHopePrice;
+	private Long dealHopePrice;
 	private Long memberId;
 	private String memberEmail;
 	private String postContent;
