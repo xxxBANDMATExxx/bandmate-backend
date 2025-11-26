@@ -40,5 +40,6 @@ public class GuestRcrmtBbs {
     // 3. MBR (회원 - JOIN용)
     // ======================================
     private String writerNickname;         // NKNM
+    private String writerEmail;         	// MBR_EML
     private String writerProfileImg;       // PROFILE_FILE_IDX
 }

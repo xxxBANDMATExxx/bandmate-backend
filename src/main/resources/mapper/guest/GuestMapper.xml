@@ -11,7 +11,7 @@
         SELECT
             /* GUESTRCRMTBBS */
             T1.GUEST_RCRMT_POST_NO      AS guestRecruitmentPostNo,
-            T1.POST_NO                  AS postNO,
+            T1.POST_NO                  AS postNo,
             T1.ACT_YMD                  AS actYmd,
             
             /* COMTNBBS (컬럼명 수정됨: POST_TTL, INQ_CNT) */
@@ -19,6 +19,7 @@
             T2.INQ_CNT                  AS viewCount,
             T2.FRST_REG_DT              AS firstRegDate,
             T2.WRTR_MBR_ID              AS writerMbrId,
+            T2.MBR_EML                  AS writerEmail,
             
             /* MBR */
             T3.NKNM                     AS writerNickname,
@@ -69,7 +70,7 @@
         SELECT
             /* GUESTRCRMTBBS */
             T1.GUEST_RCRMT_POST_NO      AS guestRecruitmentPostNo,
-            T1.POST_NO                  AS postNO,
+            T1.POST_NO                  AS postNo,
             T1.ACT_YMD                  AS actYmd,
             T1.PRF_BGNG_AGE_CD          AS preferBeginAgeCd,
             T1.PRF_END_AGE_CD           AS preferEndAgeCd,
@@ -142,7 +143,7 @@
             POST_NO, PRF_BGNG_AGE_CD, PRF_END_AGE_CD, 
             AREA_CD, ACT_YMD, PRF_SEXDSTN_CD
         ) VALUES (
-            #{postNO}, #{preferBeginAgeCd}, #{preferEndAgeCd},
+            #{postNo}, #{preferBeginAgeCd}, #{preferEndAgeCd},
             #{areaCd}, #{actYmd}, #{prfSexdstnCd}
         )
     </insert>
