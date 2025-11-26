@@ -67,4 +67,13 @@
 				#{code}
 			</foreach>
 	</select>
+	
+	    <!-- 공통코드 이름 조회 -->
+	<select id="getCodeName" resultType="String">
+        SELECT COMTN_CD_NM
+        FROM COMTNCD
+        WHERE COMTN_CD = #{code}
+          AND COMTN_CD_USE_YN = 'Y'
+        LIMIT 1
+    </select>
 </mapper>
