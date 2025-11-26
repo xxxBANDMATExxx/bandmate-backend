@@ -7,6 +7,7 @@ import org.apache.ibatis.annotations.Param;
 
 import com.bandmate.band.dto.BandScheduleDTO;
 import com.bandmate.band.entity.Band;
+import com.bandmate.band.entity.BandGallery;
 import com.bandmate.band.entity.BandGenre;
 import com.bandmate.band.entity.BandJoinAply;
 import com.bandmate.band.entity.BandMember;
@@ -272,8 +273,6 @@ public interface BandMapper {
      * @return 일정 목록
      */
     List<BandSchedule> getBandSchedules(@Param("bandId") Long bandId);
-    
- // BandMapper.java에 추가
 
     /**
      * 밴드 일정 추가
@@ -294,6 +293,32 @@ public interface BandMapper {
      * 밴드 일정 삭제
      */
     void deleteBandSchedule(Long scheduleId);
- // ⭐ 특정 멤버 삭제 (탈퇴용)
+    /**
+     * 밴드 멤버 확인 (bandId 기반)
+     */
+    boolean checkBandMember(@Param("bandId") Long bandId, @Param("mbrId") Long mbrId);
+    /**
+	⭐ 특정 멤버 삭제 (탈퇴용)
+	*/
     void deleteBandMemberByMbrId(@Param("bandId") Long bandId, @Param("mbrId") Long mbrId);
+    
+    /**
+	⭐ 밴드 갤러리 추가
+	*/
+    void insertBandGallery(BandGallery bandGallery);
+    
+    /**
+	⭐ 밴드 갤러리 추가
+     */
+    List<BandGallery> getBandGalleryInfoByBandId(Long bandId);
+    
+    /**
+     * BandGallery 단건 조회
+     */
+    BandGallery selectBandGalleryById(@Param("bandGallerySn") Long bandGallerySn);
+
+    /**
+     * BandGallery 삭제
+     */
+    int deleteBandGallery(@Param("bandGallerySn") Long bandGallerySn);
 }

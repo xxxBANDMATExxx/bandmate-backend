@@ -34,5 +34,12 @@ public interface CommonCodeMapper {
      * @return List<GroupCode> 공통코드 리스트
      */
     List<GroupCode> getCommonCodesByGroupCode(List<String> groupCodeList);
+    
+    /**
+     * 공통코드 이름 조회
+     * @param code 공통코드 (예: "gender_01", "age_02", "1100")
+     * @return 코드 이름 (예: "남성", "20대", "서울")
+     */
+    String getCodeName(@Param("code") String code);
 
 }
