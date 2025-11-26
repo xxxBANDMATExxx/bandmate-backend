@@ -174,4 +174,33 @@ public class MemberService {
             return code;  // 변환 실패 시 코드 그대로 반환
         }
     }
+    /**
+     * 회원 ID로 프로필 조회
+     * ✅ 다른 사용자의 공개 프로필 조회용
+     */
+    public MemberProfileResponse getMemberProfileById(Long memberId) {
+        Member member = memberMapper.findById(memberId)
+            .orElseThrow(() -> new CustomException(ErrorCode.NOT_FOUND));
+
+        // 기본 응답 생성
+        MemberProfileResponse baseResponse = convertToProfileResponse(member);
+        
+        // 코드 → 이름 변환
+        String genderName = convertCodeToName(member.getGenderCode());
+        String activityAreaName = convertCodeToName(member.getActivityAreaCode());
+        
+        // 포지션 배열 변환
+        List<String> positionCodes = parsePositionCodes(member.getPositionCode());
+        List<String> positionNames = positionCodes.stream()
+            .map(this::convertCodeToName)
+            .collect(Collectors.toList());
+        
+        // 변환된 값 추가하여 반환
+        return baseResponse.withConvertedNames(
+            genderName,
+            activityAreaName,
+            positionCodes,
+            positionNames
+        );
+    }
 }
