@@ -16,7 +16,9 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.bandmate.band.dto.BandJoinApplyRequestDTO;
 import com.bandmate.band.dto.BandJoinApplyResponseDTO;
@@ -26,6 +28,7 @@ import com.bandmate.band.dto.BandRequestDTO;
 import com.bandmate.band.dto.BandResponseDTO;
 import com.bandmate.band.dto.BandScheduleDTO;
 import com.bandmate.band.dto.MyBandResponseDTO;
+import com.bandmate.band.entity.BandGallery;
 import com.bandmate.band.entity.BandMember;
 import com.bandmate.band.service.BandService;
 import com.bandmate.common.response.ApiResponse;
@@ -616,7 +619,6 @@ public class BandController {
                     .body(ApiResponse.error(500, "조회 실패: " + e.getMessage(), request.getRequestURI()));
         }
     }
- // BandController.java에 추가
 
     /**
      * 밴드 일정 추가
@@ -697,4 +699,81 @@ public class BandController {
                     .body(ApiResponse.error(500, "일정 삭제 실패: " + e.getMessage(), request.getRequestURI()));
         }
     }
+    
+    /**
+     * 갤러리 사진추가
+     * POST /api/band/{bandId}/gallery
+     */
+    @PostMapping("/{bandId}/gallery")
+    public ResponseEntity<ApiResponse<?>> createBandGallery(
+            @PathVariable(name = "bandId") Long bandId,
+            @RequestParam(name = "content") String content,
+            @RequestPart(name = "images") List<MultipartFile> images,
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            HttpServletRequest request) {
+    	Member memberInfo = userDetails.getMemberInfo();
+    	var createBandGallery = bandService.createBandGallery(bandId, memberInfo.getMemberId(), content, images);
+    	return  ResponseEntity.ok(ApiResponse.success(createBandGallery, "갤러리 사진업로드가 완료되었습니다."));
+    }
+    
+    /**
+     * 갤러리 조회
+     * GET /api/band/{bandId}/gallery
+     */
+    @GetMapping("/{bandId}/gallery")
+    public ResponseEntity<ApiResponse<?>> getBandGallery( // ⬅️ 1. <List<GalleryDTO>>로 수정
+            @PathVariable(name = "bandId")  Long bandId,
+            HttpServletRequest request) {
+
+        try {
+            // Service 계층을 통해 밴드 ID, 페이지 번호, 페이지 크기를 전달하여 갤러리 목록을 조회합니다.
+            // BandService에 getBandGallery라는 메서드가 있다고 가정합니다.
+        	List<BandGallery> bandGalleryList = bandService.getBandGalleryByBandId(bandId); 
+            // 성공 응답 반환
+            return ResponseEntity.ok(ApiResponse.success(bandGalleryList, request.getRequestURI()));
+
+        } catch (IllegalArgumentException e) {
+            // 유효하지 않은 bandId 등의 경우
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(ApiResponse.error(400, e.getMessage(), request.getRequestURI()));
+        } catch (Exception e) {
+            // 기타 서버 오류
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(ApiResponse.error(500, "갤러리 조회 실패: " + e.getMessage(), request.getRequestURI()));
+        }
+    }
+    
+    /**
+     * 갤러리 삭제 (여러 개 일괄 삭제)
+     * DELETE /api/band/{bandId}/gallery
+     */
+    @DeleteMapping("/{bandId}/gallery")
+    public ResponseEntity<ApiResponse<Void>> deleteBandGallery(
+            @PathVariable Long bandId,
+            @RequestBody Map<String, List<Long>> requestBody,
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            HttpServletRequest request) {
+
+        try {
+            Long mbrId = userDetails.getMemberInfo().getMemberId();
+            List<Long> galleryIds = requestBody.get("galleryIds");
+            
+            if (galleryIds == null || galleryIds.isEmpty()) {
+                throw new IllegalArgumentException("삭제할 갤러리를 선택해주세요.");
+            }
+            
+            bandService.deleteBandGallery(bandId, galleryIds, mbrId);
+
+            return ResponseEntity.ok(ApiResponse.success(null, "갤러리가 삭제되었습니다."));
+
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(ApiResponse.error(400, e.getMessage(), request.getRequestURI()));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(ApiResponse.error(500, "삭제 실패: " + e.getMessage(), request.getRequestURI()));
+        }
+    }
+    
+
 }

@@ -47,12 +47,14 @@ public class BandRcrmtBbs {
     
     // 작성자 프로필
     private String writerProfileImage;  // 작성자 프로필 이미지 fileIdx
+    private String writerProfilePath;  // 작성자 프로필 이미지 filePath
     
     // 밴드 정보
     private String bandAreaCd;          // 밴드 지역 코드
     private String bandGender;          // 밴드 성별
     private LocalDate bandFoundedDate;  // 밴드 결성일
     private String bandProfileImage;    // 밴드 프로필 이미지 fileIdx
+    private String bandProfilePath;    // 밴드 프로필 이미지 filePath
     private Integer bandMemberCount;    // 밴드 인원수
     private String bandGenres;          // 밴드 장르 ("록/메탈")
     
