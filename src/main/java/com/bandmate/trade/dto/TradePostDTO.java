@@ -14,7 +14,7 @@ public class TradePostDTO {
     private String dealAreaCode; 
     private String dealTypeCode; 
     private String instClsfCD; 
-    private int dealHopePrice; 
+    private Long dealHopePrice; 
     private Long mbrId; 
     private String creationDate;
     private String writerNickname;

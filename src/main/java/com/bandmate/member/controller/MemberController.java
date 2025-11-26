@@ -133,5 +133,21 @@ public class MemberController {
         return ResponseEntity.ok(ApiResponse.success(response, request.getRequestURI()));
     }
     
+    /**
+     * 특정 회원 프로필 조회 (공개 정보)
+     * GET /api/member/{mbrId}
+     */
+    @GetMapping("/{mbrId}")
+    public ResponseEntity<ApiResponse<MemberProfileResponse>> getMemberById(
+            @PathVariable Long mbrId,
+            HttpServletRequest request) {
+        
+        log.info("회원 프로필 조회 - mbrId: {}", mbrId);
+        
+        MemberProfileResponse profile = memberService.getMemberProfileById(mbrId);
+        
+        return ResponseEntity.ok(ApiResponse.success(profile, request.getRequestURI()));
+    }
+    
     
 }

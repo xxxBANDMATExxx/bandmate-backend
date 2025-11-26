@@ -28,6 +28,8 @@ public interface TradeMapper {
 	
 	// 게시글 수정
 	int updateTradePost(TradeRequestDTO requestDTO);
+	// 공통게시글 수정
+	int updateComtnBbs(TradeRequestDTO requestDTO);
 	
 	// 게시글 삭제
 	int deleteTradePost(Long tradeNO);

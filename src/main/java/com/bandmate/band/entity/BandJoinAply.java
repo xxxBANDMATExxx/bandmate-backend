@@ -36,6 +36,7 @@ public class BandJoinAply {
     private Long bandId;                  // 밴드 ID
     private String bandName;              // 밴드명
     private String bandProfileImage;      // 밴드 프로필 이미지
+    private String bandProfilePath;    // 밴드 프로필 이미지 filePath
     private String appliedPosition;       // 포지션명 (변환)
     private String joinStatus;            // 상태명 (변환)
     

@@ -20,6 +20,9 @@ public interface MemberMapper {
 
 	Optional<Member> findByEmail(@Param("memberEmail") String memberEmail);
 	
+	// 회원 ID로 조회
+    Optional<Member> findById(@Param("memberId") Long memberId);
+	
 	// 닉네임 중복 확인
 	int countByNickname(@Param("memberId") Long memberId);
 	
@@ -34,4 +37,5 @@ public interface MemberMapper {
 	
 	// 프로필 파일 ID 업데이트
 	int updateProfileFileId(@Param("memberId") Long memberId, @Param("profileFileId") Long profileFileId);
+
 }

@@ -31,10 +31,9 @@ import lombok.extern.slf4j.Slf4j;
 public class GuestApplicationController {
 
     private final GuestApplicationService applicationService;
+    
 
-    /**
-     * 게스트 신청
-     */
+    // 1. 게스트 가입 신청
     @PostMapping("/{guestRecruitmentPostNo}/apply")
     public ResponseEntity<ApiResponse<GuestApplicationResponseDTO>> applyForGuest(
             @PathVariable Long guestRecruitmentPostNo,
@@ -42,113 +41,68 @@ public class GuestApplicationController {
             @AuthenticationPrincipal CustomUserDetails userDetails,
             HttpServletRequest request) {
 
-        try {
-            Long memberId = userDetails.getMemberInfo().getMemberId();
-            requestDTO.setGuestRecruitmentPostNo(guestRecruitmentPostNo);
-            
-            GuestApplicationResponseDTO response = applicationService.applyForGuest(requestDTO, memberId);
+        requestDTO.setGuestRecruitmentPostNo(guestRecruitmentPostNo);
+        GuestApplicationResponseDTO response = applicationService.applyForGuest(requestDTO, userDetails.getMemberInfo().getMemberId());
 
-            return ResponseEntity.status(HttpStatus.CREATED)
-                    .body(ApiResponse.created(response, request.getRequestURI()));
-
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(ApiResponse.error(500, "신청 실패: " + e.getMessage(), request.getRequestURI()));
-        }
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.created(response, request.getRequestURI()));
     }
 
-    /**
-     * 게스트 신청 목록 조회 (모집글 작성자용)
-     */
-    @GetMapping("/{guestRecruitmentPostNo}/applications")
+    // 2. 게스트 신청 목록 조회 (모집글 작성자용)
+    @GetMapping("/my/{guestRecruitmentPostNo}")
     public ResponseEntity<ApiResponse<List<GuestApplicationResponseDTO>>> getApplications(
-            @PathVariable Long guestRecruitmentPostNo,
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable(name="guestRecruitmentPostNo") Long guestRecruitmentPostNo,
             HttpServletRequest request) {
-
-        List<GuestApplicationResponseDTO> applications = 
-                applicationService.getApplicationsByGuestPostNo(guestRecruitmentPostNo);
-
-        return ResponseEntity.ok(ApiResponse.success(applications, request.getRequestURI()));
+    	Long memberId = userDetails.getMemberInfo().getMemberId();
+    	List<GuestApplicationResponseDTO> responseList = applicationService.getApplicationsByGuestPostNo(guestRecruitmentPostNo,memberId);
+    	
+    	
+ 
+        return ResponseEntity.ok(ApiResponse.success(responseList,request.getRequestURI()));
     }
 
-    /**
-     * 내 게스트 신청 내역 조회
-     */
-    @GetMapping("/my-applications")
+    // 3. 내 게스트 신청 내역 조회 (내가 쓴 글)
+    @GetMapping("/applications/my")
     public ResponseEntity<ApiResponse<List<GuestApplicationResponseDTO>>> getMyApplications(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             HttpServletRequest request) {
 
-        Long memberId = userDetails.getMemberInfo().getMemberId();
-        List<GuestApplicationResponseDTO> applications = 
-                applicationService.getMyApplications(memberId);
-
-        return ResponseEntity.ok(ApiResponse.success(applications, request.getRequestURI()));
+        return ResponseEntity.ok(ApiResponse.success(
+                applicationService.getMyApplications(userDetails.getMemberInfo().getMemberId()), 
+                request.getRequestURI()));
     }
 
-    /**
-     * 게스트 신청 승인
-     */
+    // 4. 게스트 신청 승인
     @PutMapping("/application/{guestAplyId}/accept")
     public ResponseEntity<ApiResponse<Void>> acceptApplication(
             @PathVariable Long guestAplyId,
             @AuthenticationPrincipal CustomUserDetails userDetails,
             HttpServletRequest request) {
 
-        try {
-            Long memberId = userDetails.getMemberInfo().getMemberId();
-            applicationService.acceptApplication(guestAplyId, memberId);
-
-            return ResponseEntity.ok(ApiResponse.success(null, "신청이 승인되었습니다."));
-
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(ApiResponse.error(500, "승인 실패: " + e.getMessage(), request.getRequestURI()));
-        }
+        applicationService.acceptApplication(guestAplyId, userDetails.getMemberInfo().getMemberId());
+        return ResponseEntity.ok(ApiResponse.success(null, "신청이 승인되었습니다."));
     }
 
-    /**
-     * 게스트 신청 거절
-     */
+    // 5. 게스트 신청 거절
     @PutMapping("/application/{guestAplyId}/reject")
     public ResponseEntity<ApiResponse<Void>> rejectApplication(
             @PathVariable Long guestAplyId,
             @AuthenticationPrincipal CustomUserDetails userDetails,
             HttpServletRequest request) {
 
-        try {
-            Long memberId = userDetails.getMemberInfo().getMemberId();
-            applicationService.rejectApplication(guestAplyId, memberId);
-
-            return ResponseEntity.ok(ApiResponse.success(null, "신청이 거절되었습니다."));
-
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(ApiResponse.error(500, "거절 실패: " + e.getMessage(), request.getRequestURI()));
-        }
+        applicationService.rejectApplication(guestAplyId, userDetails.getMemberInfo().getMemberId());
+        return ResponseEntity.ok(ApiResponse.success(null, "신청이 거절되었습니다."));
     }
 
-    /**
-     * 게스트 신청 취소 (신청자가 직접)
-     */
+    // 6. 게스트 신청 취소
     @DeleteMapping("/application/{guestAplyId}/cancel")
     public ResponseEntity<ApiResponse<Void>> cancelApplication(
             @PathVariable Long guestAplyId,
             @AuthenticationPrincipal CustomUserDetails userDetails,
             HttpServletRequest request) {
 
-        try {
-            Long memberId = userDetails.getMemberInfo().getMemberId();
-            applicationService.cancelApplication(guestAplyId, memberId);
-
-            return ResponseEntity.ok(ApiResponse.success(null, "신청이 취소되었습니다."));
-
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(ApiResponse.error(400, e.getMessage(), request.getRequestURI()));
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(ApiResponse.error(500, "취소 실패: " + e.getMessage(), request.getRequestURI()));
-        }
+        applicationService.cancelApplication(guestAplyId, userDetails.getMemberInfo().getMemberId());
+        return ResponseEntity.ok(ApiResponse.success(null, "신청이 취소되었습니다."));
     }
 }
