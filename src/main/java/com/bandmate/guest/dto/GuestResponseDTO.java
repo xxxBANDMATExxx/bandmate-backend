@@ -17,7 +17,7 @@ public class GuestResponseDTO {
     
     // 기본 정보
     private Long guestRecruitmentPostNo;        // 게스트 모집글 번호
-    private Long postNo;                        // 게시글 번호
+    private Long postNO;                        // 게시글 번호
     private String postTitle;                   // 제목
     private String postContent;                 // 내용
     
@@ -25,6 +25,7 @@ public class GuestResponseDTO {
     private Long writerMbrId;                   // 작성자 ID
     private String writerNickname;              // 작성자 닉네임
     private String writerProfileImg;            // 작성자 프로필 이미지
+    private String writerEmail;					// 작성자 이메일
     
     // 선호 조건
     private String preferBeginAgeCd;            // 선호 시작 연령 코드
