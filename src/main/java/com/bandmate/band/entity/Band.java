@@ -5,8 +5,8 @@ import java.time.LocalDateTime;
 
 import lombok.Builder;
 import lombok.Getter;
-import lombok.Setter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 /**
  * 밴드 엔티티
@@ -33,6 +33,7 @@ public class Band {
     
     // 대표 파일 ID
     private String rprsFileIdx;
+    private String rprsFilePath;
     
     // 등록일시
     private LocalDateTime frstRegYmd;
@@ -47,12 +48,18 @@ public class Band {
      * Builder 패턴 생성자
      */
     @Builder
-    public Band(String bandNm, String areaCd, String sexdstnCd, 
+    public Band(Long bandId,String bandNm, String areaCd, String sexdstnCd, 
                 LocalDate bandFndnYmd, String rprsFileIdx) {
+    	this.bandId = bandId;
         this.bandNm = bandNm;
         this.areaCd = areaCd;
         this.sexdstnCd = sexdstnCd;
         this.bandFndnYmd = bandFndnYmd;
         this.rprsFileIdx = rprsFileIdx;
     }
+    
+    /**
+     * 밴드원 확인
+     */
+    private Boolean isMember;
 }

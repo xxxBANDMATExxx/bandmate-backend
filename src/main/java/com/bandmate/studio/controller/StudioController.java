@@ -2,7 +2,6 @@ package com.bandmate.studio.controller;
 
 import java.util.List;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -17,8 +16,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.bandmate.common.response.ApiResponse;
-import com.bandmate.exception.CustomException;
-import com.bandmate.exception.ErrorCode;
 import com.bandmate.security.model.CustomUserDetails;
 import com.bandmate.studio.dto.StudioRequestDTO;
 import com.bandmate.studio.dto.StudioResponseDTO;
@@ -33,7 +30,6 @@ import lombok.RequiredArgsConstructor;
 public class StudioController {
 
 	private final StudioService studioService;
-
 
 	/**
 	 * 스튜디오 생성 POST 
@@ -88,6 +84,20 @@ public class StudioController {
 	}
 	
 	/**
+	 * 내 스튜디오 조회(목록)
+	 */
+	@GetMapping("/me")
+	public ResponseEntity<ApiResponse<List<StudioResponseDTO>>> getMyStudios(
+	        @AuthenticationPrincipal CustomUserDetails userDetails,
+	        HttpServletRequest request) {
+	    
+	    Long memberId = userDetails.getMemberInfo().getMemberId();
+	    List<StudioResponseDTO> responseDTO = studioService.getMyStudios(memberId);
+	    
+	    return ResponseEntity.ok(ApiResponse.success(responseDTO, request.getRequestURI()));
+	}
+	
+	/**
 	 * 스튜디오 상세 조회
 	 */
 	@GetMapping("/{studioSn}")
@@ -102,22 +112,22 @@ public class StudioController {
 	    return ResponseEntity.ok(ApiResponse.success(responseDTO, request.getRequestURI()));
 	}
 
-	/**
-	 * 스튜디오 수정 (임시저장 수정/확정, 확정 수정)
-	 */
-	@PutMapping("/{studioSn}")
-	public ResponseEntity<ApiResponse<StudioResponseDTO>> editStudio(
-	        @PathVariable Long studioSn,
-	        @RequestParam(value = "isTemp", defaultValue = "false") boolean isTemp,
-	        @ModelAttribute StudioRequestDTO requestDTO,
-	        @AuthenticationPrincipal CustomUserDetails userDetails,
-	        HttpServletRequest request) {
-	    
-	    Long memberId = userDetails.getMemberInfo().getMemberId();
-	    StudioResponseDTO responseDTO = studioService.editStudio(studioSn, requestDTO, memberId, isTemp);
-	    
-	    String message = isTemp ? "임시저장이 수정되었습니다." : "스튜디오가 수정되었습니다.";
-	    return ResponseEntity.ok(ApiResponse.success(responseDTO, message));
-	}
+//	/**
+//	 * 스튜디오 수정 (임시저장 수정/확정, 확정 수정)
+//	 */
+//	@PutMapping("/{studioSn}")
+//	public ResponseEntity<ApiResponse<StudioResponseDTO>> editStudio(
+//	        @PathVariable Long studioSn,
+//	        @RequestParam(value = "isTemp", defaultValue = "false") boolean isTemp,
+//	        @ModelAttribute StudioRequestDTO requestDTO,
+//	        @AuthenticationPrincipal CustomUserDetails userDetails,
+//	        HttpServletRequest request) {
+//	    
+//	    Long memberId = userDetails.getMemberInfo().getMemberId();
+//	    StudioResponseDTO responseDTO = studioService.editStudio(studioSn, requestDTO, memberId, isTemp);
+//	    
+//	    String message = isTemp ? "임시저장이 수정되었습니다." : "스튜디오가 수정되었습니다.";
+//	    return ResponseEntity.ok(ApiResponse.success(responseDTO, message));
+//	}
 	
 }

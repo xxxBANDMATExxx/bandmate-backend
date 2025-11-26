@@ -88,6 +88,40 @@ public class FileService {
 	}
 	
 	/**
+	 * 다중 파일 저장
+	 * @return 생성된 file객체 리스트
+	 */	
+	public List<ComtnFile> saveFiles(List<MultipartFile> multipartFiles, Long targetId, String tableName, String typeCode) {
+	    List<ComtnFile> fileList = new ArrayList<>();
+	    
+	    if (multipartFiles == null || multipartFiles.isEmpty()) {
+	        return fileList;  // 빈 리스트 반환
+	    }
+	    
+	    for (MultipartFile file : multipartFiles) {
+	        if (!file.isEmpty()) {
+	        	var comtnFile = filesUtils.uploadFile(file);
+	        	fileMapper.insertFile(comtnFile);
+	        	
+	        	String fileIdx = comtnFile.getfileIdx();
+	    		String convertTargetId = Long.toString(targetId);
+	        	
+	    		ComtnFileRel fileRel = new ComtnFileRel();
+	    		fileRel.setTargetTypeId(convertTargetId);
+	    		fileRel.setFileIdx(fileIdx);
+	    		fileRel.setTableName(tableName);
+	    		fileRel.setTypeCode(typeCode);
+	    		
+	    		fileMapper.insertFileRelation(fileRel);
+	    		
+	    		fileList.add(comtnFile);
+	        }
+	    }
+	    
+	    return fileList;
+	}
+	
+	/**
 	 * 특정 대상의 모든 파일 삭제
 	 * @param targetTypeId 대상 ID (예: roomSn)
 	 * @param tblNm 테이블명 (예: "STUDIOROOM")
@@ -206,8 +240,7 @@ public class FileService {
                         fileInfo.getFileOriginalName(),
                         fileInfo.getStorageFileName(),
                         fileInfo.getFilePath(),
-                        fileInfo.getFileSize(),
-                        "/api/files/" + fileInfo.getfileIdx()
+                        fileInfo.getFileSize()
                     ));
                 }
             }

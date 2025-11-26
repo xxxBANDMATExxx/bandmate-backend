@@ -42,7 +42,7 @@
         INSERT INTO GUESTAPLY (
             GUEST_RCRMT_POST_NO, MBR_ID, JOIN_STTS_CD, GUEST_APLY_YMD, GUEST_APLY_CN
         ) VALUES (
-            #{guestRecruitmentPostNo}, #{mbrId}, 'pending', NOW(), #{guestAplyCn}
+            #{guestRecruitmentPostNo}, #{mbrId}, 'join_stts_cd_01', NOW(), #{guestAplyCn}
         )
     </insert>
 

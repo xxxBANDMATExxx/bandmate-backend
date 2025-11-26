@@ -22,6 +22,7 @@ public class BandJoinApplyResponseDTO {
     // 밴드 정보
     private String bandName;              // 밴드명
     private String bandProfileImage;      // 밴드 프로필 이미지 URL
+    private String bandProfilePath;    // 밴드 프로필 이미지 filePath
     
     // 신청 내용
     private String appliedPositionCd;     // 신청 포지션 코드

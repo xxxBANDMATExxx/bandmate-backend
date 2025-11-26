@@ -123,4 +123,25 @@
             LAST_LGN_DT = NOW()
         WHERE MBR_ID = #{memberId}
     </update>
+    <!-- 회원 ID로 조회 -->
+	<select id="findById" resultType="com.bandmate.member.entity.Member">
+	    SELECT 
+	        MBR_ID as memberId,
+	        MBR_PSWD as memberPassword,
+	        MBR_EML as memberEmail,
+	        MBR_GRD_CD as memberGradeCode,
+	        NKNM as memberNickname,
+	        BRDT as memberBirthDate,
+	        WHDWL_YN as memberWithdrawalYn,
+	        PROFILE_FILE_IDX as profileFileId,
+	        ACT_AREA_CD as activityAreaCode,
+	        SEXDSTN_CD as genderCode,
+	        JOIN_DT as joinDate,
+	        LAST_LGN_DT as lastLoginDate,
+	        POSITION_CD as positionCode,
+	        INTRO_CN as introContent,
+	        GENRE_CD as genreCode
+	    FROM MBR
+	    WHERE MBR_ID = #{memberId}
+	</select>
 </mapper>

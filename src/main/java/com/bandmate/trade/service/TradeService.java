@@ -5,7 +5,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import org.springframework.jdbc.support.CustomSQLErrorCodesTranslation;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -15,6 +14,7 @@ import com.bandmate.exception.ErrorCode;
 import com.bandmate.file.entity.ComtnFile;
 import com.bandmate.file.entity.ComtnFileRel;
 import com.bandmate.file.mapper.FileMapper;
+import com.bandmate.file.service.FileService;
 import com.bandmate.file.util.FilesUtils;
 import com.bandmate.trade.dto.InstrumentHierarchyDTO;
 import com.bandmate.trade.dto.TradePostDTO;
@@ -35,30 +35,32 @@ public class TradeService {
 	private final TradeMapper tradeMapper;
 	private final FileMapper fileMapper;
 	private final FilesUtils filesUtils;
+	private final FileService fileService;
 	
 	// 중고악기 게시글 상세 조회
 	public TradeResponseDTO getTradebyId( Long tradeNO , Long mbrId) {
 		Trade trade = tradeMapper.getTradeInfoById(tradeNO);
-		if(trade == null) {
-			throw new CustomException(ErrorCode.TRADE_POST_NOT_FOUND);
-			
-		}
 		
+		if(trade == null) throw new CustomException(ErrorCode.TRADE_POST_NOT_FOUND);
+			
 		return TradeResponseDTO.builder()
-							   .tradeNo(trade.getTradeNO())
+							   .tradeNo(trade.getTradeNo())
 							   .postNO(trade.getPostNO())
 							   .instEquipmentId(trade.getInstEquipmentId())
 							   .dealHopePrice(trade.getDealHopePrice())
 							   .dealAreaCode(trade.getDealAreaCode())
 							   .dealAreaName(trade.getDealAreaName())
 							   .dealTypeCode(trade.getDealTypeCode())
+							   .dealTypeName(trade.getDealTypeName())
 							   .modelName(trade.getModelName())
 							   .bbsTitle(trade.getBbsTitle())
 							   .postContent(trade.getPostContent())
 							   .mbrId(trade.getMbrId())
+							   .memberEmail(trade.getMemberEmail())
 							   .creationDate(trade.getCreationDate())
 							   .instEquipClsfName(trade.getInstEquipClsfName())
 							   .writerNickname(trade.getWriterNickname())
+							   .imageFileInfo(trade.getImageFileInfo())
 							   .build();
 	}
 	// 중고악기 게시글 리스트 조회
@@ -130,5 +132,66 @@ public class TradeService {
 			fileMapper.updateTempFilesToPost(updateParams);
 
 			return TradeResponseDTO.from(requestDTO);
+	}
+	
+	// 중고거래 게시글 삭제
+	public TradeResponseDTO deletePost(Long mbrId, Long tradeNO) {
+		Trade trade = tradeMapper.getTradeInfoById(tradeNO);
+		if(trade == null) {
+			throw new CustomException(ErrorCode.TRADE_POST_NOT_FOUND);
+		}
+		Long postNO = trade.getPostNO();
+		fileService.deleteFilesByTarget(String.valueOf(postNO), "TRADEBBS");
+		
+		int deleteTradePostCount = tradeMapper.deleteTradePost(tradeNO);
+		
+		if(deleteTradePostCount > 0) {
+			tradeMapper.deleteComtnBbs(postNO);
+		} else {
+			throw new CustomException(ErrorCode.POST_NOT_FOUND);
+		}
+		return null;
+	}
+		
+	// 중고거래 게시글 수정
+	public TradeResponseDTO EditTrade(TradeRequestDTO requestDTO, Long tradeNO,Long mbrId,List<ComtnFile> uploadFileList) {
+		
+		Trade trade = tradeMapper.getTradeInfoById(tradeNO);
+		if(trade == null) throw new CustomException(ErrorCode.TRADE_POST_NOT_FOUND);
+		if(!trade.getMbrId().equals(mbrId)) throw new CustomException(ErrorCode.UNAUTHORIZED);
+		
+		requestDTO.setTradeNo(tradeNO);
+		requestDTO.setPostNO(trade.getPostNO());
+		requestDTO.setMemberId(mbrId);
+		
+		tradeMapper.updateTradePost(requestDTO);
+		tradeMapper.updateComtnBbs(requestDTO);
+		
+		String postNOstr = String.valueOf(trade.getPostNO());
+		
+		fileService.deleteFilesByTarget(postNOstr, "TRADEBBS");
+		
+		if(uploadFileList != null && !uploadFileList.isEmpty()) {
+			for(ComtnFile comtnFile : uploadFileList) {
+				fileMapper.insertFile(comtnFile);
+				log.info("게시글 수정 파일 등록테스트 {} <<<" , comtnFile.getfileIdx());
+				
+				ComtnFileRel fileRel = new ComtnFileRel();
+				fileRel.setFileIdx(comtnFile.getfileIdx());
+				fileRel.setTableName("TRADEBBS");
+				fileRel.setTypeCode("CAROUSEL");
+				fileRel.setTargetTypeId(postNOstr);
+				fileMapper.insertFileRelation(fileRel);
+				log.info("게시글 수정 파일관계 등록테스트 {} <<<" , postNOstr);
+			}
+		}
+			Map<String , Object> updateParams = new HashMap<>();
+				updateParams.put("postNO",postNOstr);
+				updateParams.put("memberEmail", trade.getMemberEmail());
+				updateParams.put("TEMP", "TRADEBBS");
+				
+		fileMapper.updateTempFilesToPost(updateParams); 
+			
+		return TradeResponseDTO.from(requestDTO);
 	}
 }

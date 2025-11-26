@@ -16,7 +16,9 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.bandmate.band.dto.BandJoinApplyRequestDTO;
 import com.bandmate.band.dto.BandJoinApplyResponseDTO;
@@ -26,17 +28,21 @@ import com.bandmate.band.dto.BandRequestDTO;
 import com.bandmate.band.dto.BandResponseDTO;
 import com.bandmate.band.dto.BandScheduleDTO;
 import com.bandmate.band.dto.MyBandResponseDTO;
+import com.bandmate.band.entity.BandGallery;
 import com.bandmate.band.entity.BandMember;
 import com.bandmate.band.service.BandService;
 import com.bandmate.common.response.ApiResponse;
+import com.bandmate.member.entity.Member;
 import com.bandmate.security.model.CustomUserDetails;
 
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * 밴드 컨트롤러
  */
+@Slf4j
 @RequiredArgsConstructor
 @RestController
 @RequestMapping("/api/band")
@@ -69,6 +75,8 @@ public class BandController {
 
         return ResponseEntity.ok(ApiResponse.success("밴드 생성 완료!", "/api/band/create"));
     }
+    
+    
 
     // ============================================
     // 내 밴드 목록 조회
@@ -462,19 +470,20 @@ public class BandController {
         }
     }
     
+
     /**
-     * 밴드 멤버 목록 조회 (마스터 위임용)
+     * 밴드 멤버 목록 조회
      * GET /api/band/{bandId}/members
      */
     @GetMapping("/{bandId}/members")
     public ResponseEntity<ApiResponse<List<BandMember>>> getBandMembers(
             @PathVariable Long bandId,
-            @AuthenticationPrincipal CustomUserDetails userDetails,
+            // ⭐ @AuthenticationPrincipal 제거
             HttpServletRequest request) {
 
         try {
-            Long mbrId = userDetails.getMemberInfo().getMemberId();
-            List<BandMember> members = bandService.getBandMembers(bandId, mbrId);
+            // ⭐ mbrId 파라미터 제거
+            List<BandMember> members = bandService.getBandMembers(bandId);
 
             return ResponseEntity.ok(ApiResponse.success(members, request.getRequestURI()));
 
@@ -508,6 +517,40 @@ public class BandController {
     }
     
     /**
+     * 밴드 정보 수정
+     */
+    @PutMapping("/{bandId}")
+    public ResponseEntity<?> updateBand(
+            @PathVariable Long bandId,
+            @ModelAttribute BandRequestDTO request,
+            @AuthenticationPrincipal CustomUserDetails userDetails,  // 👈 수정
+            HttpServletRequest httpRequest
+    ) {
+        try {
+            log.info("밴드 수정 요청 - bandId: {}, bandName: {}", bandId, request.getBandname());
+            
+            // 현재 로그인한 회원 정보 가져오기
+            Long mbrId = userDetails.getMemberInfo().getMemberId();  // 👈 수정
+            
+            // 밴드 수정 권한 확인 (마스터인지)
+            if (!bandService.isBandMaster(bandId, mbrId)) {  // 👈 수정
+                return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                        .body("밴드 수정 권한이 없습니다.");
+            }
+            
+            // 밴드 수정
+            bandService.updateBand(bandId, request, mbrId);  // 👈 수정
+            
+            return ResponseEntity.ok().body("밴드 정보가 수정되었습니다.");
+            
+        } catch (Exception e) {
+            log.error("밴드 수정 중 오류 발생", e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("밴드 수정에 실패했습니다.");
+        }
+    }
+    
+    /**
      * 밴드 해체
      * DELETE /api/band/{bandId}
      */
@@ -533,6 +576,31 @@ public class BandController {
     }
     
     /**
+     * 밴드 탈퇴
+     * DELETE /api/band/{bandId}/leave
+     */
+    @DeleteMapping("/{bandId}/leave")
+    public ResponseEntity<ApiResponse<Void>> leaveBand(
+            @PathVariable Long bandId,
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            HttpServletRequest request) {
+
+        try {
+            Long mbrId = userDetails.getMemberInfo().getMemberId();
+            bandService.leaveBand(bandId, mbrId);
+
+            return ResponseEntity.ok(ApiResponse.success(null, "팀 탈퇴가 완료되었습니다."));
+
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(ApiResponse.error(400, e.getMessage(), request.getRequestURI()));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(ApiResponse.error(500, "탈퇴 실패: " + e.getMessage(), request.getRequestURI()));
+        }
+    }
+    
+    /**
      * 밴드 일정 목록 조회
      * GET /api/band/{bandId}/schedules
      */
@@ -551,4 +619,161 @@ public class BandController {
                     .body(ApiResponse.error(500, "조회 실패: " + e.getMessage(), request.getRequestURI()));
         }
     }
+
+    /**
+     * 밴드 일정 추가
+     * POST /api/band/{bandId}/schedules
+     */
+    @PostMapping("/{bandId}/schedules")
+    public ResponseEntity<ApiResponse<BandScheduleDTO>> createBandSchedule(
+            @PathVariable Long bandId,
+            @RequestBody BandScheduleDTO scheduleDTO,
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            HttpServletRequest request) {
+
+        try {
+            Long mbrId = userDetails.getMemberInfo().getMemberId();
+            BandScheduleDTO response = bandService.createBandSchedule(bandId, scheduleDTO, mbrId);
+
+            return ResponseEntity.status(HttpStatus.CREATED)
+                    .body(ApiResponse.created(response, request.getRequestURI()));
+
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(ApiResponse.error(400, e.getMessage(), request.getRequestURI()));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(ApiResponse.error(500, "일정 추가 실패: " + e.getMessage(), request.getRequestURI()));
+        }
+    }
+
+    /**
+     * 밴드 일정 수정
+     * PUT /api/band/{bandId}/schedules/{scheduleId}
+     */
+    @PutMapping("/{bandId}/schedules/{scheduleId}")
+    public ResponseEntity<ApiResponse<BandScheduleDTO>> updateBandSchedule(
+            @PathVariable Long bandId,
+            @PathVariable Long scheduleId,
+            @RequestBody BandScheduleDTO scheduleDTO,
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            HttpServletRequest request) {
+
+        try {
+            Long mbrId = userDetails.getMemberInfo().getMemberId();
+            BandScheduleDTO response = bandService.updateBandSchedule(bandId, scheduleId, scheduleDTO, mbrId);
+
+            return ResponseEntity.ok(ApiResponse.success(response, "일정이 수정되었습니다."));
+
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(ApiResponse.error(400, e.getMessage(), request.getRequestURI()));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(ApiResponse.error(500, "일정 수정 실패: " + e.getMessage(), request.getRequestURI()));
+        }
+    }
+
+    /**
+     * 밴드 일정 삭제
+     * DELETE /api/band/{bandId}/schedules/{scheduleId}
+     */
+    @DeleteMapping("/{bandId}/schedules/{scheduleId}")
+    public ResponseEntity<ApiResponse<Void>> deleteBandSchedule(
+            @PathVariable Long bandId,
+            @PathVariable Long scheduleId,
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            HttpServletRequest request) {
+
+        try {
+            Long mbrId = userDetails.getMemberInfo().getMemberId();
+            bandService.deleteBandSchedule(bandId, scheduleId, mbrId);
+
+            return ResponseEntity.ok(ApiResponse.success(null, "일정이 삭제되었습니다."));
+
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(ApiResponse.error(400, e.getMessage(), request.getRequestURI()));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(ApiResponse.error(500, "일정 삭제 실패: " + e.getMessage(), request.getRequestURI()));
+        }
+    }
+    
+    /**
+     * 갤러리 사진추가
+     * POST /api/band/{bandId}/gallery
+     */
+    @PostMapping("/{bandId}/gallery")
+    public ResponseEntity<ApiResponse<?>> createBandGallery(
+            @PathVariable(name = "bandId") Long bandId,
+            @RequestParam(name = "content") String content,
+            @RequestPart(name = "images") List<MultipartFile> images,
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            HttpServletRequest request) {
+    	Member memberInfo = userDetails.getMemberInfo();
+    	var createBandGallery = bandService.createBandGallery(bandId, memberInfo.getMemberId(), content, images);
+    	return  ResponseEntity.ok(ApiResponse.success(createBandGallery, "갤러리 사진업로드가 완료되었습니다."));
+    }
+    
+    /**
+     * 갤러리 조회
+     * GET /api/band/{bandId}/gallery
+     */
+    @GetMapping("/{bandId}/gallery")
+    public ResponseEntity<ApiResponse<?>> getBandGallery( // ⬅️ 1. <List<GalleryDTO>>로 수정
+            @PathVariable(name = "bandId")  Long bandId,
+            HttpServletRequest request) {
+
+        try {
+            // Service 계층을 통해 밴드 ID, 페이지 번호, 페이지 크기를 전달하여 갤러리 목록을 조회합니다.
+            // BandService에 getBandGallery라는 메서드가 있다고 가정합니다.
+        	List<BandGallery> bandGalleryList = bandService.getBandGalleryByBandId(bandId); 
+            // 성공 응답 반환
+            return ResponseEntity.ok(ApiResponse.success(bandGalleryList, request.getRequestURI()));
+
+        } catch (IllegalArgumentException e) {
+            // 유효하지 않은 bandId 등의 경우
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(ApiResponse.error(400, e.getMessage(), request.getRequestURI()));
+        } catch (Exception e) {
+            // 기타 서버 오류
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(ApiResponse.error(500, "갤러리 조회 실패: " + e.getMessage(), request.getRequestURI()));
+        }
+    }
+    
+    /**
+     * 갤러리 삭제 (여러 개 일괄 삭제)
+     * DELETE /api/band/{bandId}/gallery
+     */
+    @DeleteMapping("/{bandId}/gallery")
+    public ResponseEntity<ApiResponse<Void>> deleteBandGallery(
+            @PathVariable Long bandId,
+            @RequestBody Map<String, List<Long>> requestBody,
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            HttpServletRequest request) {
+
+        try {
+            Long mbrId = userDetails.getMemberInfo().getMemberId();
+            List<Long> galleryIds = requestBody.get("galleryIds");
+            
+            if (galleryIds == null || galleryIds.isEmpty()) {
+                throw new IllegalArgumentException("삭제할 갤러리를 선택해주세요.");
+            }
+            
+            bandService.deleteBandGallery(bandId, galleryIds, mbrId);
+
+            return ResponseEntity.ok(ApiResponse.success(null, "갤러리가 삭제되었습니다."));
+
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(ApiResponse.error(400, e.getMessage(), request.getRequestURI()));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(ApiResponse.error(500, "삭제 실패: " + e.getMessage(), request.getRequestURI()));
+        }
+    }
+    
+
 }

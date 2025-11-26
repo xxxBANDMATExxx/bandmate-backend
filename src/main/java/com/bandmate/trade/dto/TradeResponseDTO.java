@@ -1,5 +1,9 @@
 package com.bandmate.trade.dto;
 
+import java.util.List;
+
+import com.bandmate.file.dto.FileResponseDTO;
+
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -21,12 +25,15 @@ public class TradeResponseDTO {
     private String dealTypeCode;
     private String dealAreaCode;
     private String dealAreaName;
-    private int dealHopePrice;
+	private String dealTypeName;
+    private Long dealHopePrice;
     private String bbsTitle;
     private String postContent;
     private Long mbrId;
+    private String memberEmail;
     private String writerNickname;
     private String creationDate;
+    private List<FileResponseDTO> imageFileInfo;
     
     
     public static TradeResponseDTO from(TradeRequestDTO requestDTO) {
@@ -40,7 +47,7 @@ public class TradeResponseDTO {
                 .instEquipmentId(requestDTO.getInstEquipClsfId())
                 .bbsTitle(requestDTO.getBBSTitle())
                 .postContent(requestDTO.getPostContent())
-                .mbrId(requestDTO.getMemberId())                
+                .mbrId(requestDTO.getMemberId())
                 .build();
     }
 }

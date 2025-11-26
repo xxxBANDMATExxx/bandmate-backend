@@ -1,7 +1,5 @@
 package com.bandmate.band.dto;
 
-import java.time.LocalDateTime;
-
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -16,17 +14,45 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class BandScheduleDTO {
     
-    private Long bandSchdlId;           // 일정 ID
-    private Long bandId;                // 밴드 ID
-    private LocalDateTime bgngDt;       // 시작일시
-    private LocalDateTime endDt;        // 종료일시
-    private String bandSchdlTtl;        // 일정 제목
-    private String bandSchdlCn;         // 일정 내용
-    private String colorCd;             // 색상 코드 (RGB)
+    // DB 컬럼과 매핑
+    private Long bandSchdlSn;        // 일정 ID (BAND_SCHDL_SN)
+    private Long bandId;             // 밴드 ID (BAND_ID)
+    private String schdlNm;          // 일정 제목 (SCHDL_NM)
+    private String schdlCn;          // 일정 내용 (SCHDL_CN)
+    private String schdlYmd;         // 일정 시작 날짜 (SCHDL_YMD) - YYYY-MM-DD
+    private String schdlEndYmd;      // 일정 종료 날짜 (SCHDL_YMD) - YYYY-MM-DD
+    private String schdlBgngTm;      // 시작 시간 (SCHDL_BGNG_TM) - HH:mm
+    private String schdlEndTm;       // 종료 시간 (SCHDL_END_TM) - HH:mm
+    private String colorCd;  
     
-    // 작성자 정보
-    private Long wrtrMbrId;             // 작성자 회원 ID
-    private String writerNickname;      // 작성자 닉네임
-    private String writerProfileImage;  // 작성자 프로필 이미지
-    private Boolean isWriterMaster;     // 작성자가 마스터인지 여부
+    // 프론트엔드 호환용 (기존 필드명 유지 - deprecated)
+    @Deprecated
+    public Long getBandSchdlId() {
+        return bandSchdlSn;
+    }
+    
+    @Deprecated
+    public void setBandSchdlId(Long bandSchdlId) {
+        this.bandSchdlSn = bandSchdlId;
+    }
+    
+    @Deprecated
+    public String getBandSchdlTtl() {
+        return schdlNm;
+    }
+    
+    @Deprecated
+    public void setBandSchdlTtl(String bandSchdlTtl) {
+        this.schdlNm = bandSchdlTtl;
+    }
+    
+    @Deprecated
+    public String getBandSchdlCn() {
+        return schdlCn;
+    }
+    
+    @Deprecated
+    public void setBandSchdlCn(String bandSchdlCn) {
+        this.schdlCn = bandSchdlCn;
+    }
 }

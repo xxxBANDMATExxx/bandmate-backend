@@ -5,7 +5,9 @@ import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
+import com.bandmate.band.dto.BandScheduleDTO;
 import com.bandmate.band.entity.Band;
+import com.bandmate.band.entity.BandGallery;
 import com.bandmate.band.entity.BandGenre;
 import com.bandmate.band.entity.BandJoinAply;
 import com.bandmate.band.entity.BandMember;
@@ -56,6 +58,12 @@ public interface BandMapper {
      * 내가 속한 모든 밴드 조회 (마스터 + 일반 멤버)
      */
     List<Band> getMyBands(@Param("mbrId") Long mbrId);
+    
+    // 밴드 기본 정보 수정
+    void updateBand(Band band);
+
+    // 밴드 이미지 파일 인덱스 조회
+    String getBandImageFileIdx(@Param("bandId") Long bandId);
 
     // ============================================
     // 밴드 모집글 관련
@@ -89,6 +97,15 @@ public interface BandMapper {
      * 밴드 모집글 상세 조회
      */
     BandRcrmtBbs getBandRecruitById(@Param("bandRcrmtPostNo") Long bandRcrmtPostNo);
+    
+    /**
+     * 대기 중인 신청 체크 (join_stts_cd_01만)
+     */
+    boolean checkPendingApply(@Param("bandRcrmtPostNo") Long bandRcrmtPostNo, @Param("mbrId") Long mbrId);
+    /**
+     * 밴드 가입 유무 조회
+     */
+    boolean checkIfAlreadyMember(@Param("bandRcrmtPostNo") Long bandRcrmtPostNo, @Param("mbrId") Long mbrId);
     
     /**
      * 모집글의 포지션 목록 조회
@@ -256,4 +273,52 @@ public interface BandMapper {
      * @return 일정 목록
      */
     List<BandSchedule> getBandSchedules(@Param("bandId") Long bandId);
+
+    /**
+     * 밴드 일정 추가
+     */
+    void insertBandSchedule(BandScheduleDTO scheduleDTO);
+
+    /**
+     * 밴드 일정 단건 조회
+     */
+    BandScheduleDTO getBandScheduleById(Long scheduleId);
+
+    /**
+     * 밴드 일정 수정
+     */
+    void updateBandSchedule(BandScheduleDTO scheduleDTO);
+
+    /**
+     * 밴드 일정 삭제
+     */
+    void deleteBandSchedule(Long scheduleId);
+    /**
+     * 밴드 멤버 확인 (bandId 기반)
+     */
+    boolean checkBandMember(@Param("bandId") Long bandId, @Param("mbrId") Long mbrId);
+    /**
+	⭐ 특정 멤버 삭제 (탈퇴용)
+	*/
+    void deleteBandMemberByMbrId(@Param("bandId") Long bandId, @Param("mbrId") Long mbrId);
+    
+    /**
+	⭐ 밴드 갤러리 추가
+	*/
+    void insertBandGallery(BandGallery bandGallery);
+    
+    /**
+	⭐ 밴드 갤러리 추가
+     */
+    List<BandGallery> getBandGalleryInfoByBandId(Long bandId);
+    
+    /**
+     * BandGallery 단건 조회
+     */
+    BandGallery selectBandGalleryById(@Param("bandGallerySn") Long bandGallerySn);
+
+    /**
+     * BandGallery 삭제
+     */
+    int deleteBandGallery(@Param("bandGallerySn") Long bandGallerySn);
 }
