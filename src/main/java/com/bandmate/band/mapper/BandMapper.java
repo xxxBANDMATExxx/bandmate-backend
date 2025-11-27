@@ -132,10 +132,15 @@ public interface BandMapper {
      */
     void deleteRcrmtPositionsByPostNo(@Param("bandRcrmtPostNo") Long bandRcrmtPostNo);
     
+//    /**
+//     * 밴드 모집글 삭제
+//     */
+//    void deleteBandRcrmtBbs(@Param("bandRcrmtPostNo") Long bandRcrmtPostNo);
+//   
     /**
-     * 밴드 모집글 삭제
+     * 밴드 모집글 비활성화 (기존: 삭제)
      */
-    void deleteBandRcrmtBbs(@Param("bandRcrmtPostNo") Long bandRcrmtPostNo);
+    void deactivateBandRcrmtBbs(@Param("bandRcrmtPostNo") Long bandRcrmtPostNo);
     
     /**
      * 공통 게시판 삭제
@@ -321,4 +326,26 @@ public interface BandMapper {
      * BandGallery 삭제
      */
     int deleteBandGallery(@Param("bandGallerySn") Long bandGallerySn);
+
+	
+	// ============================================
+	// 조회수 관련
+	// ============================================
+
+	int createViewsBandHistory(@Param("bandRcrmtPostNo") Long bandRcrmtPostNo,@Param("mbrId") Long mbrId);
+
+	void increaseInqCnt(Long postNo);
+
+	int checkViewLog(@Param("postNo") Long postNo, @Param("mbrId") Long mbrId);
+	
+	/**
+	 * 조회 기록 등록 (중복 시 무시)
+	 * @return 영향받은 행 수 (0: 중복/이미 조회, 1: 신규 등록)
+	 */
+	int insertReadLog(@Param("postNo") Long postNo, @Param("mbrId") Long mbrId);
+
+	/**
+	 * 조회수 증가
+	 */
+	void increaseViewCount(@Param("postNo") Long postNo);
 }

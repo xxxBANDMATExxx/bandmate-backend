@@ -18,6 +18,7 @@ public class MyBandResponseDTO {
     private String bandName;        
     private String bandProfileImage; 
     private Integer memberCount;  
+    private String bandProfilePath;    
     
     public MyBandResponseDTO(Long bandId, String bandName) {
         this.bandId = bandId;
