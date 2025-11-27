@@ -141,9 +141,12 @@ public class BandController {
     @GetMapping("/invite/post/{bandRcrmtPostNo}")
     public ResponseEntity<ApiResponse<BandRecruitResponseDTO>> getBandRecruit(
             @PathVariable Long bandRcrmtPostNo,
+            @AuthenticationPrincipal CustomUserDetails userDetails,
             HttpServletRequest request) {
 
-        BandRecruitResponseDTO response = bandService.getBandRecruitById(bandRcrmtPostNo);
+    	Long mbrId = userDetails.getMemberInfo().getMemberId();
+    	
+        BandRecruitResponseDTO response = bandService.getBandRecruitById(bandRcrmtPostNo, mbrId);
 
         return ResponseEntity.ok(ApiResponse.success(response, request.getRequestURI()));
     }
@@ -458,7 +461,8 @@ public class BandController {
         try {
             Long mbrId = userDetails.getMemberInfo().getMemberId();
             BandResponseDTO response = bandService.getBandDetail(bandId, mbrId);
-
+            System.out.println("#########");
+            System.out.println(response.toString());
             return ResponseEntity.ok(ApiResponse.success(response, request.getRequestURI()));
 
         } catch (IllegalArgumentException e) {

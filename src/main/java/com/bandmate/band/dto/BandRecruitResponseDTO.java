@@ -25,6 +25,7 @@ public class BandRecruitResponseDTO {
     private Long postNo;                    // 게시글 번호
     private String title;                   // 제목
     private String content;                 // 내용
+    private Integer viewCount;
     
     // 모집 포지션
     private List<String> positions;         // 모집 포지션 코드 리스트

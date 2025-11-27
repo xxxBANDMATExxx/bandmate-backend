@@ -193,23 +193,22 @@ public class BandService {
 	}
 	
 	public List<MyBandResponseDTO> getMyBands(Long mbrId) {
-		log.info("내가 속한 밴드 목록 조회 시작 - mbrId: {}", mbrId);
-		
-		List<Band> bands = bandMapper.getMyBands(mbrId);
-		
-		List<MyBandResponseDTO> response = bands.stream()
-			.map(band -> MyBandResponseDTO.builder()
-				.bandId(band.getBandId())
-				.bandName(band.getBandNm())
-				.bandProfileImage(band.getRprsFileIdx() != null 
-					? "/api/files/" + band.getRprsFileIdx() 
-					: null)
-				.memberCount(band.getMemberCount())
-				.build())
-			.collect(Collectors.toList());
-		
-		log.info("내가 속한 밴드 목록 조회 완료 - 밴드 수: {}", response.size());
-		return response;
+	    log.info("내가 속한 밴드 목록 조회 시작 - mbrId: {}", mbrId);
+	    
+	    List<Band> bands = bandMapper.getMyBands(mbrId);
+	    
+	    List<MyBandResponseDTO> response = bands.stream()
+	        .map(band -> MyBandResponseDTO.builder()
+	            .bandId(band.getBandId())
+	            .bandName(band.getBandNm())
+	            .bandProfileImage(band.getRprsFileIdx())      // fileIdx (참고용)
+	            .bandProfilePath(band.getRprsFilePath())      // ⭐ filePath 사용
+	            .memberCount(band.getMemberCount())
+	            .build())
+	        .collect(Collectors.toList());
+	    
+	    log.info("내가 속한 밴드 목록 조회 완료 - 밴드 수: {}", response.size());
+	    return response;
 	}
 
 	// ============================================================
@@ -291,17 +290,57 @@ public class BandService {
 	// 밴드 모집글 상세 조회
 	// ============================================================
 	
-	public BandRecruitResponseDTO getBandRecruitById(Long bandRcrmtPostNo) {
-		log.info("모집글 상세 조회 시작 - bandRcrmtPostNo: {}", bandRcrmtPostNo);
-		
-		BandRcrmtBbs recruit = bandMapper.getBandRecruitById(bandRcrmtPostNo);
-		if (recruit == null) {
-			throw new IllegalArgumentException("존재하지 않는 모집글입니다.");
-		}
-		
-		return convertToResponseDTO(bandRcrmtPostNo);
+	public BandRecruitResponseDTO getBandRecruitById(Long bandRcrmtPostNo, Long mbrId) {
+	    log.info("모집글 상세 조회 시작 - bandRcrmtPostNo: {}, mbrId: {}", bandRcrmtPostNo, mbrId);
+	    
+	    BandRcrmtBbs recruit = bandMapper.getBandRecruitById(bandRcrmtPostNo);
+	    if (recruit == null) {
+	        throw new IllegalArgumentException("존재하지 않는 모집글입니다.");
+	    }
+	    
+	    // ✅ 조회수 증가 로직 (실패해도 조회는 계속 진행)
+	    try {
+	        increaseViewCount(recruit.getPostNo(), mbrId);
+	    } catch (Exception e) {
+	        log.error("조회수 증가 실패 - postNo: {}, mbrId: {}, error: {}", 
+	                  recruit.getPostNo(), mbrId, e.getMessage());
+	        // 조회수 증가 실패해도 게시글 조회는 성공
+	    }
+	    
+	    
+	    return convertToResponseDTO(bandRcrmtPostNo);
 	}
 
+	/**
+	 * 조회수 증가 처리
+	 * - 하루 1회만 증가 (자정 기준)
+	 * - 로그인 사용자만 처리
+	 */
+	private void increaseViewCount(Long postNo, Long mbrId) {
+	    log.info("===== 조회수 증가 시작 =====");
+	    log.info("postNo: {}, mbrId: {}", postNo, mbrId);
+	    
+	    if (mbrId == null || mbrId <= 0) {
+	        log.debug("비로그인 사용자 - 조회수 미증가");
+	        return;
+	    }
+	    
+	    // 1. 조회 기록 등록 시도 (INSERT IGNORE)
+	    int insertResult = bandMapper.insertReadLog(postNo, mbrId);
+	    log.info("INSERT 결과: {}", insertResult);
+	    
+	    // 2. 신규 등록 성공 시에만 조회수 증가
+	    if (insertResult > 0) {
+	        bandMapper.increaseViewCount(postNo);
+	        log.info("✅ 조회수 증가 완료 - postNo: {}, mbrId: {}", postNo, mbrId);
+	    } else {
+	        log.info("❌ 이미 조회한 게시글 - postNo: {}, mbrId: {}", postNo, mbrId);
+	    }
+	    
+	    log.info("===== 조회수 증가 종료 =====");
+	}
+	
+	
 	// ============================================================
 	// 밴드 모집글 수정
 	// ============================================================
@@ -369,11 +408,13 @@ public class BandService {
 			throw new IllegalArgumentException("본인의 게시글만 삭제할 수 있습니다.");
 		}
 		
-		deleteExistingImages(bandRcrmtPostNo);
+//		deleteExistingImages(bandRcrmtPostNo);
+//		
+//		bandMapper.deleteRcrmtPositionsByPostNo(bandRcrmtPostNo);
+//		bandMapper.deleteBandRcrmtBbs(bandRcrmtPostNo);
+//		bandMapper.deleteComtnBbsByPostNo(recruit.getPostNo());
 		
-		bandMapper.deleteRcrmtPositionsByPostNo(bandRcrmtPostNo);
-		bandMapper.deleteBandRcrmtBbs(bandRcrmtPostNo);
-		bandMapper.deleteComtnBbsByPostNo(recruit.getPostNo());
+		bandMapper.deactivateBandRcrmtBbs(bandRcrmtPostNo);
 		
 		log.info("밴드 모집글 삭제 완료 - bandRcrmtPostNo: {}", bandRcrmtPostNo);
 	}
@@ -797,6 +838,9 @@ public class BandService {
 
 	private BandRecruitResponseDTO convertToResponseDTO(Long bandRcrmtPostNo) {
 		BandRcrmtBbs recruit = bandMapper.getBandRecruitById(bandRcrmtPostNo);
+		
+		log.info("📌 recruit.getInqCnt(): {}", recruit.getInqCnt());
+		
 		List<String> positions = bandMapper.getPositionsByRecruitId(bandRcrmtPostNo);
 		List<FileResponseDTO> images = fileService.getFilesByTarget(
 			String.valueOf(bandRcrmtPostNo),
@@ -820,6 +864,7 @@ public class BandService {
 		dto.setPostNo(recruit.getPostNo());
 		dto.setTitle(recruit.getPostTtl());
 		dto.setContent(recruit.getPostCn());
+		dto.setViewCount(recruit.getInqCnt());
 		dto.setPositions(positions);
 		dto.setStartAge(recruit.getPrfBgngAgeCd());
 		dto.setEndAge(recruit.getPrfEndAgeCd());
@@ -839,36 +884,34 @@ public class BandService {
 		dto.setRegDt(recruit.getFrstRegDt());
 		dto.setImages(images);
 		
+		 log.info("📌 dto.getViewCount(): {}", dto.getViewCount());
+		 
 		return dto;
 	}
 	
 	private BandJoinApplyResponseDTO convertToJoinApplyResponse(Long bandJoinAplySn) {
-		BandJoinAply apply = bandMapper.getBandJoinApplyById(bandJoinAplySn);
-		
-		String bandProfileImage = null;
-		if (apply.getBandProfileImage() != null) {
-			bandProfileImage = "/api/files/" + apply.getBandProfileImage();
-		}
-		
-		BandJoinApplyResponseDTO response = new BandJoinApplyResponseDTO();
-		response.setBandJoinAplySn(apply.getBandJoinAplySn());
-		response.setBandRcrmtPostNo(apply.getBandRcrmtPostNo());
-		response.setBandId(apply.getBandId());
-		response.setBandName(apply.getBandName());
-		response.setBandProfileImage(apply.getBandProfilePath());
-		response.setAppliedPositionCd(apply.getAppliedPositionCd());
-		response.setAppliedPosition(apply.getAppliedPosition());
-		response.setMessage(apply.getBandJoinAplyCn());
-		response.setJoinSttsCd(apply.getJoinSttsCd());
-		response.setJoinStatus(apply.getJoinStatus());
-		response.setApplyDate(apply.getBandJoinAplyYmd());
-		
-		response.setMemberNickname(apply.getMemberNickname());
-		response.setMemberProfileImage(apply.getMemberProfileImage() != null 
-			? "/api/files/" + apply.getMemberProfileImage() 
-			: null);
-		
-		return response;
+	    BandJoinAply apply = bandMapper.getBandJoinApplyById(bandJoinAplySn);
+	    
+	    BandJoinApplyResponseDTO response = new BandJoinApplyResponseDTO();
+	    response.setBandJoinAplySn(apply.getBandJoinAplySn());
+	    response.setBandRcrmtPostNo(apply.getBandRcrmtPostNo());
+	    response.setBandId(apply.getBandId());
+	    response.setBandName(apply.getBandName());
+	    response.setBandProfileImage(apply.getBandProfileImage());  // fileIdx
+	    response.setBandProfilePath(apply.getBandProfilePath());    // ⭐ filePath 추가
+	    response.setAppliedPositionCd(apply.getAppliedPositionCd());
+	    response.setAppliedPosition(apply.getAppliedPosition());
+	    response.setMessage(apply.getBandJoinAplyCn());
+	    response.setJoinSttsCd(apply.getJoinSttsCd());
+	    response.setJoinStatus(apply.getJoinStatus());
+	    response.setApplyDate(apply.getBandJoinAplyYmd());
+	    
+	    response.setMemberNickname(apply.getMemberNickname());
+	    response.setMemberProfileImage(apply.getMemberProfileImage() != null 
+	        ? "/api/files/" + apply.getMemberProfileImage() 
+	        : null);
+	    
+	    return response;
 	}
 	
 	/**
