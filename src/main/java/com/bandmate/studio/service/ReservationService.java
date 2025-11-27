@@ -13,24 +13,21 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.bandmate.exception.CustomException;
 import com.bandmate.exception.ErrorCode;
-import com.bandmate.member.mapper.MemberMapper;
-import com.bandmate.studio.dto.AvailableTimeBlockDTO;
-import com.bandmate.studio.dto.AvailableTimesResponseDTO;
 import com.bandmate.studio.dto.BookerInfoDTO;
 import com.bandmate.studio.dto.CancelReservationResponseDTO;
 import com.bandmate.studio.dto.MyReservationResponseDTO;
-import com.bandmate.studio.dto.OperatingHoursDTO;
 import com.bandmate.studio.dto.ReservationDetailResponseDTO;
-import com.bandmate.studio.dto.ReservationRequestDTO;
-import com.bandmate.studio.dto.ReservationResponseDTO;
 import com.bandmate.studio.dto.RoomInfoDTO;
 import com.bandmate.studio.dto.StatisticsResponseDTO;
 import com.bandmate.studio.dto.StudioReservationListResponseDTO;
 import com.bandmate.studio.dto.StudioReservationResponseDTO;
-import com.bandmate.studio.dto.TimeBlockRequestDTO;
 import com.bandmate.studio.dto.TimeBlockResponseDTO;
 import com.bandmate.studio.dto.TodayReservationListResponseDTO;
 import com.bandmate.studio.dto.TodayReservationResponseDTO;
+import com.bandmate.studio.dto.reservation.BookedTimesResponseDTO;
+import com.bandmate.studio.dto.reservation.ReservationRequestDTO;
+import com.bandmate.studio.dto.reservation.ReservationResponseDTO;
+import com.bandmate.studio.dto.reservation.TimeBlockRequestDTO;
 import com.bandmate.studio.entity.Reservation;
 import com.bandmate.studio.entity.ReservationTimeDetail;
 import com.bandmate.studio.entity.Studio;
@@ -49,8 +46,6 @@ public class ReservationService {
 
     private final ReservationMapper reservationMapper;
     private final StudioMapper studioMapper;
-    private final MemberMapper memberMapper;
-    
     
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd");
     private static final DateTimeFormatter TIME_FORMATTER = DateTimeFormatter.ofPattern("HH:mm");
@@ -61,52 +56,67 @@ public class ReservationService {
     // ============================================
 
     /**
-     * 예약 가능 시간 조회
+     * 예약된 시간 블록 조회
      */
-    public AvailableTimesResponseDTO getAvailableTimes(Long roomSn, String dateStr) {
+    public BookedTimesResponseDTO getBookedTimes(Long roomSn, String dateStr) {
 
-    	log.info("=== getAvailableTimes 시작: roomSn={}, date={}", roomSn, dateStr);
     	// 1. 검증
-        log.info("1. validateRoom 호출");
         StudioRoom room = validateRoom(roomSn);
-        log.info("1. validateRoom 완료: {}", room.getRoomName());
-        log.info("2. getStudioByRoomSn 호출");
         Studio studio = getStudioByRoomSn(roomSn);
-        log.info("2. getStudioByRoomSn 완료: {}", studio.getStudioName());
         LocalDate date = parseDate(dateStr);
         
         // 2. 해당 날짜의 기존 예약 조회
-        List<Reservation> existingReservations = reservationMapper.getActiveReservationsByRoomSnAndDate(roomSn, date);
-        List<Long> reservationSns = existingReservations.stream()
-            .map(Reservation::getReservationSn)
-            .collect(Collectors.toList());
+        List<Reservation> existingReservations = 
+            reservationMapper.getActiveReservationsByRoomSnAndDate(roomSn, date);
         
-        List<ReservationTimeDetail> existingTimeDetails = new ArrayList<>();
-        if (!reservationSns.isEmpty()) {
-            existingTimeDetails = reservationMapper.getReservationTimeDetailsByReservationSns(reservationSns);
+        List<String> bookedBlocks = new ArrayList<>();
+        
+        if (!existingReservations.isEmpty()) {
+            // 예약 일련번호 추출
+            List<Long> reservationSns = existingReservations.stream()
+                .map(Reservation::getReservationSn)
+                .collect(Collectors.toList());
+            
+            // 예약 시간 상세 조회
+            List<ReservationTimeDetail> timeDetails = 
+                reservationMapper.getReservationTimeDetailsByReservationSns(reservationSns);
+            
+            // 시간 블록 문자열로 변환 ("11:00-12:00" 형식)
+            for (ReservationTimeDetail detail : timeDetails) {
+                LocalTime startTime = detail.getReservationBeginningTime().toLocalTime();
+                LocalTime endTime = detail.getReservationEndTime().toLocalTime();
+                
+                String block = startTime.format(TIME_FORMATTER) + "-" 
+                             + endTime.format(TIME_FORMATTER);
+                bookedBlocks.add(block);
+            }
+            
+            log.info("예약된 블록 {}개 조회: {}", bookedBlocks.size(), bookedBlocks);
         }
         
-        // 3. 예약 가능 시간 블록 계산
-        List<AvailableTimeBlockDTO> timeBlocks = calculateAvailableTimeBlocks(
-            studio, 
-            room, 
-            date, 
-            existingTimeDetails
-        );
+        // 3. 운영시간을 정시로 보정
+        LocalTime studioStart = studio.getStudioBeginningTime().toLocalTime()
+            .withMinute(0).withSecond(0);  // 10:27 → 10:00
+        LocalTime studioEnd = studio.getStudioEndTime().toLocalTime()
+            .withMinute(0).withSecond(0);  // 20:48 → 20:00
         
-        // 4. 응답 생성
-        return new AvailableTimesResponseDTO(
-            room.getRoomSn(),
-            room.getRoomName(),
-            dateStr,
-            room.getHourUnitPrice(),
-            room.getMinimumReservationHourBlock(),
-            new OperatingHoursDTO(
-                studio.getStudioBeginningTime().toString(),
-                studio.getStudioEndTime().toString()
-            ),
-            timeBlocks
-        );
+        // 만약 원래 시간에 분/초가 있었다면 +1시간 (올림)
+        if (studio.getStudioEndTime().toLocalTime().getMinute() > 0 || 
+            studio.getStudioEndTime().toLocalTime().getSecond() > 0) {
+            studioEnd = studioEnd.plusHours(1);  // 20:48 → 21:00
+        }
+        
+        // 4. 응답 DTO 생성
+        return new BookedTimesResponseDTO(
+    	    room.getRoomSn(),
+    	    room.getRoomName(),
+    	    dateStr,
+    	    room.getHourUnitPrice(),
+    	    room.getMinimumReservationHourBlock(),
+    	    studioStart.format(TIME_FORMATTER),  // "10:00"
+    	    studioEnd.format(TIME_FORMATTER),    // "21:00"
+    	    bookedBlocks
+    	);
     }
 
     /**
@@ -126,7 +136,7 @@ public class ReservationService {
         reservation.setRoomSn(requestDTO.getRoomSn());
         reservation.setMemberId(memberId);
         reservation.setReservationDate(reservationDate);
-        reservation.setReservationStatusCode("rsvt_stts_01");  // ✅ 변경: 예약확정
+        reservation.setReservationStatusCode("rsvt_stts_01");
         
         // 총 금액 계산
         int totalHours = calculateTotalHours(requestDTO.getTimeBlocks());
@@ -224,87 +234,6 @@ public class ReservationService {
     }
 
     /**
-     * 예약 가능 시간 블록 계산
-     */
-    private List<AvailableTimeBlockDTO> calculateAvailableTimeBlocks(
-            Studio studio, 
-            StudioRoom room, 
-            LocalDate date,
-            List<ReservationTimeDetail> existingTimeDetails) {
-        
-        List<AvailableTimeBlockDTO> blocks = new ArrayList<>();
-        
-        LocalTime startTime = studio.getStudioBeginningTime().toLocalTime();
-        LocalTime endTime = studio.getStudioEndTime().toLocalTime();
-        int blockHours = room.getMinimumReservationHourBlock();
-        
-        LocalTime currentTime = startTime;
-        
-        // ✅ 수정: 조건을 명확하게
-        while (currentTime.isBefore(endTime)) {
-            LocalTime blockEndTime = currentTime.plusHours(blockHours);
-            
-            // 블록 종료 시간이 운영 종료 시간을 넘으면 중단
-            if (blockEndTime.isAfter(endTime)) {
-                break;
-            }
-            
-            // 해당 시간대가 예약 가능한지 체크
-            boolean isAvailable = isTimeBlockAvailable(
-                date, 
-                currentTime, 
-                blockEndTime, 
-                existingTimeDetails
-            );
-            
-            blocks.add(new AvailableTimeBlockDTO(
-                currentTime.format(TIME_FORMATTER),
-                blockEndTime.format(TIME_FORMATTER),
-                isAvailable
-            ));
-            
-            currentTime = blockEndTime;
-        }
-        
-        return blocks;
-    }
-
-    /**
-     * 시간 블록 예약 가능 여부 체크
-     */
-    private boolean isTimeBlockAvailable(
-            LocalDate date,
-            LocalTime blockStart,
-            LocalTime blockEnd,
-            List<ReservationTimeDetail> existingTimeDetails) {
-        
-        LocalDateTime blockStartDateTime = LocalDateTime.of(date, blockStart);
-        LocalDateTime blockEndDateTime = LocalDateTime.of(date, blockEnd);
-        
-        for (ReservationTimeDetail detail : existingTimeDetails) {
-            // 시간이 겹치는지 확인
-            if (isTimeOverlap(
-                    blockStartDateTime, 
-                    blockEndDateTime,
-                    detail.getReservationBeginningTime(),
-                    detail.getReservationEndTime())) {
-                return false;
-            }
-        }
-        
-        return true;
-    }
-
-    /**
-     * 시간 겹침 여부 확인
-     */
-    private boolean isTimeOverlap(
-            LocalDateTime start1, LocalDateTime end1,
-            LocalDateTime start2, LocalDateTime end2) {
-        return start1.isBefore(end2) && end1.isAfter(start2);
-    }
-
-    /**
      * 예약 요청 검증
      */
     private void validateReservationRequest(
@@ -375,6 +304,15 @@ public class ReservationService {
     }
 
     /**
+     * 시간 겹침 여부 확인
+     */
+    private boolean isTimeOverlap(
+            LocalDateTime start1, LocalDateTime end1,
+            LocalDateTime start2, LocalDateTime end2) {
+        return start1.isBefore(end2) && end1.isAfter(start2);
+    }
+    
+    /**
      * 총 예약 시간 계산
      */
     private int calculateTotalHours(List<TimeBlockRequestDTO> timeBlocks) {
@@ -433,18 +371,20 @@ public class ReservationService {
             ))
             .collect(Collectors.toList());
         
-        return new ReservationResponseDTO(
-            reservation.getReservationSn(),
-            reservation.getOrderId(),
-            room.getRoomSn(),
-            room.getRoomName(),
-            studio.getStudioName(),
-            reservation.getReservationDate().toString(),
-            reservation.getTotalAmount(),
-            reservation.getReservationStatusCode(),
-            timeBlocks,
-            reservation.getCreatedDateTime().format(DATETIME_FORMATTER)
-        );
+        ReservationResponseDTO dto = new ReservationResponseDTO();
+
+        dto.setReservationSn(reservation.getReservationSn());
+        dto.setOrderId(reservation.getOrderId());
+        dto.setRoomSn(room.getRoomSn());
+        dto.setRoomName(room.getRoomName());
+        dto.setStudioName(studio.getStudioName());
+        dto.setReservationDate(reservation.getReservationDate().toString());
+        dto.setTotalAmount(reservation.getTotalAmount());
+        dto.setReservationStatus(reservation.getReservationStatusCode());
+        dto.setTimeBlocks(timeBlocks);
+        dto.setCreatedAt(reservation.getCreatedDateTime().format(DATETIME_FORMATTER));
+        
+        return dto;
     }
 
     /**

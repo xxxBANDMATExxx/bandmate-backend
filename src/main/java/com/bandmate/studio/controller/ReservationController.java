@@ -15,16 +15,16 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.bandmate.common.response.ApiResponse;
 import com.bandmate.security.model.CustomUserDetails;
-import com.bandmate.studio.dto.AvailableTimesResponseDTO;
 import com.bandmate.studio.dto.CancelReservationRequestDTO;
 import com.bandmate.studio.dto.CancelReservationResponseDTO;
 import com.bandmate.studio.dto.MyReservationResponseDTO;
 import com.bandmate.studio.dto.ReservationDetailResponseDTO;
-import com.bandmate.studio.dto.ReservationRequestDTO;
-import com.bandmate.studio.dto.ReservationResponseDTO;
 import com.bandmate.studio.dto.StatisticsResponseDTO;
 import com.bandmate.studio.dto.StudioReservationListResponseDTO;
 import com.bandmate.studio.dto.TodayReservationListResponseDTO;
+import com.bandmate.studio.dto.reservation.BookedTimesResponseDTO;
+import com.bandmate.studio.dto.reservation.ReservationRequestDTO;
+import com.bandmate.studio.dto.reservation.ReservationResponseDTO;
 import com.bandmate.studio.service.ReservationService;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -32,31 +32,31 @@ import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 @RestController
-@RequestMapping("/api/studio")
+@RequestMapping("/api/studio/reservation")
 public class ReservationController {
 
     private final ReservationService reservationService;
 
     /**
      * 예약 가능 시간 조회
-     * GET /api/studio/rooms/{roomSn}/available-times?date=2025-11-19
+     * GET /api/studio/room/{roomSn}/times?date=2025-11-19
      */
-    @GetMapping("/rooms/{roomSn}/available-times")
-    public ResponseEntity<ApiResponse<AvailableTimesResponseDTO>> getAvailableTimes(
+    @GetMapping("/{roomSn}/times")
+    public ResponseEntity<ApiResponse<BookedTimesResponseDTO>> getBookedTimes(
             @PathVariable Long roomSn,
             @RequestParam String date,
             HttpServletRequest request) {
         
-        AvailableTimesResponseDTO responseDTO = reservationService.getAvailableTimes(roomSn, date);
+        BookedTimesResponseDTO responseDTO = reservationService.getBookedTimes(roomSn, date);
         
         return ResponseEntity.ok(ApiResponse.success(responseDTO, request.getRequestURI()));
     }
 
     /**
-     * 예약 등록
-     * POST /api/studio/reservations
+     * 예약 생성
+     * POST /api/studio/reservation/create
      */
-    @PostMapping("/reservations")
+    @PostMapping("/create")
     public ResponseEntity<ApiResponse<ReservationResponseDTO>> createReservation(
             @RequestBody ReservationRequestDTO requestDTO,
             @AuthenticationPrincipal CustomUserDetails userDetails,
