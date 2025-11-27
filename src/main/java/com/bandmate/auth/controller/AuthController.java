@@ -120,7 +120,7 @@ public class AuthController {
 		return ResponseEntity.ok("비밀번호 재설정 이메일을 발송했습니다.");
 	}
 	// 비밀번호 재설정
-	@PatchMapping("reset-password")
+	@PatchMapping("/reset-password")
 	public ResponseEntity<?> resetPassword(@RequestBody @Valid ResetPassword resetPassword){
 		authService.resetPassword(resetPassword);
 		return ResponseEntity.ok("비밀번호가 성공적으로 재설정되었습니다.");
