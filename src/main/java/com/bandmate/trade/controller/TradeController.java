@@ -52,7 +52,13 @@ public class TradeController {
 	public ResponseEntity<ApiResponse<List<TradePostDTO>>> getTradePost(
 			@AuthenticationPrincipal CustomUserDetails userDetails,
 			HttpServletRequest request) {
-		Long mbrId = userDetails.getMemberInfo().getMemberId();
+		
+		
+		Long mbrId = null;
+		if(userDetails != null) {
+			mbrId = userDetails.getMemberInfo().getMemberId();
+		}
+				
 		List<TradePostDTO> trades = tradeService.getTrades(mbrId); 
 		
 		return ResponseEntity.ok(ApiResponse.success(trades, request.getRequestURI()));

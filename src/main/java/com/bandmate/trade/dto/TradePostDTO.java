@@ -9,7 +9,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class TradePostDTO {
     
-    private Long tradeNO;
+    private Long tradeNo;
     private Long postNO;
     private String dealAreaCode; 
     private String dealTypeCode; 
@@ -19,5 +19,6 @@ public class TradePostDTO {
     private String creationDate;
     private String writerNickname;
     private String BBSTitle;
-    private String modelName; 
+    private String modelName;
+    private String carouselPath;
 }

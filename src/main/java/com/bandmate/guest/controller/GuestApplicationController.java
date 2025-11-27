@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.bandmate.common.response.ApiResponse;
 import com.bandmate.guest.dto.GuestApplicationRequestDTO;
 import com.bandmate.guest.dto.GuestApplicationResponseDTO;
+import com.bandmate.guest.dto.GuestResponseDTO;
 import com.bandmate.guest.service.GuestApplicationService;
 import com.bandmate.security.model.CustomUserDetails;
 
@@ -27,11 +28,10 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @RequiredArgsConstructor
 @RestController
-@RequestMapping("/api/guest")
+@RequestMapping("/api/guest")  // ✅ 기본 경로
 public class GuestApplicationController {
 
     private final GuestApplicationService applicationService;
-    
 
     // 1. 게스트 가입 신청
     @PostMapping("/{guestRecruitmentPostNo}/apply")
@@ -42,38 +42,78 @@ public class GuestApplicationController {
             HttpServletRequest request) {
 
         requestDTO.setGuestRecruitmentPostNo(guestRecruitmentPostNo);
-        GuestApplicationResponseDTO response = applicationService.applyForGuest(requestDTO, userDetails.getMemberInfo().getMemberId());
+        GuestApplicationResponseDTO response = applicationService.applyForGuest(
+            requestDTO, 
+            userDetails.getMemberInfo().getMemberId()
+        );
 
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.created(response, request.getRequestURI()));
     }
 
     // 2. 게스트 신청 목록 조회 (모집글 작성자용)
+    // ✅ URL: /api/guest/my/45
     @GetMapping("/my/{guestRecruitmentPostNo}")
     public ResponseEntity<ApiResponse<List<GuestApplicationResponseDTO>>> getApplications(
             @AuthenticationPrincipal CustomUserDetails userDetails,
-            @PathVariable(name="guestRecruitmentPostNo") Long guestRecruitmentPostNo,
+            GuestApplicationResponseDTO responseDTO,
             HttpServletRequest request) {
-    	Long memberId = userDetails.getMemberInfo().getMemberId();
-    	List<GuestApplicationResponseDTO> responseList = applicationService.getApplicationsByGuestPostNo(guestRecruitmentPostNo,memberId);
-    	
-    	
- 
-        return ResponseEntity.ok(ApiResponse.success(responseList,request.getRequestURI()));
+        
+        Long memberId = userDetails.getMemberInfo().getMemberId();
+        Long guestRecruitmentPostNo = responseDTO.getGuestRecruitmentPostNo();
+        List<GuestApplicationResponseDTO> responseList = 
+            applicationService.getApplicationsByGuestPostNo(guestRecruitmentPostNo , memberId);
+
+        return ResponseEntity.ok(ApiResponse.success(responseList, request.getRequestURI()));
     }
 
-    // 3. 내 게스트 신청 내역 조회 (내가 쓴 글)
-    @GetMapping("/applications/my")
+    // 3. 내 게스트 신청 내역 조회 (신청자용 - 내가 게스트로 지원한 내역)
+    @GetMapping("/applications/my") 
     public ResponseEntity<ApiResponse<List<GuestApplicationResponseDTO>>> getMyApplications(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             HttpServletRequest request) {
-
+        
+        Long memberId = userDetails.getMemberInfo().getMemberId();
+        
         return ResponseEntity.ok(ApiResponse.success(
-                applicationService.getMyApplications(userDetails.getMemberInfo().getMemberId()), 
+                applicationService.getMyApplications(memberId), 
                 request.getRequestURI()));
     }
 
-    // 4. 게스트 신청 승인
+    
+    @GetMapping("/my-status/{guestRecruitmentPostNo}")
+    public ResponseEntity<ApiResponse<GuestApplicationResponseDTO>> getMyApplication(
+            @PathVariable Long guestRecruitmentPostNo,
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            HttpServletRequest request) {
+        
+        Long memberId = userDetails.getMemberInfo().getMemberId();
+        
+        // 이미 만들어둔 Service/Mapper 기능을 여기서 호출해서 재사용!
+        GuestApplicationResponseDTO myApplication = 
+            applicationService.getMyApplicationByPostNo(guestRecruitmentPostNo, memberId);
+        
+        return ResponseEntity.ok(
+            ApiResponse.success(myApplication, request.getRequestURI())
+        );
+    }
+    
+    // 내가 작성한 게스트 모집글 목록 조회
+    @GetMapping("/posts/my")
+    public ResponseEntity<ApiResponse<List<GuestResponseDTO>>> getMyRecruitmentPosts(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            HttpServletRequest request) {
+        
+        Long memberId = userDetails.getMemberInfo().getMemberId();
+        
+        // Service도 GuestResponseDTO를 반환하도록 변경됨
+        List<GuestResponseDTO> responseList = 
+            applicationService.getMyRecruitmentPosts(memberId);
+
+        return ResponseEntity.ok(ApiResponse.success(responseList, request.getRequestURI()));
+    }
+
+    // 5. 게스트 신청 승인
     @PutMapping("/application/{guestAplyId}/accept")
     public ResponseEntity<ApiResponse<Void>> acceptApplication(
             @PathVariable Long guestAplyId,
@@ -84,7 +124,7 @@ public class GuestApplicationController {
         return ResponseEntity.ok(ApiResponse.success(null, "신청이 승인되었습니다."));
     }
 
-    // 5. 게스트 신청 거절
+    // 6. 게스트 신청 거절
     @PutMapping("/application/{guestAplyId}/reject")
     public ResponseEntity<ApiResponse<Void>> rejectApplication(
             @PathVariable Long guestAplyId,
@@ -95,7 +135,7 @@ public class GuestApplicationController {
         return ResponseEntity.ok(ApiResponse.success(null, "신청이 거절되었습니다."));
     }
 
-    // 6. 게스트 신청 취소
+    // 7. 게스트 신청 취소
     @DeleteMapping("/application/{guestAplyId}/cancel")
     public ResponseEntity<ApiResponse<Void>> cancelApplication(
             @PathVariable Long guestAplyId,

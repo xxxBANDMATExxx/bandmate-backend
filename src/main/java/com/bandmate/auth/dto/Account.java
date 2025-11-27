@@ -26,13 +26,16 @@ public class Account{
     // 정규식을 추가하여 복잡도(영문, 숫자, 특수문자 조합)를 강제할 수도 있습니다.
     // @Pattern(regexp = "^(?=.*[A-Za-z])(?=.*\\d)(?=.*[@$!%*#?&])[A-Za-z\\d@$!%*#?&]{8,}$")
     private String memberPassword;
+    
+    // 비밀번호 재확인
+    private String passwordConfirm;
 
     @NotBlank(message = "닉네임은 필수 입력값입니다.")
     @Size(min = 2, max = 10, message = "닉네임은 2자 이상 10자 이하로 입력해주세요.")
-    private String nickname;
+    private String memberNickname;
 
     @NotBlank(message = "생년월일은 필수 입력값입니다.")
     @Pattern(regexp = "^\\d{4}-\\d{2}-\\d{2}$", message = "생년월일 형식이 올바르지 않습니다. (YYYY-MM-DD)")
-    private String birthDate;
+    private String memberBirthDate;
 
 }

@@ -29,11 +29,17 @@
 			,MBR_PSWD
 			,NKNM
 			,BRDT
+			,MBR_GRD_CD
+			,WHDWL_YN
+			,JOIN_DT
 		) VALUES (
 			 #{memberEmail}
 			,#{memberPassword}
-			,#{nickname}
-			,#{birthDate}
+			,#{memberNickname}
+			,#{memberBirthDate}
+			,'grade_02'
+			,'N'
+			,NOW()
 		);
 	</insert>
 
