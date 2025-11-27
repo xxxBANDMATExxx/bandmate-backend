@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.bandmate.common.response.ApiResponse;
 import com.bandmate.security.model.CustomUserDetails;
+import com.bandmate.studio.dto.studio.RoomResponseDTO;
 import com.bandmate.studio.dto.studio.StudioRequestDTO;
 import com.bandmate.studio.dto.studio.StudioResponseDTO;
 import com.bandmate.studio.service.StudioService;
@@ -128,6 +129,19 @@ public class StudioController {
 	    
 	    String message = isTemp ? "임시저장이 수정되었습니다." : "스튜디오가 수정되었습니다.";
 	    return ResponseEntity.ok(ApiResponse.success(responseDTO, message));
+	}
+	
+	/**
+	 * 단일 방 정보 조회
+	 */
+	@GetMapping("/room/{roomSn}")
+	public ResponseEntity<ApiResponse<RoomResponseDTO>> getRoom(
+	        @PathVariable Long roomSn,
+	        HttpServletRequest request) {
+	    
+		RoomResponseDTO responseDTO = studioService.getRoomById(roomSn);
+	    
+	    return ResponseEntity.ok(ApiResponse.success(responseDTO, request.getRequestURI()));
 	}
 	
 }

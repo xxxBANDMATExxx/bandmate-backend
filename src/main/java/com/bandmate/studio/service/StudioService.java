@@ -328,6 +328,30 @@ public class StudioService {
         return convertToResponseDTO(studioSn);
     }
     
+    /**
+     * 단일 방 정보 조회
+     */
+	public RoomResponseDTO getRoomById(Long roomSn) {
+
+        StudioRoom room = studioMapper.getStudioRoomInfoById(roomSn);
+        
+        List<FileResponseDTO> images = fileService.getFilesByTarget(
+			String.valueOf(room.getRoomSn()), 
+			"STUDIOROOM"
+		);
+
+        return new RoomResponseDTO(
+    		room.getRoomSn(),
+			room.getRoomName(),
+			room.getRoomContent(),
+			room.getArea(),
+			room.getRoomSeparationCode(),
+			room.getHourUnitPrice(),
+			room.getMinimumReservationHourBlock(),
+			images
+		);
+	}
+    
     // ============================================
     // 🔧 Private 공통 메서드들
     // ============================================

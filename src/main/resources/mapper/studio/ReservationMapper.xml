@@ -24,7 +24,7 @@
             #{totalAmount},
             #{reservationStatusCode},
             NOW()
-        )
+        );
     </insert>
 
     <!-- 예약 시간 상세 등록 -->
@@ -39,7 +39,7 @@
             #{reservationSn},
             #{reservationBeginningTime},
             #{reservationEndTime}
-        )
+        );
     </insert>
 
     <!-- 예약 조회 (reservationSn) -->
@@ -58,7 +58,7 @@
             RTRCN_RSN           AS cancelReason,
             FRST_REG_YMD        AS createdDateTime
         FROM RSVT
-        WHERE RSVT_SN = #{reservationSn}
+        WHERE RSVT_SN = #{reservationSn};
     </select>
 
 	<!-- 내 예약 목록 조회 (구매자) -->
@@ -87,7 +87,7 @@
 	    <if test="endDate != null and endDate != ''">
 	        AND RSVT_YMD &lt;= #{endDate}
 	    </if>
-	    ORDER BY RSVT_YMD DESC, RSVT_SN DESC
+	    ORDER BY RSVT_YMD DESC, RSVT_SN DESC;
 	</select>
 
     <!-- 예약 시간 상세 목록 조회 -->
@@ -101,7 +101,7 @@
             RSVT_END_TM     AS reservationEndTime
         FROM RSVTTMEDTL
         WHERE RSVT_SN = #{reservationSn}
-        ORDER BY RSVT_BGNG_TM ASC
+        ORDER BY RSVT_BGNG_TM ASC;
     </select>
 
     <!-- 특정 날짜/방의 예약 목록 조회 (취소되지 않은 것만) -->
@@ -118,10 +118,10 @@
             FRST_REG_YMD        AS createdDateTime
         FROM RSVT
         WHERE ROOM_SN = #{roomSn}
-        <if test="reservationDate != null and reservationDate != ''">
+        <if test="reservationDate != null">
           AND RSVT_YMD = #{reservationDate}
          </if>
-          AND RSVT_STTS_CD != 'rsvt_stts_02'
+		AND RSVT_STTS_CD IN ('rsvt_stts_01', 'rsvt_stts_02');
     </select>
 
 	<select id="getReservationByOrderId" parameterType="string" 
@@ -156,7 +156,7 @@
         <foreach collection="reservationSns" item="reservationSn" open="(" separator="," close=")">
             #{reservationSn}
         </foreach>
-        ORDER BY RSVT_BGNG_TM ASC
+        ORDER BY RSVT_BGNG_TM ASC;
     </select>
 
 </mapper>

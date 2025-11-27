@@ -1,4 +1,4 @@
-package com.bandmate.studio.dto;
+package com.bandmate.studio.dto.reservation;
 
 import java.util.List;
 
@@ -6,7 +6,9 @@ import lombok.Data;
 
 @Data
 public class ReservationRequestDTO {
-    private Long roomSn;
-    private String reservationDate;  // "2025-11-19" 형식
+    
+	private Long roomSn;
+    private String reservationDate;
     private List<TimeBlockRequestDTO> timeBlocks;
+    
 }
