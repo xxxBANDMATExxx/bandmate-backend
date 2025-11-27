@@ -1,4 +1,4 @@
-package com.bandmate.studio.dto;
+package com.bandmate.studio.dto.studio;
 
 import java.sql.Time;
 import java.util.List;

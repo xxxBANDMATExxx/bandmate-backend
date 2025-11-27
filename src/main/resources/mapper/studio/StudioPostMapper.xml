@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+  PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.bandmate.studio.mapper.StudioPostMapper">
+
+	<resultMap id="studioPostDetailMap" type="com.bandmate.studio.dto.studioPost.StudioPostResponseDTO">
+	    
+	    <id column="POST_NO" property="postNo"/>
+	    <result column="POST_TTL" property="postTitle"/>
+	    <result column="POST_CN" property="postContent"/>
+	    <result column="FRST_REG_DT" property="firstRegistrationDate"/>
+	    <result column="INQ_CNT" property="inquiryCount"/>
+	    
+	    <result column="WRTR_MBR_ID" property="writerMemberId"/>
+	    <result column="NKNM" property="writerMemberNickname"/>
+	    <result column="PROFILE_IMG_URL" property="writerProfileImageUrl"/>
+	    
+	    <result column="STUDIO_SN" property="studioSn"/>
+	    <result column="STUDIO_NM" property="studioName"/>
+	    <result column="STUDIO_TELNO" property="studioTelephoneNumber"/>
+	    <result column="STUDIO_ADDR" property="studioAddress"/>
+	    <result column="STUDIO_DTL_ADDR" property="studioDetailAddress"/>
+	    <result column="BGNG_TM" property="studioBeginningTime"/>
+	    <result column="END_TM" property="studioEndTime"/>
+	    <result column="REGION_NM" property="regionName"/>
+	    
+	    <collection property="facilities" ofType="com.bandmate.studio.dto.studioPost.StudioPostResponseDTO$FacilityInfo">
+	        <result column="FCLT_CODE" property="code"/>
+	        <result column="FCLT_NAME" property="name"/>
+	    </collection>
+	    
+	</resultMap>
+
+    <!-- COMTNBBS 게시글 등록 -->
+    <insert id="writePost" parameterType="com.bandmate.studio.entity.CommonBoard"
+    useGeneratedKeys="true" keyProperty="postNo" keyColumn="POST_NO">
+        /* 게시글 등록 */
+        INSERT INTO COMTNBBS (
+            POST_TTL,
+            POST_CN,
+            WRTR_MBR_ID,
+            BBS_SE_CD,
+            FRST_REG_DT
+        ) VALUES (
+            #{postTitle},
+            #{postContent},
+            #{writerMemberId},
+            #{boardSeparationCode},
+            NOW()
+        );
+    </insert>
+
+    <!-- STUDIOBBS 등록 -->
+    <insert id="writeStudioBbs" parameterType="com.bandmate.studio.entity.StudioBoard">
+        /* 스튜디오 게시글 등록 */
+        INSERT INTO STUDIOBBS (
+            POST_NO,
+            STUDIO_SN,
+            RSVT_PSBL_BGNG_TM,
+            RSVT_PSBL_END_TM
+        ) VALUES (
+            #{postNo},
+            #{studioSn},
+            #{reservationBeginningTime},
+            #{reservationEndTime}
+        );
+    </insert>
+	
+	<!-- 스튜디오 게시글 목록 조회 -->
+	<select id="getStudioPosts" parameterType="com.bandmate.studio.dto.studioPost.StudioPostsRequestDTO"
+	resultType="com.bandmate.studio.dto.studioPost.StudioPostsResponseDTO">
+	    /* 스튜디오 게시글 목록 조회 */
+	    SELECT
+	        cbs.POST_NO       AS postNo,
+	        cbs.POST_TTL      AS postTitle,
+	        m.NKNM            AS nickname,
+	        cbs.BBS_SE_CD     AS boardSeparationCode,
+	        cd.COMTN_CD_NM    AS boardSeparationName,
+	        cbs.FRST_REG_DT   AS firstRegistrationDate,
+	        sbs.STUDIO_SN     AS studioSn,
+	        s.REGION_CD       AS regionCode,
+	        rc.COMTN_CD_NM    AS regionName
+	    FROM COMTNBBS cbs
+	    INNER JOIN STUDIOBBS sbs ON cbs.POST_NO = sbs.POST_NO
+	    INNER JOIN STUDIO s ON sbs.STUDIO_SN = s.STUDIO_SN
+	    INNER JOIN MBR m ON cbs.WRTR_MBR_ID = m.MBR_ID
+	    INNER JOIN COMTNCD rc ON s.REGION_CD = rc.COMTN_CD
+	    INNER JOIN COMTNCD cd ON cbs.BBS_SE_CD = cd.COMTN_CD
+	    WHERE 1=1
+	    <if test="searchType != null and keyword != null and keyword != ''">
+	        <choose>
+	            <when test="searchType == 'all'">
+	                AND (cbs.POST_TTL LIKE CONCAT('%', #{keyword}, '%')
+	                     OR cbs.POST_CN LIKE CONCAT('%', #{keyword}, '%')
+	                     OR m.NKNM LIKE CONCAT('%', #{keyword}, '%'))
+	            </when>
+	            <when test="searchType == 'title'">
+	                AND cbs.POST_TTL LIKE CONCAT('%', #{keyword}, '%')
+	            </when>
+	            <when test="searchType == 'writer'">
+	                AND m.NKNM LIKE CONCAT('%', #{keyword}, '%')
+	            </when>
+	        </choose>
+	    </if>
+	    <if test="type != null and type != ''">
+	        AND cbs.BBS_SE_CD = #{type}
+	    </if>
+	    <if test="regionList != null and regionList.size() > 0">
+	        AND (
+	        <foreach collection="regionList" item="code" separator=" OR ">
+	            s.REGION_CD LIKE CONCAT(#{code}, '%')
+	        </foreach>
+	        )
+	    </if>
+	    ORDER BY cbs.FRST_REG_DT DESC;
+	</select>
+
+	<!-- 게시글 기본 정보 (rooms, facilityNames 제외) -->
+	<select id="getStudioPostDetail" parameterType="long" resultMap="studioPostDetailMap">
+	    /* 스튜디오 게시글 상세 정보 조회 */
+		SELECT 
+		        /* 게시글/작성자/스튜디오 기본 정보 */
+		        BBS.POST_NO                      AS POST_NO,
+		        BBS.POST_TTL                     AS POST_TTL,
+		        BBS.POST_CN                      AS POST_CN,
+		        BBS.FRST_REG_DT                  AS FRST_REG_DT,
+		        BBS.INQ_CNT                      AS INQ_CNT,
+		        BBS.WRTR_MBR_ID                  AS WRTR_MBR_ID,
+		        MBR.NKNM                         AS NKNM,
+		        CF.FILE_PATH                     AS PROFILE_IMG_URL,
+		        S.STUDIO_SN                      AS STUDIO_SN,
+		        S.STUDIO_NM                      AS STUDIO_NM,
+		        S.STUDIO_TELNO                   AS STUDIO_TELNO,
+		        S.STUDIO_ADDR                    AS STUDIO_ADDR,
+		        S.STUDIO_DTL_ADDR                AS STUDIO_DTL_ADDR,
+		        TIME_FORMAT(S.STUDIO_BGNG_TM, '%H:%i') AS BGNG_TM,
+		        TIME_FORMAT(S.STUDIO_END_TM, '%H:%i')  AS END_TM,
+		        REGION_CD.COMTN_CD_NM            AS REGION_NM,
+		        
+		        /* 시설 정보 (Collection 매핑용 컬럼) */
+		        SF.STUDIO_FCLT_CD                AS FCLT_CODE,
+		        FCLT_CD.COMTN_CD_NM              AS FCLT_NAME    
+	        FROM STUDIOBBS SB
+		    INNER JOIN COMTNBBS BBS ON SB.POST_NO = BBS.POST_NO
+		    INNER JOIN STUDIO S ON SB.STUDIO_SN = S.STUDIO_SN
+		    INNER JOIN MBR ON BBS.WRTR_MBR_ID = MBR.MBR_ID
+		    LEFT JOIN COMTNFILE CF ON MBR.PROFILE_FILE_IDX = CF.FILE_IDX
+		    LEFT JOIN COMTNCD REGION_CD ON S.REGION_CD = REGION_CD.COMTN_CD
+		    
+		    /* 시설 정보 JOIN 추가 */
+		    LEFT JOIN STUDIOFCLT SF ON S.STUDIO_SN = SF.STUDIO_SN
+		    LEFT JOIN COMTNCD FCLT_CD ON SF.STUDIO_FCLT_CD = FCLT_CD.COMTN_CD
+		    
+		    WHERE BBS.POST_NO = #{postNo}
+		      AND S.STUDIO_STTS_CD = 'studio_status_01'
+		    ORDER BY
+		        BBS.POST_NO, SF.STUDIO_FCLT_SN;
+	</select>
+	
+</mapper>
