@@ -73,26 +73,52 @@
     </select>
 
     <!-- resultType에 풀 패키지 경로 명시 -->
-    <select id="getApplicationsByGuestPostNo" resultType="com.bandmate.guest.dto.GuestApplicationResponseDTO">
-        SELECT
-            T1.GUEST_APLY_ID, T1.MBR_ID, T1.JOIN_STTS_CD, T1.GUEST_APLY_YMD,
-            T2.NKNM AS applicantNickname, T2.PROFILE_FILE_IDX AS applicantProfileImg
-        FROM GUESTAPLY T1
-        JOIN MBR T2 ON T1.MBR_ID = T2.MBR_ID
-        WHERE T1.GUEST_RCRMT_POST_NO = #{guestRecruitmentPostNo}
-        ORDER BY T1.GUEST_APLY_YMD DESC
-    </select>
+	<select id="getMyApplicationByPostNo" resultType="com.bandmate.guest.dto.GuestApplicationResponseDTO">
+	    SELECT
+	        T1.GUEST_APLY_ID        AS guestAplyId,
+	        T1.GUEST_RCRMT_POST_NO  AS guestRecruitmentPostNo,
+	        T1.MBR_ID               AS mbrId,
+	        T1.JOIN_STTS_CD         AS joinSttsCd,
+	        T1.GUEST_APLY_YMD       AS guestAplyYmd,
+	        T1.GUEST_APLY_CN        AS guestAplyCn,
+	        
+	        T2.NKNM                 AS applicantNickname,
+	        T2.PROFILE_FILE_IDX     AS applicantProfileImg,
+	        
+	        T4.POST_TTL             AS postTitle,
+	        
+	        T3.ACT_YMD              AS actYmd,
+	        T3.AREA_CD              AS areaCd
+	        
+	    FROM GUESTAPLY T1
+	    JOIN MBR T2 ON T1.MBR_ID = T2.MBR_ID
+	    JOIN GUESTRCRMTBBS T3 ON T1.GUEST_RCRMT_POST_NO = T3.GUEST_RCRMT_POST_NO
+	    JOIN COMTNBBS T4 ON T3.POST_NO = T4.POST_NO
+	    WHERE T1.GUEST_RCRMT_POST_NO = #{guestRecruitmentPostNo}
+	      AND T1.MBR_ID = #{mbrId}
+	    LIMIT 1
+	</select>
     
-    <!-- resultType에 풀 패키지 경로 명시 -->
+    <!-- 내가 작성한 글 조회 -->
     <select id="getMyApplications" resultType="com.bandmate.guest.dto.GuestApplicationResponseDTO">
         SELECT
-            T1.GUEST_APLY_ID, T1.MBR_ID, T1.JOIN_STTS_CD, T1.GUEST_APLY_YMD,
-            T2.NKNM AS applicantNickname, T2.PROFILE_FILE_IDX AS applicantProfileImg
-        FROM GUESTAPLY T1
-        JOIN MBR T2 ON T1.MBR_ID = T2.MBR_ID
-        WHERE T1.MBR_ID = #{mbrId}
-        ORDER BY T1.GUEST_APLY_YMD DESC
-    </select>
+        	T1.GUEST_APLY_ID        AS guestAplyId,
+       		T1.GUEST_RCRMT_POST_NO  AS guestRecruitmentPostNo,
+        	T1.MBR_ID               AS mbrId,
+        	T1.JOIN_STTS_CD         AS joinSttsCd,
+        	T1.GUEST_APLY_YMD       AS guestAplyYmd,
+        	T1.GUEST_APLY_CN        AS guestAplyCn,
+        	-- ✅ 신청자 정보 (MBR)
+        	T2.NKNM                 AS applicantNickname,
+        	T2.PROFILE_FILE_IDX     AS applicantProfileImg,
+	        T3.POST_TTL AS postTitle
+	    FROM GUESTAPLY T1
+	    JOIN MBR T2 ON T1.MBR_ID = T2.MBR_ID
+	    JOIN GUESTRCRMTBBS T4 ON T1.GUEST_RCRMT_POST_NO = T4.GUEST_RCRMT_POST_NO
+	    JOIN COMTNBBS T3 ON T4.POST_NO = T3.POST_NO
+	    WHERE T1.MBR_ID = #{mbrId}
+	    ORDER BY T1.GUEST_APLY_YMD DESC
+	  </select>
 
     <!-- 
         ==================================================
@@ -121,5 +147,26 @@
         DELETE FROM GUESTAPLY
         WHERE GUEST_APLY_ID = #{guestAplyId}
     </delete>
+    
+    <select id="getMyRecruitmentPosts" resultType="com.bandmate.guest.dto.GuestResponseDTO">
+        SELECT 
+            T1.GUEST_RCRMT_POST_NO  AS guestRecruitmentPostNo,
+            T2.POST_TTL             AS postTitle,
+            T1.ACT_YMD              AS actYmd,
+            <![CDATA[
+            CASE 
+                WHEN T1.act_ymd < NOW() THEN '마감'
+                ELSE '모집중' 
+            END                     AS status,
+            ]]>
+            (SELECT COMTN_CD_NM 
+               FROM COMTNCD 
+              WHERE COMTN_CD = T1.AREA_CD) AS provinceName
+              
+        FROM GUESTRCRMTBBS T1
+        JOIN COMTNBBS T2 ON T1.POST_NO = T2.POST_NO
+        WHERE T2.WRTR_MBR_ID = #{mbrId}      -- 작성자 ID와 일치하는 글 찾기
+        ORDER BY T1.GUEST_RCRMT_POST_NO DESC
+    </select>
 
 </mapper>
