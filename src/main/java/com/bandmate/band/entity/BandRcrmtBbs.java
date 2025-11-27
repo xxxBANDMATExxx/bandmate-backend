@@ -27,6 +27,7 @@ public class BandRcrmtBbs {
     private String prfEndAgeCd;         // 종료 연령대 코드
     private String areaCd;              // 지역 코드
     private String sexdstnCd;           // 성별 코드
+    private Integer inqCnt;  // 조회수
     private String useYn;               // 사용 여부 (Y/N)
     
     // COMTNBBS 테이블 필드 (JOIN용)

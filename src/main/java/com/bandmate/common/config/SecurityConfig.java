@@ -5,6 +5,7 @@ import java.util.Arrays;
 import org.springframework.boot.autoconfigure.security.servlet.PathRequest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -46,6 +47,7 @@ public class SecurityConfig {
 			,"/api/auth/reset-password"
 			,"/api/trade/**"
 			,"/attachment/**"
+			,"/band/**"
 	};
 	
 	private final JwtAuthenticationFilter jwtAuthenticationFilter; 
@@ -67,6 +69,7 @@ public class SecurityConfig {
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))  // CORS 설정
             .authorizeHttpRequests(auth -> auth
             	.requestMatchers(PERMIT_REQUSET_URI).permitAll()
+            	.requestMatchers(HttpMethod.GET, "/band/**", "/api/band/**").permitAll()
             	.requestMatchers("/api/auth/logout").authenticated()
                 .anyRequest().authenticated()  // 허용된 주소외에는 인증설정	
             )
