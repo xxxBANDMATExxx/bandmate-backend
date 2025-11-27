@@ -84,6 +84,7 @@
            ,B.POST_TTL              AS BBSTitle
            ,B.FRST_REG_DT           AS creationDate
            ,M.NKNM                  AS writerNickname
+           ,CF.FILE_PATH            AS carouselPath      
         FROM
             TRADEBBS T
         INNER JOIN 
@@ -94,7 +95,10 @@
         	MBR M 
         ON
         	B.WRTR_MBR_ID = M.MBR_ID
-        
+        LEFT JOIN COMTNFILEREL CFR ON T.POST_NO = CFR.TRGT_TYPE_ID AND CFR.TBL_NM = 'TRADEBBS'
+        LEFT JOIN COMTNFILE CF ON CFR.FILE_IDX = CF.FILE_IDX
+        GROUP BY
+            T.TRADE_POST_NO, B.POST_TTL, B.FRST_REG_DT, M.NKNM, T.POST_NO
         ORDER BY
             T.TRADE_POST_NO DESC
     </select>
@@ -143,7 +147,7 @@
             #{postContent},
             #{memberId},
             'bbs_se_cd_10'
-        );
+        )
     </insert>
     
     <insert id="insertTradePost" parameterType="com.bandmate.trade.dto.TradeRequestDTO">
@@ -161,7 +165,7 @@
             #{dealAreaCd},
             #{dealTypeCd},
             #{modelName}
-        );
+        )
     </insert>
 	
 	<delete id="deleteTradePost" parameterType="long">
