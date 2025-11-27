@@ -48,8 +48,8 @@ public class AuthService {
 		var saveAccount = Account.builder()
 								 .memberEmail(account.getMemberEmail())
 								 .memberPassword(passwordEncoder.encode(password))
-								 .nickname(account.getNickname())
-								 .birthDate(account.getBirthDate())
+								 .memberNickname(account.getMemberNickname())
+								 .memberBirthDate(account.getMemberBirthDate())
 								 .build();
 		memberMapper.saveAccount(saveAccount);
 		

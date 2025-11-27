@@ -35,7 +35,7 @@ public enum GroupCode {
 
     // 지역/게시글/거래 관련 그룹
     REGION("comm_group_06", "활동 지역 코드"),
-    MUSIC_GENRE("comm_group_07", "음악 장르 코드"),
+    GENRE("comm_group_07", "음악 장르 코드"),
     POST_TYPE("comm_group_15", "게시글 구분 코드"),
     INSTRUMENT_TYPE("comm_group_16", "중고악기 종류 코드"),
     INSTRUMENT_TRADE_TYPE("comm_group_17", "중고악기 타입 코드"),
