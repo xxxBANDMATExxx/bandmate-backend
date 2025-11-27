@@ -19,7 +19,7 @@
             T2.INQ_CNT                  AS viewCount,
             T2.FRST_REG_DT              AS firstRegDate,
             T2.WRTR_MBR_ID              AS writerMbrId,
-            T2.MBR_EML                  AS writerEmail,
+            T3.MBR_EML                  AS writerEmail,
             
             /* MBR */
             T3.NKNM                     AS writerNickname,
@@ -126,7 +126,7 @@
     
     <!-- 4-1. COMTNBBS 등록 (컬럼명 수정됨, DEL_YN 제거) -->
     <insert id="writeComtnBbs" parameterType="com.bandmate.guest.entity.GuestRcrmtBbs" 
-            useGeneratedKeys="true" keyProperty="postNO">
+            useGeneratedKeys="true" keyProperty="postNo">
         INSERT INTO COMTNBBS (
             BBS_SE_CD, POST_TTL, POST_CN, WRTR_MBR_ID, 
             INQ_CNT, FRST_REG_DT
@@ -167,7 +167,7 @@
         SET POST_TTL = #{postTitle},
             POST_CN = #{postContent},
             LAST_MDFCN_DT = NOW()
-        WHERE POST_NO = #{postNO}
+        WHERE POST_NO = #{postNo}
     </update>
 
     <update id="editGuestRcrmtBbs" parameterType="com.bandmate.guest.entity.GuestRcrmtBbs">
@@ -197,7 +197,7 @@
     <!-- 중요: DDL에 DEL_YN 컬럼이 없으므로 DELETE 문으로 변경함 -->
     <delete id="deleteComtnBbs">
         DELETE FROM COMTNBBS 
-        WHERE POST_NO = #{postNO}
+        WHERE POST_NO = #{postNo}
     </delete>
 
 </mapper>
