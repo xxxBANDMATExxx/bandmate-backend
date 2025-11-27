@@ -33,21 +33,12 @@ import lombok.RequiredArgsConstructor;
 public class SecurityConfig {
 	
 	private static String[] PERMIT_REQUSET_URI = {
-			 "/api/auth/join"
-			,"/api/login"
-			,"/api/auth/login"
-			,"/api/reissue"
-			,"/mapper/**"
-			,"/api/band/**"
-			,"/api/performance/**"
-			,"/performance/**"
-			,"/api/studio/**"
-			,"/api/guest/**"
-			,"/api/auth/password-reset-request"
-			,"/api/auth/reset-password"
-			,"/api/trade/**"
-			,"/attachment/**"
-			,"/band/**"
+			"/api/auth/**",
+			"/api/login",
+			"/api/reissue",
+			"/attachment/**",
+			"api/common/**",
+			"api/instequipment/**"
 	};
 	
 	private final JwtAuthenticationFilter jwtAuthenticationFilter; 
@@ -69,7 +60,7 @@ public class SecurityConfig {
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))  // CORS 설정
             .authorizeHttpRequests(auth -> auth
             	.requestMatchers(PERMIT_REQUSET_URI).permitAll()
-            	.requestMatchers(HttpMethod.GET, "/band/**", "/api/band/**").permitAll()
+            	.requestMatchers(HttpMethod.GET,"/api/trade/**", "/api/band/**", "/api/performance/**","/api/studio/**","/api/guest/**").permitAll()
             	.requestMatchers("/api/auth/logout").authenticated()
                 .anyRequest().authenticated()  // 허용된 주소외에는 인증설정	
             )
