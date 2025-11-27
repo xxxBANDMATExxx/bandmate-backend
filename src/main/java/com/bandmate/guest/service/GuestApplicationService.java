@@ -9,6 +9,7 @@ import com.bandmate.exception.CustomException;
 import com.bandmate.exception.ErrorCode;
 import com.bandmate.guest.dto.GuestApplicationRequestDTO;
 import com.bandmate.guest.dto.GuestApplicationResponseDTO;
+import com.bandmate.guest.dto.GuestResponseDTO;
 import com.bandmate.guest.entity.GuestAply;
 import com.bandmate.guest.entity.GuestRcrmtBbs;
 import com.bandmate.guest.entity.RcrmtPositionGuest;
@@ -65,17 +66,17 @@ public class GuestApplicationService {
 
     // 목록 조회
     @Transactional(readOnly = true)
-    public List<GuestApplicationResponseDTO> getApplicationsByGuestPostNo(Long guestRecruitmentPostNo, Long memberId) {
+    public List<GuestApplicationResponseDTO> getApplicationsByGuestPostNo(Long guestRecruitmentPostNo,Long memberId) {
     	// 2. [검증 단계] 게시글 정보 가져오기
     	GuestRcrmtBbs post = guestMapper.getGuestPostById(guestRecruitmentPostNo);
 
         if (post == null) {
-             throw new IllegalArgumentException("존재하지 않는 게시글입니다.");
+             throw new CustomException(ErrorCode.POST_NOT_FOUND);
         }
 
         // 3. [핵심] 로그인한 사람(memberId)과 글 작성자(post.getWriterId)가 같은지 비교
         if (!post.getMbrId().equals(memberId)) {
-            throw new SecurityException("작성자만 신청 내역을 조회할 수 있습니다."); 
+            throw new CustomException(ErrorCode.LOGIN_REQUIRED); 
         }
 
         // 4. 검증 통과 시 목록 반환
@@ -108,6 +109,26 @@ public class GuestApplicationService {
         
         applicationMapper.deleteApplicationPositions(guestAplyId);
         applicationMapper.deleteApplication(guestAplyId);
+    }
+    
+    /**
+     * 특정 게시글에 대한 내 신청 상태 조회
+     */
+    @Transactional(readOnly = true)
+    public GuestApplicationResponseDTO getMyApplicationByPostNo(
+        Long guestRecruitmentPostNo, 
+        Long memberId
+    ) {
+        return applicationMapper.getMyApplicationByPostNo(
+            guestRecruitmentPostNo, 
+            memberId
+        );
+    }
+    
+    // [추가] 내가 쓴 모집글 목록 조회
+    @Transactional(readOnly = true)
+    public List<GuestResponseDTO> getMyRecruitmentPosts(Long memberId) {
+        return applicationMapper.getMyRecruitmentPosts(memberId);
     }
     
 }
