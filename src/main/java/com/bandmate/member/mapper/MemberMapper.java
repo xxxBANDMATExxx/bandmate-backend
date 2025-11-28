@@ -12,6 +12,8 @@ import com.bandmate.member.entity.Member;
 @Mapper
 public interface MemberMapper {
 	
+	// 회원가입시 닉네임 중복확인
+	int findMemberNickname(String memberNickname);
 	// 회원 등록
 	int saveAccount(Account account);
 	
@@ -37,5 +39,4 @@ public interface MemberMapper {
 	
 	// 프로필 파일 ID 업데이트
 	int updateProfileFileId(@Param("memberId") Long memberId, @Param("profileFileId") Long profileFileId);
-
 }
