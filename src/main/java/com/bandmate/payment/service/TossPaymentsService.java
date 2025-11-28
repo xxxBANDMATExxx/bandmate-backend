@@ -13,7 +13,7 @@ import org.springframework.web.client.RestTemplate;
 
 import com.bandmate.common.config.TossPaymentsConfig;
 import com.bandmate.payment.dto.TossCancelResponse;
-import com.bandmate.payment.dto.TossPaymentResponse;
+import com.bandmate.payment.dto.TossPaymentResponseDTO;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -44,7 +44,7 @@ public class TossPaymentsService {
      * @return TossPayments 응답
      * @throws RuntimeException TossPayments API 호출 실패 시
      */
-    public TossPaymentResponse confirmPayment(String paymentKey, String orderId, int amount) {
+    public TossPaymentResponseDTO confirmPayment(String paymentKey, String orderId, int amount) {
         String url = config.getApiUrl() + "/v1/payments/confirm";
         
         // 헤더 설정
@@ -63,11 +63,11 @@ public class TossPaymentsService {
         try {
             log.info("TossPayments 승인 요청: orderId={}, amount={}", orderId, amount);
             
-            ResponseEntity<TossPaymentResponse> response = restTemplate.postForEntity(
-                url, request, TossPaymentResponse.class
+            ResponseEntity<TossPaymentResponseDTO> response = restTemplate.postForEntity(
+                url, request, TossPaymentResponseDTO.class
             );
             
-            TossPaymentResponse tossResponse = response.getBody();
+            TossPaymentResponseDTO tossResponse = response.getBody();
             log.info("TossPayments 승인 성공: paymentKey={}, status={}", 
                      tossResponse.getPaymentKey(), tossResponse.getStatus());
             

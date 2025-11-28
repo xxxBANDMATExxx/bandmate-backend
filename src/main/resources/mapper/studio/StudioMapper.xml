@@ -124,6 +124,27 @@
         WHERE STUDIO_SN = #{studioSn};
     </select>
     
+    
+    <!-- 방 번호로 스튜디오 조회 -->
+    <select id="getStudioInfoByRoomSn" parameterType="long" resultType="com.bandmate.studio.entity.Studio">
+        /* 방 번호로 스튜디오 조회 */
+		SELECT 
+		       s.MBR_ID              AS mbrId,
+		       s.STUDIO_SN           AS studioSn,
+		       s.STUDIO_NM           AS studioName,
+		       s.STUDIO_BGNG_TM      AS studioBeginningTime,
+		       s.STUDIO_END_TM       AS studioEndTime,
+		       s.STUDIO_TELNO        AS studioTelephoneNumber,
+		       s.STUDIO_ADDR         AS studioAddress,
+		       s.STUDIO_DTL_ADDR     AS studioDetailAddress,
+		       s.STUDIO_STTS_CD      AS studioStatusCode
+		  FROM
+		       STUDIO s
+		 INNER JOIN STUDIOROOM sr
+		    ON s.STUDIO_SN = sr.STUDIO_SN
+		 WHERE sr.ROOM_SN = #{roomSn};
+    </select>
+    
     <!-- 스튜디오 방 조회 -->
     <select id="getStudioRoomInfoById" parameterType="long" resultType="com.bandmate.studio.entity.StudioRoom">
         /* 스튜디오 방 조회 */
