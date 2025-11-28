@@ -2,6 +2,7 @@ package com.bandmate.studio.controller;
 
 import java.util.List;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,6 +24,8 @@ import com.bandmate.studio.dto.StatisticsResponseDTO;
 import com.bandmate.studio.dto.StudioReservationListResponseDTO;
 import com.bandmate.studio.dto.TodayReservationListResponseDTO;
 import com.bandmate.studio.dto.reservation.BookedTimesResponseDTO;
+import com.bandmate.studio.dto.reservation.PaymentConfirmRequestDTO;
+import com.bandmate.studio.dto.reservation.PaymentConfirmResponseDTO;
 import com.bandmate.studio.dto.reservation.ReservationRequestDTO;
 import com.bandmate.studio.dto.reservation.ReservationResponseDTO;
 import com.bandmate.studio.service.ReservationService;
@@ -67,7 +70,47 @@ public class ReservationController {
         
         return ResponseEntity.status(201).body(ApiResponse.created(responseDTO, request.getRequestURI()));
     }
-
+    
+    /**
+     * 결제 승인(예약 확정)
+     * POST /api/studio/reservation/confirm
+     */
+    @PostMapping("/confirm")
+    public ResponseEntity<ApiResponse<PaymentConfirmResponseDTO>> confirmPayment(
+            @RequestBody PaymentConfirmRequestDTO request,
+            HttpServletRequest servletRequest) {
+        
+        try {
+            PaymentConfirmResponseDTO response = reservationService.confirmPayment(
+                request.getOrderId(),
+                request.getPaymentKey(),
+                request.getAmount()
+            );
+            
+            return ResponseEntity.ok(
+                ApiResponse.success(response, "결제가 완료되었습니다.")
+            );
+            
+        } catch (IllegalArgumentException e) {
+            // 잘못된 입력 (예약 없음, 금액 불일치 등)
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(ApiResponse.error(400, e.getMessage(), 
+                    servletRequest.getRequestURI()));
+                    
+        } catch (IllegalStateException e) {
+            // 잘못된 상태 (이미 결제 완료 등)
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(ApiResponse.error(400, e.getMessage(), 
+                    servletRequest.getRequestURI()));
+                    
+        } catch (Exception e) {
+            // 기타 오류 (TossPayments API 오류 등)
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(ApiResponse.error(500, "결제 처리 중 오류가 발생했습니다.", 
+                    servletRequest.getRequestURI()));
+        }
+    }    
+    
     /**
      * 예약 상세 조회
      * GET /api/studio/reservations/{reservationSn}

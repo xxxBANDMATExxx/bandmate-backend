@@ -30,6 +30,9 @@ public interface StudioMapper {
 	/** 스튜디오 정보 조회 */
 	Studio getStudioInfoById(Long studioSn);
 	
+	/** 방 번호로 스튜디오 조회 */
+	Studio getStudioInfoByRoomSn(Long roomSn);
+	
 	/** 스튜디오 방 정보 조회 */
 	StudioRoom getStudioRoomInfoById(Long roomSn);
 	
