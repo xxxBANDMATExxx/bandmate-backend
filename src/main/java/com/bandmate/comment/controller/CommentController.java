@@ -1,9 +1,12 @@
 package com.bandmate.comment.controller;
 
+import java.util.List;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -44,7 +47,7 @@ public class CommentController {
 			throw new CustomException(ErrorCode.USER_NOT_FOUND);
 		}
 		
-		CommentResponseDTO responseDTO = commentService.writeComments(postNo,memberId, requestDTO.getCommentContents(), requestDTO.getReplyCommentContents());
+		CommentResponseDTO responseDTO = commentService.writeComments(postNo,memberId, requestDTO.getCommentContents(), requestDTO.getReplyCommentContents(), requestDTO.getParentSn());
 		
 		return ResponseEntity.ok(ApiResponse.success(responseDTO, request.getRequestURI()));
 		
@@ -68,7 +71,7 @@ public class CommentController {
 	}
 	
 	// 대댓글 삭제
-	@DeleteMapping("/{replySn}")
+	@DeleteMapping("/reply/{replySn}")
 	public ResponseEntity<ApiResponse<CommentReplyDTO>> deleteReply(
 			@AuthenticationPrincipal CustomUserDetails userDetails,
 			@PathVariable(name = "replySn") Long replySn,
@@ -82,5 +85,15 @@ public class CommentController {
 		commentService.deleteReply(replySn , memberId);
 		
 		return ResponseEntity.ok(ApiResponse.success(null, request.getRequestURI()));
+	}
+	// 댓글 조회
+	@GetMapping("/post/{postNo}")
+	public ResponseEntity<ApiResponse<List<CommentResponseDTO>>> getComments(
+			HttpServletRequest request,
+	        @PathVariable(name = "postNo") Long postNo) {
+		
+	    List<CommentResponseDTO> comments = commentService.getCommentsByPostNo(postNo);
+	    
+	    return ResponseEntity.ok(ApiResponse.success(comments, request.getRequestURI()));
 	}
 }

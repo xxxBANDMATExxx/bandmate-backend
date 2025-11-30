@@ -11,11 +11,13 @@
         <result property="commentContents" 		column="COMMENT_CONTENTS"/>
         <result property="firstRegisterDate" 	column="FIRST_REGISTER_DATE"/>
         <result property="deleteYesNo" 			column="DELETE_YES_NO"/>
+        <result property="memberNickname" 		column="WRITER_NICKNAME"/>
         
         <collection property="replies" ofType="com.bandmate.comment.dto.CommentReplyDTO">
             <id property="replySn" 					column="REPLY_SN"/>
             <result property="parentSn" 			column="REPLY_COMMENT_SN"/>
             <result property="memberId" 			column="REPLY_WRTR_MBR_ID"/>
+            <result property="memberNickname" 		column="REPLY_WRITER_NICKNAME"/>
             <result property="replyContents" 		column="REPLY_CONTENTS"/>
             <result property="firstRegisterDate"	column="REPLY_FRST_REG_DT"/>
             <result property="deleteYesNo" 			column="REPLY_USE_YN"/>
@@ -31,11 +33,15 @@
         INSERT INTO COMTNCOMMENT (
             POST_NO, 
             WRTR_MBR_ID, 
-            COMMENT_CN
+            COMMENT_CN,
+            FRST_REG_DT,
+            USE_YN
         ) VALUES (
             #{postNo}, 
             #{memberId}, 
-            #{commentContents}
+            #{commentContents},
+            NOW(),
+            'Y'
         )
     </insert>
 
@@ -45,11 +51,15 @@
         INSERT INTO COMTNREPLY (
             COMMENT_SN, 
             WRTR_MBR_ID, 
-            REPLY_CN
+            REPLY_CN,
+            FRST_REG_DT,
+            USE_YN
         ) VALUES (
             #{commentSn}, 
             #{memberId}, 
-            #{replyCommentContents}
+            #{replyCommentContents},
+            NOW(),
+            'Y'
         )
     </insert>
 
@@ -63,20 +73,54 @@
             C.COMMENT_CN AS COMMENT_CONTENTS,
             C.FRST_REG_DT AS FIRST_REGISTER_DATE,
             C.USE_YN AS DELETE_YES_NO,
+            M1.NKNM AS WRITER_NICKNAME,
             R.REPLY_SN AS REPLY_SN,
             R.COMMENT_SN AS REPLY_COMMENT_SN,
             R.WRTR_MBR_ID AS REPLY_WRTR_MBR_ID,
             R.REPLY_CN AS REPLY_CONTENTS,
             R.FRST_REG_DT AS REPLY_FRST_REG_DT,
-            R.USE_YN AS REPLY_USE_YN
+            R.USE_YN AS REPLY_USE_YN,
+            M2.NKNM AS REPLY_WRITER_NICKNAME
         FROM
         	COMTNCOMMENT C
+        INNER JOIN MBR M1 ON C.WRTR_MBR_ID = M1.MBR_ID
         LEFT JOIN COMTNREPLY R 
             ON C.COMMENT_SN = R.COMMENT_SN
+        LEFT JOIN MBR M2 ON R.WRTR_MBR_ID = M2.MBR_ID
         WHERE 
             C.COMMENT_SN = #{commentSn}
         ORDER BY 
             C.COMMENT_SN, R.FRST_REG_DT ASC
+    </select>
+    
+    <!-- 게시글별 댓글 전체 조회 -->
+    <select id="selectCommentsByPostNo" parameterType="long" resultMap="CommentResponseMap">
+        SELECT
+            C.COMMENT_SN 	AS COMMENT_SN,
+            C.POST_NO,
+            C.WRTR_MBR_ID 	AS MEMBER_ID,
+            C.COMMENT_CN 	AS COMMENT_CONTENTS,
+            C.FRST_REG_DT 	AS FIRST_REGISTER_DATE,
+            C.USE_YN 		AS DELETE_YES_NO,
+            M1.NKNM         AS WRITER_NICKNAME,
+            R.REPLY_SN 		AS REPLY_SN,
+            R.COMMENT_SN 	AS REPLY_COMMENT_SN,
+            R.WRTR_MBR_ID 	AS REPLY_WRTR_MBR_ID,
+            R.REPLY_CN 		AS REPLY_CONTENTS,
+            R.FRST_REG_DT   AS REPLY_FRST_REG_DT,
+            R.USE_YN 		AS REPLY_USE_YN,
+            M2.NKNM         AS REPLY_WRITER_NICKNAME
+        FROM
+            COMTNCOMMENT C
+        INNER JOIN MBR M1 ON C.WRTR_MBR_ID = M1.MBR_ID
+        LEFT JOIN COMTNREPLY R 
+            ON C.COMMENT_SN = R.COMMENT_SN
+        LEFT JOIN MBR M2 ON R.WRTR_MBR_ID = M2.MBR_ID
+        WHERE 
+            C.POST_NO = #{postNo}
+        AND C.USE_YN = 'Y'
+        ORDER BY 
+            C.COMMENT_SN DESC, R.REPLY_SN ASC
     </select>
     
         <!-- 4. 댓글 삭제 (UPDATE - Soft Delete) -->

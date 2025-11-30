@@ -1,5 +1,7 @@
 package com.bandmate.comment.service;
 
+import java.util.List;
+
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -16,39 +18,44 @@ import lombok.RequiredArgsConstructor;
 public class CommentService {
 	private final CommentMapper commentMapper;
 	
-	public CommentResponseDTO writeComments(Long postNo,Long memberId,String commentContents,String replyCommentContents) {
-		if(!StringUtils.hasLength(commentContents)) {
-			throw new CustomException(ErrorCode.INVALID_INPUT_VALUE);
-		}
-		CommentRequestDTO parentCommentDTO = new CommentRequestDTO();
-		parentCommentDTO.setMemberId(memberId);
-		parentCommentDTO.setPostNo(postNo);
-		parentCommentDTO.setCommentContents(commentContents);
+	//  댓글 작성
+	public CommentResponseDTO writeComments(Long postNo,Long memberId,String commentContents,String replyCommentContents, Long parentSn) {
 		
-		int parentRow = commentMapper.insertComment(parentCommentDTO);
-		if(parentRow != 1 || parentCommentDTO.getCommentSn() == null) {
-			throw new CustomException(ErrorCode.DATABASE_ERROR);
-		}		
-		
-		Long commentSn = parentCommentDTO.getCommentSn();
-		
-		if(StringUtils.hasLength(replyCommentContents)) {
-			CommentRequestDTO replyComentDTO = new CommentRequestDTO();
-			replyComentDTO.setCommentSn(commentSn);
-			replyComentDTO.setMemberId(memberId);
-			replyComentDTO.setReplyCommentContents(replyCommentContents);
-			
-			int replyRow = commentMapper.insertReplyComment(replyComentDTO);
-			if(replyRow != 1) {
-				System.err.println("경고 : 상위 댓글에 댓글 다는것이 금지 상위 SN: " + commentSn );
+		if(parentSn != null) {
+			if(!StringUtils.hasLength(replyCommentContents)) {
+				throw new CustomException(ErrorCode.INVALID_INPUT_VALUE);
 			}
+		CommentRequestDTO replyDTO = new CommentRequestDTO();
+		replyDTO.setCommentSn(parentSn);
+		replyDTO.setMemberId(memberId);
+		replyDTO.setReplyCommentContents(replyCommentContents);
+		
+		int replyRow = commentMapper.insertReplyComment(replyDTO);
+		
+		if(replyRow != 1 || replyDTO.getCommentSn() == null) {
+			throw new CustomException(ErrorCode.DATABASE_ERROR);
 		}
+			return commentMapper.selectCommentById(parentSn);
+		}
+		else {
+			if(!StringUtils.hasLength(commentContents)) {
+				throw new CustomException(ErrorCode.INVALID_INPUT_VALUE);
+			}
+			CommentRequestDTO parentCommentDTO = new CommentRequestDTO();
+			parentCommentDTO.setPostNo(postNo);
+			parentCommentDTO.setMemberId(memberId);
+			parentCommentDTO.setCommentContents(commentContents);
 			
-			CommentResponseDTO responseDTO = commentMapper.selectCommentById(commentSn);
-			if(responseDTO == null) {
-				throw new CustomException(ErrorCode.COMMENT_NOT_FOUND);
-			} return responseDTO;
+			int parentRow = commentMapper.insertComment(parentCommentDTO);
+			
+			if(parentRow != 1) {
+				throw new CustomException(ErrorCode.DATABASE_ERROR);
+			} return commentMapper.selectCommentById(parentCommentDTO.getCommentSn());			
+			
 		}
+	}
+	
+	// 댓글 삭제
 	public void deleteComment(Long commentSn , Long memberId) {
 		int updateRows = commentMapper.deleteComment(commentSn, memberId);
 		
@@ -56,13 +63,18 @@ public class CommentService {
 			throw new CustomException(ErrorCode.NOT_RESOURCE_OWNER);
 		}
 	}
-
+	// 대댓글 삭제
 	public void deleteReply(Long replySn, Long memberId) {
 		int updateRows = commentMapper.deleteReply(replySn, memberId);
 		
 		if(updateRows < 1) {
 			throw new CustomException(ErrorCode.NOT_RESOURCE_OWNER);
 		}
+	}
+	
+	// 댓글 조회
+	public List<CommentResponseDTO> getCommentsByPostNo(Long postNO){
+		return commentMapper.selectCommentsByPostNo(postNO);
 	}
 }
 

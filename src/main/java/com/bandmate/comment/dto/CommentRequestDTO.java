@@ -6,6 +6,7 @@ import lombok.Data;
 public class CommentRequestDTO {
 	private Long replySn;
 	private Long commentSn;
+	private Long parentSn; 
 	private Long postNo;
 	private Long memberId;
 	private Long writerMemberId;
