@@ -2,7 +2,7 @@ package com.bandmate.payment.mapper;
 
 import org.apache.ibatis.annotations.Mapper;
 
-import com.bandmate.payment.entity.Payment;
+import com.bandmate.studio.entity.Payment;
 
 /**
  * 결제 Mapper 인터페이스

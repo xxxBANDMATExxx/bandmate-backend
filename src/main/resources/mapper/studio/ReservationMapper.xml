@@ -42,6 +42,34 @@
         );
     </insert>
 
+	<insert id="insertPayment" parameterType="com.bandmate.studio.entity.Payment" 
+			useGeneratedKeys="true" keyProperty="settlementSn" keyColumn="STLM_SN"> 
+		/* 결제 정보 등록 */
+		INSERT INTO STLM (
+	            RSVT_SN,
+	            ORDR_ID,
+	            PMT_KEY,
+	            TRSC_ID,
+	            STLM_AMT,
+	            STLM_MTHD_CD,
+	            STLM_STTS_CD,
+	            APRV_DT,
+	            RTRCN_RFND_DT,
+	            FRST_REG_YMD
+	        ) VALUES (
+	            #{reservationSn},
+	            #{orderId},
+	            #{paymentKey},
+	            #{transactionId},
+	            #{settlementAmount},
+	            #{settlementMethodCode},
+	            #{settlementStatusCode},
+	            #{approvalDateTime},
+	            #{refundDateTime},
+	            #{firstRegistrationDate}
+	        )
+	    </insert>
+
     <!-- 예약 조회 (reservationSn) -->
     <select id="getReservationById" parameterType="long" resultType="com.bandmate.studio.entity.Reservation">
         /* 예약 조회 */
@@ -105,15 +133,16 @@
 	        FRST_REG_YMD        AS createdDateTime
 	    FROM RSVT
 	    WHERE MBR_ID = #{memberId}
-	    <if test="statusCode != null and statusCode != ''">
+	    <if test="statusCode != null and statusCode != 'all'">
 	        AND RSVT_STTS_CD = #{statusCode}
 	    </if>
-	    <if test="startDate != null and startDate != ''">
-	        AND RSVT_YMD >= #{startDate}
-	    </if>
-	    <if test="endDate != null and endDate != ''">
-	        AND RSVT_YMD &lt;= #{endDate}
-	    </if>
+		<if test="startDate != null and startDate != ''">
+            AND FRST_REG_YMD >= CONCAT(#{startDate}, ' 00:00:00')
+        </if>
+        
+        <if test="endDate != null and endDate != ''">
+            AND FRST_REG_YMD &lt;= CONCAT(#{endDate}, ' 23:59:59')
+        </if>
 	    ORDER BY RSVT_YMD DESC, RSVT_SN DESC;
 	</select>
 

@@ -6,6 +6,7 @@ import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
+import com.bandmate.studio.entity.Payment;
 import com.bandmate.studio.entity.Reservation;
 import com.bandmate.studio.entity.ReservationTimeDetail;
 
@@ -19,6 +20,8 @@ public interface ReservationMapper {
     
     // 예약 시간 상세 등록
     int insertReservationTimeDetail(ReservationTimeDetail timeDetail);
+    
+    int insertPayment(Payment payment);
     
     // 특정 날짜/방의 예약 목록 조회 (취소되지 않은 것만)
     List<Reservation> getActiveReservationsByRoomSnAndDate(
@@ -41,15 +44,15 @@ public interface ReservationMapper {
     // 예약 상태 수정
     int editReservationStatusCode(Reservation reservation);
     
-    // ==================== 아직 모르는 부분 ====================
-    
     // 내 예약 목록 조회 (구매자)
     List<Reservation> getMyReservations(
-        @Param("memberId") Long memberId,
-        @Param("statusCode") String statusCode,
-        @Param("startDate") String startDate,
-        @Param("endDate") String endDate
-    );
+    		@Param("memberId") Long memberId,
+    		@Param("statusCode") String statusCode,
+    		@Param("startDate") String startDate,
+    		@Param("endDate") String endDate
+    		);
+    
+    // ==================== 아직 모르는 부분 ====================
     
     // 스튜디오별 예약 목록 조회 (판매자)
     List<Reservation> getStudioReservations(
