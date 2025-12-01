@@ -21,8 +21,6 @@ import com.bandmate.studio.dto.CancelReservationResponseDTO;
 import com.bandmate.studio.dto.MyReservationResponseDTO;
 import com.bandmate.studio.dto.ReservationDetailResponseDTO;
 import com.bandmate.studio.dto.StatisticsResponseDTO;
-import com.bandmate.studio.dto.StudioReservationListResponseDTO;
-import com.bandmate.studio.dto.TodayReservationListResponseDTO;
 import com.bandmate.studio.dto.reservation.BookedTimesResponseDTO;
 import com.bandmate.studio.dto.reservation.PaymentConfirmRequestDTO;
 import com.bandmate.studio.dto.reservation.PaymentConfirmResponseDTO;
@@ -143,15 +141,8 @@ public class ReservationController {
             HttpServletRequest request) {
         
         Long memberId = userDetails.getMemberInfo().getMemberId();
-        String nickname = userDetails.getMemberInfo().getMemberNickname();
-        String email = userDetails.getMemberInfo().getMemberEmail();
         
-        ReservationDetailResponseDTO responseDTO = reservationService.getReservationDetail(
-            reservationSn, 
-            memberId,
-            nickname,
-            email
-        );
+        ReservationDetailResponseDTO responseDTO = reservationService.getReservationDetail(reservationSn, memberId);
         
         return ResponseEntity.ok(ApiResponse.success(responseDTO, request.getRequestURI()));
     }
@@ -202,19 +193,19 @@ public class ReservationController {
      * 오늘의 예약 현황 (판매자)
      * GET /api/studio/{studioSn}/reservations/today
      */
-    @GetMapping("/{studioSn}/reservations/today")
-    public ResponseEntity<ApiResponse<TodayReservationListResponseDTO>> getTodayReservations(
-            @PathVariable Long studioSn,
-            @AuthenticationPrincipal CustomUserDetails userDetails,
-            HttpServletRequest request) {
-        
-        Long memberId = userDetails.getMemberInfo().getMemberId();
-        TodayReservationListResponseDTO responseDTO = reservationService.getTodayReservations(
-            studioSn, memberId
-        );
-        
-        return ResponseEntity.ok(ApiResponse.success(responseDTO, request.getRequestURI()));
-    }
+//    @GetMapping("/{studioSn}/reservations/today")
+//    public ResponseEntity<ApiResponse<TodayReservationListResponseDTO>> getTodayReservations(
+//            @PathVariable Long studioSn,
+//            @AuthenticationPrincipal CustomUserDetails userDetails,
+//            HttpServletRequest request) {
+//        
+//        Long memberId = userDetails.getMemberInfo().getMemberId();
+//        TodayReservationListResponseDTO responseDTO = reservationService.getTodayReservations(
+//            studioSn, memberId
+//        );
+//        
+//        return ResponseEntity.ok(ApiResponse.success(responseDTO, request.getRequestURI()));
+//    }
 
     /**
      * 스튜디오 통계 (판매자)
