@@ -36,6 +36,6 @@ public interface MemberMapper {
 	int updatePassword(@Param("memberId") Long memberId, @Param("memberPassword") String encodedPassword);
 	
 	// 프로필 파일 ID 업데이트
-	int updateProfileFileId(@Param("memberId") Long memberId, @Param("profileFileId") Long profileFileId);
+	int updateProfileFileId(@Param("memberId") Long memberId, @Param("profileFileId") String profileFileId);
 
 }

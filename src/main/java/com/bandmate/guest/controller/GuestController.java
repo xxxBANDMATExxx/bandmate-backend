@@ -6,10 +6,22 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.bandmate.band.dto.BandJoinApplyResponseDTO;
+import com.bandmate.band.dto.BandRecruitRequestDTO;
+import com.bandmate.band.dto.BandRecruitResponseDTO;
 import com.bandmate.common.response.ApiResponse;
+import com.bandmate.file.entity.ComtnFile;
 import com.bandmate.file.util.FilesUtils;
 import com.bandmate.guest.dto.GuestRequestDTO;
 import com.bandmate.guest.dto.GuestResponseDTO;
@@ -29,26 +41,23 @@ public class GuestController {
     private final GuestService guestService;
     private final FilesUtils filesUtils;
 
-    // 1. 게스트 모집글 작성
+   
     @PostMapping(value = "/write", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ApiResponse<GuestResponseDTO>> writeGuest(
-            @RequestParam(value = "images", required = false) List<MultipartFile> images,
+            @RequestParam(value = "images", required = false) List<MultipartFile> images, // List<MultipartFile>
             @ModelAttribute GuestRequestDTO requestDTO,
             @AuthenticationPrincipal CustomUserDetails userDetails,
             HttpServletRequest request) {
 
-        var uploadFileList = filesUtils.uploadFiles(images);
-        GuestResponseDTO response = guestService.writeGuestPost(
-                requestDTO, 
-                userDetails.getMemberInfo().getMemberId(), 
-                uploadFileList);
-
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.created(response, request.getRequestURI()));
+        Long mbrId = userDetails.getMemberInfo().getMemberId();
+        
+        GuestResponseDTO response = guestService.writeGuestPost(requestDTO,mbrId,images);
+        
+        return ResponseEntity.ok(ApiResponse.success(response, request.getRequestURI()));
     }
 
     // 2. 게스트 모집글 목록 조회
-    @GetMapping("/invite")
+    @GetMapping("/list")
     public ResponseEntity<ApiResponse<List<GuestResponseDTO>>> getGuestList(
             @RequestParam(required = false) String region,
             @RequestParam(required = false) String startAge,
@@ -62,7 +71,7 @@ public class GuestController {
     }
 
     // 3. 게스트 모집글 상세 조회
-    @GetMapping("/invite/post/{NO}")
+    @GetMapping("/list/post/{NO}")
     public ResponseEntity<ApiResponse<GuestResponseDTO>> getGuest(
             @PathVariable("NO") Long guestRecruitmentPostNo,
             HttpServletRequest request) {
@@ -70,22 +79,49 @@ public class GuestController {
         GuestResponseDTO response = guestService.getGuestPostDetail(guestRecruitmentPostNo);
         return ResponseEntity.ok(ApiResponse.success(response, request.getRequestURI()));
     }
-
-    // 4. 게스트 모집글 수정
-    @PutMapping(value = "/{guestRecruitmentPostNo}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    
+ // 4. 게스트 모집글 수정
+    @PutMapping(value = "/edit/{guestRecruitmentPostNo}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ApiResponse<GuestResponseDTO>> updateGuest(
             @PathVariable Long guestRecruitmentPostNo,
+            @RequestParam(value = "images", required = false) List<MultipartFile> images, // 파일 목록
             @ModelAttribute GuestRequestDTO requestDTO,
             @AuthenticationPrincipal CustomUserDetails userDetails,
-            HttpServletRequest request) {
+            HttpServletRequest httpRequest) {
+        try {
+            Long memberId = userDetails.getMemberInfo().getMemberId();
+            // 수정된 코드에서 불필요한 주석을 제거했습니다.
+            GuestResponseDTO response = guestService.editGuestPost(
+                    guestRecruitmentPostNo, requestDTO, memberId, images
+            );
+            return ResponseEntity.ok(ApiResponse.success(response, "신청이 수정되었습니다."));
 
-        GuestResponseDTO response = guestService.editGuestPost(
-                guestRecruitmentPostNo, 
-                requestDTO, 
-                userDetails.getMemberInfo().getMemberId());
-
-        return ResponseEntity.ok(ApiResponse.success(response, "게스트 모집글이 수정되었습니다."));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(ApiResponse.error(400, e.getMessage(), httpRequest.getRequestURI()));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(ApiResponse.error(500, "수정 실패: " + e.getMessage(), httpRequest.getRequestURI()));
+        }
     }
+
+    
+	/*
+	 *     @PutMapping(value = "/edit/{guestRecruitmentPostNo}")     public
+	 * ResponseEntity<ApiResponse<GuestResponseDTO>> updateGuest(          
+	 *   @PathVariable Long guestRecruitmentPostNo,             @RequestParam(value
+	 * = "images", required = false) List<MultipartFile> images, // 파일 목록          
+	 *   @ModelAttribute GuestRequestDTO requestDTO,          
+	 *   @AuthenticationPrincipal CustomUserDetails userDetails) {
+	 * 
+	 *                 // Service 호출 시, 파일 목록(images)을 함께 전달합니다.        
+	 * GuestResponseDTO response = guestService.editGuestPost(                
+	 * guestRecruitmentPostNo,                 requestDTO,                 memberId,
+	 *                 images // List<MultipartFile> 전달 );
+	 * 
+	 *         return ResponseEntity.ok(ApiResponse.success(response,
+	 * "게스트 모집글이 수정되었습니다."));     }
+	 */
 
     // 5. 게스트 모집글 삭제
     @DeleteMapping("/{guestRecruitmentPostNo}")

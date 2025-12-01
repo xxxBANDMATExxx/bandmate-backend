@@ -5,6 +5,7 @@ import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
+import com.bandmate.guest.dto.GuestRequestDTO;
 import com.bandmate.guest.dto.GuestResponseDTO;
 import com.bandmate.guest.dto.PositionInfoDTO;
 import com.bandmate.guest.entity.GuestRcrmtBbs;
@@ -16,8 +17,9 @@ public interface GuestMapper {
 	List<GuestResponseDTO> selectMyGuestPosts(Long memberId);
 	
     // 모집글 등록 (write)
-    int writeComtnBbs(GuestRcrmtBbs guestRcrmtBbs);
-    int writeGuestRcrmtBbs(GuestRcrmtBbs guestRcrmtBbs);
+    int writeComtnBbs(GuestRequestDTO dto);
+    
+    int writeGuestRcrmtBbs(GuestRequestDTO dto);
     
     // 모집 포지션 등록 (write)
     int writeRcrmtPosition(GuestRcrmtPosition position);
@@ -39,7 +41,9 @@ public interface GuestMapper {
     int editGuestRcrmtBbs(GuestRcrmtBbs guestRcrmtBbs);
     
     // 모집글 삭제 (delete)
+    int deleteRcrmtPositionGuestByGuestPostNo(Long guestRecruitmentPostNo);
     int deletePositionsByGuestPostNo(@Param("guestRecruitmentPostNo") Long guestRecruitmentPostNo);
+    int deleteGuestAplyByGuestPostNo(Long guestRecruitmentPostNo);
     int deleteGuestRcrmtBbs(@Param("guestRecruitmentPostNo") Long guestRecruitmentPostNo);
     int deleteComtnBbs(@Param("postNo") Long postNo);
 }
