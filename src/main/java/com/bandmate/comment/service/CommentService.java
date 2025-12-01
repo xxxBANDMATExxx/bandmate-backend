@@ -12,8 +12,10 @@ import com.bandmate.exception.CustomException;
 import com.bandmate.exception.ErrorCode;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Service
+@Slf4j
 @RequiredArgsConstructor
 public class CommentService {
 	private final CommentMapper commentMapper;

@@ -86,6 +86,7 @@
         INNER JOIN MBR M1 ON C.WRTR_MBR_ID = M1.MBR_ID
         LEFT JOIN COMTNREPLY R 
             ON C.COMMENT_SN = R.COMMENT_SN
+        	AND R.USE_YN = 'Y'
         LEFT JOIN MBR M2 ON R.WRTR_MBR_ID = M2.MBR_ID
         WHERE 
             C.COMMENT_SN = #{commentSn}
@@ -115,10 +116,11 @@
         INNER JOIN MBR M1 ON C.WRTR_MBR_ID = M1.MBR_ID
         LEFT JOIN COMTNREPLY R 
             ON C.COMMENT_SN = R.COMMENT_SN
+            AND R.USE_YN = 'Y'
         LEFT JOIN MBR M2 ON R.WRTR_MBR_ID = M2.MBR_ID
         WHERE 
             C.POST_NO = #{postNo}
-        AND C.USE_YN = 'Y'
+        	AND C.USE_YN = 'Y'
         ORDER BY 
             C.COMMENT_SN DESC, R.REPLY_SN ASC
     </select>
