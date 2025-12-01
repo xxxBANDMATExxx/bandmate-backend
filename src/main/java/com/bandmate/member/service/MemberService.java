@@ -8,15 +8,18 @@ import java.util.stream.Collectors;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
+import com.bandmate.commoncode.entity.COMTNCD;
+import com.bandmate.commoncode.mapper.CommonCodeMapper;
+import com.bandmate.exception.CustomException;
+import com.bandmate.exception.ErrorCode;
+import com.bandmate.file.dto.FileResponseDTO;
+import com.bandmate.file.service.FileService;
 import com.bandmate.member.dto.MemberProfileResponse;
 import com.bandmate.member.dto.MemberProfileUpdateRequest;
 import com.bandmate.member.entity.Member;
 import com.bandmate.member.mapper.MemberMapper;
-import com.bandmate.commoncode.mapper.CommonCodeMapper;
-import com.bandmate.commoncode.entity.COMTNCD;
-import com.bandmate.exception.CustomException;
-import com.bandmate.exception.ErrorCode;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -30,6 +33,7 @@ public class MemberService {
     private final MemberMapper memberMapper;
     private final CommonCodeMapper commonCodeMapper;
     private final PasswordEncoder passwordEncoder;
+    private final FileService fileService;
 
     /**
      * 회원 프로필 조회
@@ -53,12 +57,49 @@ public class MemberService {
             .collect(Collectors.toList());
         
         // 4. 변환된 값 추가하여 반환
+        String profileImgUrl = null;
+        try {
+            // "MBR" 테이블의 memberId에 해당하는 파일 조회
+            List<FileResponseDTO> files = fileService.getFilesByTarget(
+                String.valueOf(member.getMemberId()), 
+                "MBR"
+            );
+            if (files != null && !files.isEmpty()) {
+                profileImgUrl = files.get(0).getFilePath();
+            }
+        } catch (Exception e) {
+            log.warn("이미지 조회 실패: {}", e.getMessage());
+        }
+        
         return baseResponse.withConvertedNames(
             genderName,
             activityAreaName,
             positionCodes,
-            positionNames
+            positionNames,
+            profileImgUrl
         );
+    }
+    public void updateProfileImage(String memberEmail, MultipartFile file) {
+        Member member = memberMapper.findByEmail(memberEmail)
+            .orElseThrow(() -> new CustomException(ErrorCode.NOT_FOUND));
+
+        // 1. FileService를 호출하여 파일 저장 (String ID 반환)
+        String fileIdx = fileService.saveFiles(
+            file, 
+            String.valueOf(member.getMemberId()), // 타겟 ID
+            "MBR",                                // 테이블명
+            "PROFILE"                             // 타입코드
+        );
+
+        // 2. 반환받은 fileIdx를 Member 테이블에 업데이트
+
+        int updated = memberMapper.updateProfileFileId(member.getMemberId(), fileIdx);
+        
+        if (updated == 0) {
+            throw new CustomException(ErrorCode.INTERNAL_SERVER_ERROR);
+        }
+        
+        log.info("프로필 이미지 업데이트 완료: memberId={}, fileIdx={}", member.getMemberId(), fileIdx);
     }
 
     /**
@@ -106,7 +147,7 @@ public class MemberService {
     /**
      * 프로필 파일 ID 업데이트
      */
-    public void updateProfileFileId(String memberEmail, Long profileFileId) {
+    public void updateProfileFileId(String memberEmail, String profileFileId) {
         Member member = memberMapper.findByEmail(memberEmail)
             .orElseThrow(() -> new CustomException(ErrorCode.NOT_FOUND));
         
@@ -195,12 +236,26 @@ public class MemberService {
             .map(this::convertCodeToName)
             .collect(Collectors.toList());
         
+        String profileImgUrl = null;
+        try {
+            List<FileResponseDTO> files = fileService.getFilesByTarget(
+                String.valueOf(memberId), 
+                "MBR"
+            );
+            if (files != null && !files.isEmpty()) {
+                profileImgUrl = files.get(0).getFilePath();
+            }
+        } catch (Exception e) {
+            log.warn("이미지 조회 실패: {}", e.getMessage());
+        }
+        
         // 변환된 값 추가하여 반환
         return baseResponse.withConvertedNames(
             genderName,
             activityAreaName,
             positionCodes,
-            positionNames
+            positionNames,
+            profileImgUrl
         );
     }
 }

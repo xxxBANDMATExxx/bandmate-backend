@@ -1,12 +1,15 @@
 package com.bandmate.studio.dto;
 
+import java.util.List;
+
 public record MyReservationResponseDTO(
 	    Long reservationSn,
 	    String orderId,
 	    String reservationDate,
 	    String studioName,
 	    String roomName,
-	    String timeBlocks,  // "11:00-13:00, 13:00-15:00"
+	    List<TimeBlockResponseDTO> timeBlocks,
+	    Integer minimumReservationHourBlock,
 	    Integer totalAmount,
 	    String reservationStatus,
 	    String createdAt

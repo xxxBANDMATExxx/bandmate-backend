@@ -16,6 +16,10 @@ import lombok.NoArgsConstructor;
 public class GuestRequestDTO {
     
     // 기본 정보
+	private Long postNo;
+	private Long guestRecruitmentPostNo;
+	private Long mbrId;
+	
     private String postTitle;                   // 제목
     private String postContent;                 // 내용
     
@@ -26,7 +30,6 @@ public class GuestRequestDTO {
     private String gender;                      // 선호 성별 (mixed/male/female)
     private String province;                    // 시/도 코드 (11)
     private String district;                    // 시/군/구 코드 (1101)
-    
     // 활동 정보
     private LocalDate scheduledDate;            // 활동 예정일 (actImdg)
     

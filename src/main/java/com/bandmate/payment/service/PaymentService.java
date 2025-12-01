@@ -12,9 +12,9 @@ import org.springframework.transaction.annotation.Transactional;
 import com.bandmate.payment.dto.RefundResponseDTO;
 import com.bandmate.payment.dto.TossCancelResponse;
 import com.bandmate.payment.dto.TossPaymentResponseDTO;
-import com.bandmate.payment.entity.Payment;
 import com.bandmate.payment.mapper.PaymentMapper;
 import com.bandmate.studio.dto.reservation.PaymentConfirmResponseDTO;
+import com.bandmate.studio.entity.Payment;
 import com.bandmate.studio.entity.Reservation;
 import com.bandmate.studio.entity.ReservationTimeDetail;
 import com.bandmate.studio.entity.Studio;
@@ -86,7 +86,7 @@ public class PaymentService {
         payment.setSettlementStatusCode("REFUNDED");
         payment.setRefundDateTime(LocalDateTime.now());
         paymentMapper.updatePayment(payment);
-        log.info("환불 처리 완료: paymentSn={}", payment.getPaymentSn());
+        log.info("환불 처리 완료: paymentSn={}", payment.getSettlementSn());
         
         // 6. 응답 DTO 생성
         return new RefundResponseDTO(

@@ -3,12 +3,10 @@ package com.bandmate.guest.service;
 import java.util.List;
 import java.util.Map;
 
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
-import com.bandmate.common.response.ApiResponse;
 import com.bandmate.commoncode.mapper.CommonCodeMapper;
 import com.bandmate.exception.CustomException;
 import com.bandmate.exception.ErrorCode;
@@ -16,16 +14,14 @@ import com.bandmate.file.entity.ComtnFile;
 import com.bandmate.file.entity.ComtnFileRel;
 import com.bandmate.file.mapper.FileMapper;
 import com.bandmate.file.service.FileService;
-import com.bandmate.guest.dto.GuestApplicationResponseDTO;
+import com.bandmate.file.util.FilesUtils;
 import com.bandmate.guest.dto.GuestRequestDTO;
 import com.bandmate.guest.dto.GuestResponseDTO;
 import com.bandmate.guest.dto.PositionInfoDTO;
 import com.bandmate.guest.entity.GuestRcrmtBbs;
 import com.bandmate.guest.entity.GuestRcrmtPosition;
 import com.bandmate.guest.mapper.GuestMapper;
-import com.bandmate.security.model.CustomUserDetails;
 
-import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -38,6 +34,7 @@ public class GuestService {
     private final FileService fileService;
     private final CommonCodeMapper commonCodeMapper;
     private final FileMapper fileMapper;
+    private final FilesUtils filesUtils;
     
     /**
      * 게스트 모집글 목록 조회
@@ -65,27 +62,31 @@ public class GuestService {
      */
     @Transactional(readOnly = true)
     public GuestResponseDTO getGuestPostDetail(Long guestRecruitmentPostNo) {
-        // 1. Entity 조회 (XML에서 postNo 매핑이 잘 되어야 함)
+        // 1. Entity 조회
         GuestRcrmtBbs guest = guestMapper.getGuestPostById(guestRecruitmentPostNo);
         if (guest == null) throw new CustomException(ErrorCode.NOT_FOUND);
 
-        // 2. DTO 변환
+        // 2. DTO 변환 (여기서 postNo가 dto에 쏙 들어감!)
         GuestResponseDTO dto = convertEntityToDto(guest); 
         convertCodesToNames(dto); 
 
-        // 3. 포지션 & 이미지 조회
+        // 3. 포지션 조회
         List<PositionInfoDTO> positions = guestMapper.getPositionsByGuestPostNo(guestRecruitmentPostNo);
         dto.setPositions(positions);
         
+        // 4. 이미지 조회 (⭐ 여기가 핵심!)
         try {
-            dto.setImages(fileService.getFilesByTarget(String.valueOf(guestRecruitmentPostNo), "GUESTRCRMTBBS"));
+            // [수정 전] guestRecruitmentPostNo로 찾아서 실패했음
+            // dto.setImages(fileService.getFilesByTarget(String.valueOf(guestRecruitmentPostNo), "GUESTRCRMTBBS"));
+            
+            // [수정 후] ✅ 저장할 때 쓴 postNo로 찾으니까 성공함!
+            dto.setImages(fileService.getFilesByTarget(
+                String.valueOf(dto.getPostNo()), // 👈 dto.getPostNo() 사용
+                "GUESTRCRMTBBS"
+            ));
         } catch (Exception e) {
             dto.setImages(List.of());
         }
-
-        boolean isCompleted = positions != null && !positions.isEmpty() && 
-                              positions.stream().allMatch(PositionInfoDTO::isCompleted);
-        dto.setStatus(isCompleted ? "마감" : "모집중");
 
         return dto;
     }
@@ -94,33 +95,45 @@ public class GuestService {
      * 게스트 모집글 작성
      */
     @Transactional
-    public GuestResponseDTO writeGuestPost(GuestRequestDTO dto, Long mbrId, List<ComtnFile> uploadFileList) {
-        GuestRcrmtBbs guest = new GuestRcrmtBbs();
-        guest.setMbrId(mbrId);
-        guest.setPostTitle(dto.getPostTitle());
-        guest.setPostContent(dto.getPostContent());
-        guestMapper.writeComtnBbs(guest);
+    public GuestResponseDTO writeGuestPost(GuestRequestDTO dto, Long mbrId, List<MultipartFile> images) {
         
-        guest.setPostNo(guest.getPostNo());
-        mapDtoToEntity(dto, guest);
-        guestMapper.writeGuestRcrmtBbs(guest);
+    	
+    	dto.setMbrId(mbrId);
+    	
+    	guestMapper.writeComtnBbs(dto);
+    	guestMapper.writeGuestRcrmtBbs(dto);
+            	    	
+        Long guestPostNo = dto.getGuestRecruitmentPostNo();
+        Long postNo = dto.getPostNo();
         
-        Long guestPostNO = guest.getGuestRecruitmentPostNo();
         
-        savePositions(guestPostNO, dto.getPosition());
         
-        if(uploadFileList != null) {
-            registerPostImages(guest.getPostNo(), uploadFileList);
+        savePositions(guestPostNo, dto.getPosition());
+        
+        if (images != null && !images.isEmpty()) {
+            
+            List<ComtnFile> uploadFileList = filesUtils.uploadFiles(images);
+            log.info("{}<<<< 파일등록ㄷ~~~~~~~~~<",uploadFileList);
+            for (ComtnFile file : uploadFileList) { 
+                fileMapper.insertFile(file);
+                
+                ComtnFileRel rel = new ComtnFileRel();
+                rel.setFileIdx(file.getfileIdx());
+                rel.setTableName("GUESTRCRMTBBS");
+                rel.setTargetTypeId(String.valueOf(postNo));
+                rel.setTypeCode("COMMON");
+                fileMapper.insertFileRelation(rel);
+                log.info("{}<<<<<",rel);
+            }	
         }
-        
-        return getGuestPostDetail(guestPostNO);
+        return getGuestPostDetail(guestPostNo);
     }
 
     /**
      * 게스트 모집글 수정
      */
     @Transactional
-    public GuestResponseDTO editGuestPost(Long guestRecruitmentPostNo, GuestRequestDTO dto, Long mbrId) {
+    public GuestResponseDTO editGuestPost(Long guestRecruitmentPostNo, GuestRequestDTO dto, Long mbrId, List<MultipartFile> uploadFileList) {
         GuestRcrmtBbs guest = guestMapper.getGuestPostById(guestRecruitmentPostNo);
         validateOwner(guest, mbrId);
 
@@ -145,9 +158,23 @@ public class GuestService {
         GuestRcrmtBbs guest = guestMapper.getGuestPostById(guestRecruitmentPostNo);
         validateOwner(guest, mbrId);
         
+        // ⭐ 1. RCRMTPOSITIONGUEST 삭제 (가장 안쪽 자식) ⭐
+        // GUESTAPLY를 참조하는 데이터를 먼저 삭제해야 오류가 발생하지 않습니다.
+        guestMapper.deleteRcrmtPositionGuestByGuestPostNo(guestRecruitmentPostNo); 
+        
+        // 2. GUESTAPLY 삭제 (이제 안전하게 삭제 가능)
+        guestMapper.deleteGuestAplyByGuestPostNo(guestRecruitmentPostNo);
+        
+        // 3. GUESTRCRMTPOSITION (모집 포지션) 삭제
         guestMapper.deletePositionsByGuestPostNo(guestRecruitmentPostNo);
+        
+        // 4. GUESTRCRMTBBS (모집글 부가 정보) 삭제
         guestMapper.deleteGuestRcrmtBbs(guestRecruitmentPostNo);
+        
+        // 5. COMTNBBS (공통 게시글) 삭제 (가장 마지막 부모)
         guestMapper.deleteComtnBbs(guest.getPostNo());
+        
+        // log.info("게스트 모집글 {} 삭제 완료", guestRecruitmentPostNo);
     }
 
     // ================= Private Helper Methods =================
@@ -169,18 +196,6 @@ public class GuestService {
         }
     }
 
-    private void registerPostImages(Long targetId, List<ComtnFile> files) {
-        for (ComtnFile file : files) {
-            fileMapper.insertFile(file);
-            ComtnFileRel rel = new ComtnFileRel();
-            rel.setFileIdx(file.getfileIdx());
-            rel.setTableName("GUESTRCRMBBS");
-            rel.setTargetTypeId(String.valueOf(targetId));
-            rel.setTypeCode("COMMON");
-            fileMapper.insertFileRelation(rel);
-        }
-    }
-
     private void mapDtoToEntity(GuestRequestDTO dto, GuestRcrmtBbs entity) {
         entity.setPreferBeginAgeCd(dto.getPreferBeginAgeCd());
         entity.setPreferEndAgeCd(dto.getPreferEndAgeCd());
@@ -192,10 +207,10 @@ public class GuestService {
     private GuestResponseDTO convertEntityToDto(GuestRcrmtBbs entity) {
         GuestResponseDTO dto = new GuestResponseDTO();
         dto.setGuestRecruitmentPostNo(entity.getGuestRecruitmentPostNo());
-        dto.setPostNO(entity.getPostNo());
+        dto.setPostNo(entity.getPostNo());
         dto.setPostTitle(entity.getPostTitle());
         dto.setPostContent(entity.getPostContent());
-        dto.setWriterMbrId(entity.getMbrId());
+        dto.setMbrId(entity.getMbrId());
         dto.setWriterNickname(entity.getWriterNickname());
         dto.setWriterProfileImg(entity.getWriterProfileImg());
         dto.setWriterEmail(entity.getWriterEmail());        
@@ -207,6 +222,7 @@ public class GuestService {
         dto.setPreferBeginAgeCd(entity.getPreferBeginAgeCd());
         dto.setPreferEndAgeCd(entity.getPreferEndAgeCd());
         dto.setGender(entity.getPrfSexdstnCd());
+        dto.setAreaCd(entity.getAreaCd());
         return dto;
     }
 

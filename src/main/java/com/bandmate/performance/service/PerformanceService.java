@@ -243,19 +243,21 @@ public class PerformanceService {
         
         // 🎯 목록에서는 이미지 없이 반환 (이미 조회된 데이터만 사용)
         return new PerformanceResponseDTO(
-            eventBbs.getEventPostNo(),
-            eventBbs.getPostNo(),
-            eventBbs.getPostTtl(),
-            eventBbs.getPostCn(),
-            eventBbs.getEventPlcAddr(),
-            eventBbs.getEventPlcDtlAddr(),
-            eventBbs.getEventBgngDt(),
-            eventBbs.getEventEndDt(),
-            eventBbs.getEventFeeAmt(),
-            eventBbs.getGenreCd(),        // SQL의 GROUP_CONCAT 결과
-            eventBbs.getGenreName(),      // SQL의 GROUP_CONCAT 결과
-            status,
-            new ArrayList<>()  // 목록에서는 이미지 빈 배열
+        		eventBbs.getEventPostNo(),      
+                eventBbs.getPostNo(),           
+                eventBbs.getPostTtl(),          
+                eventBbs.getPostCn(),           
+                eventBbs.getEventPlcAddr(),     
+                eventBbs.getEventPlcDtlAddr(),  
+                eventBbs.getEventBgngDt(),      
+                eventBbs.getEventEndDt(),       
+                eventBbs.getEventFeeAmt(),      
+                eventBbs.getGenreCd(),          
+                eventBbs.getGenreName(),        
+                status,                         
+                new ArrayList<>(),              
+                eventBbs.getWrtrMbrId(),        
+                eventBbs.getWrtrMbrNickname()
         );
     }
 
@@ -282,19 +284,21 @@ public class PerformanceService {
         }
         
         return new PerformanceResponseDTO(
-            eventBbs.getEventPostNo(),
-            eventBbs.getPostNo(),
-            eventBbs.getPostTtl(),
-            eventBbs.getPostCn(),
-            eventBbs.getEventPlcAddr(),
-            eventBbs.getEventPlcDtlAddr(),
-            eventBbs.getEventBgngDt(),
-            eventBbs.getEventEndDt(),
-            eventBbs.getEventFeeAmt(),
-            eventGenre != null ? eventGenre.getGenreCd() : null,
-            eventBbs.getGenreName(),
-            status,
-            images
-        );
+                eventBbs.getEventPostNo(),                              
+                eventBbs.getPostNo(),                                   
+                eventBbs.getPostTtl(),                                  
+                eventBbs.getPostCn(),                                   
+                eventBbs.getEventPlcAddr(),                             
+                eventBbs.getEventPlcDtlAddr(),                          
+                eventBbs.getEventBgngDt(),                              
+                eventBbs.getEventEndDt(),                               
+                eventBbs.getEventFeeAmt(),                              
+                eventGenre != null ? eventGenre.getGenreCd() : null,    
+                eventBbs.getGenreName(),                                
+                status,                                                 
+                images,                                                 
+                eventBbs.getWrtrMbrId(),
+                eventBbs.getWrtrMbrNickname()
+            );
     }
 }

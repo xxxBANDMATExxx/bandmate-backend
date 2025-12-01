@@ -6,12 +6,6 @@ import java.util.List;
 
 /**
  * 회원 프로필 응답 DTO
- * 
- * ✅ 변경사항:
- * - positionCodes: 활동 포지션 코드 배열 추가
- * - positionNames: 활동 포지션 이름 배열 추가
- * - genderName: 성별 이름 추가
- * - activityAreaName: 활동 지역 이름 추가
  */
 public record MemberProfileResponse(
     Long memberId,
@@ -19,62 +13,58 @@ public record MemberProfileResponse(
     String memberEmail,
     LocalDate memberBirthDate,
     
-    // 코드
+    // 코드 (DB 원본)
     String genderCode,
-    String positionCode,              // DB 저장값 (예: "position_02,position_04")
+    String positionCode,
     String activityAreaCode,
     String introContent,
     
-    // ✅ 추가: 변환된 이름
-    String genderName,                // 예: "남성"
-    String activityAreaName,          // 예: "경기 안산시"
-    List<String> positionCodes,       // 예: ["position_02", "position_04"]
-    List<String> positionNames,       // 예: ["기타", "드럼"]
+    // ✅ 변환된 데이터 (한글 이름 & 이미지 URL)
+    String genderName,
+    String activityAreaName,
+    List<String> positionCodes,
+    List<String> positionNames,
+    String profileImage,         // ✅ 이미지 경로 필드
     
     // 기타
     String mainBand,
-    Long profileFileId,
+    String profileFileId,
     LocalDateTime joinDate,
     LocalDateTime lastLoginDate
 ) {
     /**
-     * 변환된 이름 없이 생성 (Service에서 변환 후 추가)
+     * 1. 변환 전 생성 (Service 내부용)
+     * - 변환될 필드들(이름, 이미지 등)은 null로 초기화
      */
     public static MemberProfileResponse withoutConversion(
-        Long memberId,
-        String memberNickname,
-        String memberEmail,
-        LocalDate memberBirthDate,
-        String genderCode,
-        String positionCode,
-        String activityAreaCode,
-        String introContent,
-        String mainBand,
-        Long profileFileId,
-        LocalDateTime joinDate,
-        LocalDateTime lastLoginDate
+        Long memberId, String memberNickname, String memberEmail, LocalDate memberBirthDate,
+        String genderCode, String positionCode, String activityAreaCode, String introContent,
+        String mainBand, String profileFileId, LocalDateTime joinDate, LocalDateTime lastLoginDate
     ) {
         return new MemberProfileResponse(
             memberId, memberNickname, memberEmail, memberBirthDate,
             genderCode, positionCode, activityAreaCode, introContent,
-            null, null, null, null,  // 변환값은 null
+            null, null, null, null, null, // ✅ 순서대로: genderName, activityAreaName, positionCodes, positionNames, profileImage
             mainBand, profileFileId, joinDate, lastLoginDate
         );
     }
     
     /**
-     * 변환된 이름 추가
+     * 2. 변환된 데이터 주입 (최종 반환용)
+     * ✅ 수정: profileImage 파라미터 추가
      */
     public MemberProfileResponse withConvertedNames(
         String genderName,
         String activityAreaName,
         List<String> positionCodes,
-        List<String> positionNames
+        List<String> positionNames,
+        String profileImage // ✅ 여기에 이미지 경로를 받도록 추가!
     ) {
         return new MemberProfileResponse(
             this.memberId, this.memberNickname, this.memberEmail, this.memberBirthDate,
             this.genderCode, this.positionCode, this.activityAreaCode, this.introContent,
-            genderName, activityAreaName, positionCodes, positionNames,
+            // ✅ 받은 데이터 주입
+            genderName, activityAreaName, positionCodes, positionNames, profileImage, 
             this.mainBand, this.profileFileId, this.joinDate, this.lastLoginDate
         );
     }
