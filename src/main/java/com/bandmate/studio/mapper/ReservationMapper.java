@@ -6,47 +6,53 @@ import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
+import com.bandmate.studio.entity.Payment;
 import com.bandmate.studio.entity.Reservation;
 import com.bandmate.studio.entity.ReservationTimeDetail;
 
 @Mapper
 public interface ReservationMapper {
 
-	// ==================== Phase 1 메서드들 (기존) ====================
+    // ==================== 개선된 부분 ====================
+	
     // 예약 등록
     int insertReservation(Reservation reservation);
     
     // 예약 시간 상세 등록
     int insertReservationTimeDetail(ReservationTimeDetail timeDetail);
     
-    // 예약 조회 (reservationSn)
-    Reservation getReservationById(Long reservationSn);
+    int insertPayment(Payment payment);
+    
+    // 특정 날짜/방의 예약 목록 조회 (취소되지 않은 것만)
+    List<Reservation> getActiveReservationsByRoomSnAndDate(
+    		@Param("roomSn") Long roomSn, 
+    		@Param("reservationDate") LocalDate reservationDate
+    		);
     
     // 예약 시간 상세 목록 조회
     List<ReservationTimeDetail> getReservationTimeDetailsByReservationSn(Long reservationSn);
     
-    Reservation getReservationByOrderId(@Param("orderId") String orderId);
-    
-    // 특정 날짜/방의 예약 목록 조회 (취소되지 않은 것만)
-    List<Reservation> getActiveReservationsByRoomSnAndDate(
-        @Param("roomSn") Long roomSn, 
-        @Param("reservationDate") LocalDate reservationDate
-    );
-    
     // 특정 예약들의 시간 상세 목록 조회
-    List<ReservationTimeDetail> getReservationTimeDetailsByReservationSns(
-        @Param("reservationSns") List<Long> reservationSns
-    );
+    List<ReservationTimeDetail> getReservationTimeDetailsByReservationSns(List<Long> reservationSns);
     
-    // ==================== Phase 2 메서드들 (결제 관련) ====================
+    // 예약 조회 (reservationSn)
+    Reservation getReservationById(Long reservationSn);
+    
+    // orderId로 예약 조회 (String orderId)    
+    Reservation getReservationByOrderId(String orderId);
+    
+    // 예약 상태 수정
+    int editReservationStatusCode(Reservation reservation);
     
     // 내 예약 목록 조회 (구매자)
     List<Reservation> getMyReservations(
-        @Param("memberId") Long memberId,
-        @Param("statusCode") String statusCode,
-        @Param("startDate") String startDate,
-        @Param("endDate") String endDate
-    );
+    		@Param("memberId") Long memberId,
+    		@Param("statusCode") String statusCode,
+    		@Param("startDate") String startDate,
+    		@Param("endDate") String endDate
+    		);
+    
+    // ==================== 아직 모르는 부분 ====================
     
     // 스튜디오별 예약 목록 조회 (판매자)
     List<Reservation> getStudioReservations(

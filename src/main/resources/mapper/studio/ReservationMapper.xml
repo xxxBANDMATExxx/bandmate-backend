@@ -42,6 +42,34 @@
         );
     </insert>
 
+	<insert id="insertPayment" parameterType="com.bandmate.studio.entity.Payment" 
+			useGeneratedKeys="true" keyProperty="settlementSn" keyColumn="STLM_SN"> 
+		/* 결제 정보 등록 */
+		INSERT INTO STLM (
+	            RSVT_SN,
+	            ORDR_ID,
+	            PMT_KEY,
+	            TRSC_ID,
+	            STLM_AMT,
+	            STLM_MTHD_CD,
+	            STLM_STTS_CD,
+	            APRV_DT,
+	            RTRCN_RFND_DT,
+	            FRST_REG_YMD
+	        ) VALUES (
+	            #{reservationSn},
+	            #{orderId},
+	            #{paymentKey},
+	            #{transactionId},
+	            #{settlementAmount},
+	            #{settlementMethodCode},
+	            #{settlementStatusCode},
+	            #{approvalDateTime},
+	            #{refundDateTime},
+	            #{firstRegistrationDate}
+	        )
+	    </insert>
+
     <!-- 예약 조회 (reservationSn) -->
     <select id="getReservationById" parameterType="long" resultType="com.bandmate.studio.entity.Reservation">
         /* 예약 조회 */
@@ -61,6 +89,33 @@
         WHERE RSVT_SN = #{reservationSn};
     </select>
 
+	<!-- orderId로 예약 조회 (orderId) -->
+	<select id="getReservationByOrderId" parameterType="string" 
+	        resultType="com.bandmate.studio.entity.Reservation">
+		/* orderId로 예약 조회 */	        
+	    SELECT 
+	        RSVT_SN             AS reservationSn,
+	        ORDR_ID             AS orderId,
+	        ROOM_SN             AS roomSn,
+	        MBR_ID              AS memberId,
+	        RSVT_YMD            AS reservationDate,
+	        TOT_AMT             AS totalAmount,
+	        RSVT_STTS_CD        AS reservationStatusCode,
+	        RTRCN_MBR_ID        AS cancelMemberId,
+	        RTRCN_DT            AS cancelDateTime,
+	        RTRCN_RSN           AS cancelReason,
+	        FRST_REG_YMD        AS firstRegistrationDate
+	    FROM RSVT
+	    WHERE ORDR_ID = #{orderId};
+	</select>
+
+	<!-- 예약상태 수정 -->
+	<update id="editReservationStatusCode" parameterType="com.bandmate.studio.entity.Reservation">
+		UPDATE RSVT
+			SET RSVT_STTS_CD = #{reservationStatusCode}
+		WHERE RSVT_SN = #{reservationSn};
+	</update>
+
 	<!-- 내 예약 목록 조회 (구매자) -->
 	<select id="getMyReservations" resultType="com.bandmate.studio.entity.Reservation">
 	    /* 내 예약 목록 조회 */
@@ -78,15 +133,16 @@
 	        FRST_REG_YMD        AS createdDateTime
 	    FROM RSVT
 	    WHERE MBR_ID = #{memberId}
-	    <if test="statusCode != null and statusCode != ''">
+	    <if test="statusCode != null and statusCode != 'all'">
 	        AND RSVT_STTS_CD = #{statusCode}
 	    </if>
-	    <if test="startDate != null and startDate != ''">
-	        AND RSVT_YMD >= #{startDate}
-	    </if>
-	    <if test="endDate != null and endDate != ''">
-	        AND RSVT_YMD &lt;= #{endDate}
-	    </if>
+		<if test="startDate != null and startDate != ''">
+            AND FRST_REG_YMD >= CONCAT(#{startDate}, ' 00:00:00')
+        </if>
+        
+        <if test="endDate != null and endDate != ''">
+            AND FRST_REG_YMD &lt;= CONCAT(#{endDate}, ' 23:59:59')
+        </if>
 	    ORDER BY RSVT_YMD DESC, RSVT_SN DESC;
 	</select>
 
@@ -121,26 +177,8 @@
         <if test="reservationDate != null">
           AND RSVT_YMD = #{reservationDate}
          </if>
-		AND RSVT_STTS_CD IN ('rsvt_stts_01', 'rsvt_stts_02');
+		AND RSVT_STTS_CD NOT IN ('rsvt_stts_03');
     </select>
-
-	<select id="getReservationByOrderId" parameterType="string" 
-	        resultType="com.bandmate.studio.entity.Reservation">
-	    SELECT 
-	        RSVT_SN             AS reservationSn,
-	        ORDR_ID             AS orderId,
-	        ROOM_SN             AS roomSn,
-	        MBR_ID              AS memberId,
-	        RSVT_YMD            AS reservationDate,
-	        TOT_AMT             AS totalAmount,
-	        RSVT_STTS_CD        AS reservationStatusCode,
-	        RTRCN_MBR_ID        AS cancelMemberId,
-	        RTRCN_DT            AS cancelDateTime,
-	        RTRCN_RSN           AS cancelReason,
-	        FRST_REG_YMD        AS firstRegistrationDate
-	    FROM RSVT
-	    WHERE ORDR_ID = #{orderId};
-	</select>
 
     <!-- 특정 예약들의 시간 상세 목록 조회 -->
     <select id="getReservationTimeDetailsByReservationSns" 

@@ -11,6 +11,7 @@ import com.bandmate.auth.entity.Password;
 @Mapper
 public interface AuthMapper {
 	
+	
 	// 로그아웃 시 블랙리스트 추가
 	void insertBlacklist(
 				@Param("tokenValue") String tokenValue,

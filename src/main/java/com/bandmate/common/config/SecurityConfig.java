@@ -60,7 +60,7 @@ public class SecurityConfig {
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))  // CORS 설정
             .authorizeHttpRequests(auth -> auth
             	.requestMatchers(PERMIT_REQUSET_URI).permitAll()
-            	.requestMatchers(HttpMethod.GET,"/api/trade/**", "/api/band/**", "/api/performance/**","/api/studio/**","/api/guest/**").permitAll()
+            	.requestMatchers(HttpMethod.GET,"/api/main/**","/api/trade/**", "/api/band/**", "/api/performance/**","/api/studio/**","/api/guest/**").permitAll()
             	.requestMatchers("/api/auth/logout").authenticated()
                 .anyRequest().authenticated()  // 허용된 주소외에는 인증설정	
             )
