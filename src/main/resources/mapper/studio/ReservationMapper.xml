@@ -180,6 +180,25 @@
 		AND RSVT_STTS_CD NOT IN ('rsvt_stts_03');
     </select>
 
+	<!-- 결제 내역 조회 -->
+    <select id="getPaymentByReservationSn" parameterType="long"
+            resultType="com.bandmate.studio.entity.Payment">
+        /* 결제 내역 조회 */
+		SELECT STLM_SN             AS settlementSn,
+		       RSVT_SN             AS reservationSn,
+		       ORDR_ID             AS orderId,
+		       PMT_KEY             AS paymentKey,
+		       TRSC_ID             AS transactionId,
+		       STLM_AMT            AS settlementAmount,
+		       STLM_MTHD_CD        AS settlementMethodCode,
+		       STLM_STTS_CD        AS settlementStatusCode,
+		       APRV_DT             AS approvalDateTime,
+		       RTRCN_RFND_DT       AS refundDateTime,
+		       FRST_REG_YMD        AS firstRegistrationDate
+		  FROM STLM
+		 WHERE RSVT_SN = #{reservationSn};
+    </select>
+
     <!-- 특정 예약들의 시간 상세 목록 조회 -->
     <select id="getReservationTimeDetailsByReservationSns" 
             resultType="com.bandmate.studio.entity.ReservationTimeDetail">
