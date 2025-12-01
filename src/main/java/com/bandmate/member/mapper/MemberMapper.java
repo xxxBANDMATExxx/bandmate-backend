@@ -39,5 +39,4 @@ public interface MemberMapper {
 	
 	// 프로필 파일 ID 업데이트
 	int updateProfileFileId(@Param("memberId") Long memberId, @Param("profileFileId") String profileFileId);
->>>>>>> refs/heads/develop
 }
