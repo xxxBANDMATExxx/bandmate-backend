@@ -31,5 +31,5 @@ public class Member {
     private String positionCode;			// 포지션 코드
     private String genreCode;				// 장르 코드
     private String introContent;					// 자기소개
-    private Long profileFileId;				//프로필 파일 ID
+    private String profileFileId;				//프로필 파일 ID
 }

@@ -115,15 +115,7 @@ public class MemberController {
         
         log.info("프로필 이미지 업로드 - 인증받은 객체: {}", memberInfo);
         
-        // TODO: 팀원의 FileService 사용하여 이미지 업로드
-        // List<String> fileNos = fileService.saveFiles(
-        //     Arrays.asList(file),
-        //     String.valueOf(memberId),
-        //     "MEMBER_PROFILE",
-        //     "COMMON"
-        // );
-        // Long profileFileId = Long.parseLong(fileNos.get(0));
-        // memberService.updateProfileFileId(memberEmail, profileFileId);
+        memberService.updateProfileImage(memberEmail, file);
         
         var response = new HashMap<String, Object>();
         response.put("success", true);

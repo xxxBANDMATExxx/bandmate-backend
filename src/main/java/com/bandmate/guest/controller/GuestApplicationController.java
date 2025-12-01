@@ -28,13 +28,13 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @RequiredArgsConstructor
 @RestController
-@RequestMapping("/api/guest")  // ✅ 기본 경로
+@RequestMapping("/api")  // ✅ 기본 경로
 public class GuestApplicationController {
 
     private final GuestApplicationService applicationService;
 
     // 1. 게스트 가입 신청
-    @PostMapping("/{guestRecruitmentPostNo}/apply")
+    @PostMapping("/guest/apply/{guestRecruitmentPostNo}")
     public ResponseEntity<ApiResponse<GuestApplicationResponseDTO>> applyForGuest(
             @PathVariable Long guestRecruitmentPostNo,
             @RequestBody GuestApplicationRequestDTO requestDTO,
@@ -52,15 +52,15 @@ public class GuestApplicationController {
     }
 
     // 2. 게스트 신청 목록 조회 (모집글 작성자용)
-    // ✅ URL: /api/guest/my/45
-    @GetMapping("/my/{guestRecruitmentPostNo}")
+    // ✅ URL: /api/mypage/MyGuestManage/Detail/{no}
+    @GetMapping("/mypage/MyGuestManage/Detail/{guestRecruitmentPostNo}")
     public ResponseEntity<ApiResponse<List<GuestApplicationResponseDTO>>> getApplications(
+            @PathVariable Long guestRecruitmentPostNo,
             @AuthenticationPrincipal CustomUserDetails userDetails,
-            GuestApplicationResponseDTO responseDTO,
             HttpServletRequest request) {
         
         Long memberId = userDetails.getMemberInfo().getMemberId();
-        Long guestRecruitmentPostNo = responseDTO.getGuestRecruitmentPostNo();
+        
         List<GuestApplicationResponseDTO> responseList = 
             applicationService.getApplicationsByGuestPostNo(guestRecruitmentPostNo , memberId);
 
@@ -68,7 +68,7 @@ public class GuestApplicationController {
     }
 
     // 3. 내 게스트 신청 내역 조회 (신청자용 - 내가 게스트로 지원한 내역)
-    @GetMapping("/applications/my") 
+    @GetMapping("guest/applications/my") 
     public ResponseEntity<ApiResponse<List<GuestApplicationResponseDTO>>> getMyApplications(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             HttpServletRequest request) {
@@ -81,7 +81,7 @@ public class GuestApplicationController {
     }
 
     
-    @GetMapping("/my-status/{guestRecruitmentPostNo}")
+    @GetMapping("guest/my-status/{guestRecruitmentPostNo}")
     public ResponseEntity<ApiResponse<GuestApplicationResponseDTO>> getMyApplication(
             @PathVariable Long guestRecruitmentPostNo,
             @AuthenticationPrincipal CustomUserDetails userDetails,
@@ -99,7 +99,7 @@ public class GuestApplicationController {
     }
     
     // 내가 작성한 게스트 모집글 목록 조회
-    @GetMapping("/posts/my")
+    @GetMapping("/guest/posts/my")
     public ResponseEntity<ApiResponse<List<GuestResponseDTO>>> getMyRecruitmentPosts(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             HttpServletRequest request) {
@@ -114,7 +114,7 @@ public class GuestApplicationController {
     }
 
     // 5. 게스트 신청 승인
-    @PutMapping("/application/{guestAplyId}/accept")
+    @PutMapping("guest/application/{id}/accept")
     public ResponseEntity<ApiResponse<Void>> acceptApplication(
             @PathVariable Long guestAplyId,
             @AuthenticationPrincipal CustomUserDetails userDetails,
@@ -125,7 +125,7 @@ public class GuestApplicationController {
     }
 
     // 6. 게스트 신청 거절
-    @PutMapping("/application/{guestAplyId}/reject")
+    @PutMapping("guest/application/{id}/reject")
     public ResponseEntity<ApiResponse<Void>> rejectApplication(
             @PathVariable Long guestAplyId,
             @AuthenticationPrincipal CustomUserDetails userDetails,
@@ -136,7 +136,7 @@ public class GuestApplicationController {
     }
 
     // 7. 게스트 신청 취소
-    @DeleteMapping("/application/{guestAplyId}/cancel")
+    @DeleteMapping("guest/application/{id}/cancel")
     public ResponseEntity<ApiResponse<Void>> cancelApplication(
             @PathVariable Long guestAplyId,
             @AuthenticationPrincipal CustomUserDetails userDetails,
