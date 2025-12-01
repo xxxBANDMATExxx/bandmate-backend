@@ -1,4 +1,4 @@
-package com.bandmate.payment.entity;
+package com.bandmate.studio.entity;
 
 import java.time.LocalDateTime;
 
@@ -12,7 +12,7 @@ import lombok.Data;
 @Data
 public class Payment {
     
-    private Long paymentSn;
+    private Long settlementSn;
     private Long reservationSn;
     private String orderId;
     private String paymentKey;

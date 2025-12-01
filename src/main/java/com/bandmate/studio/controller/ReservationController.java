@@ -109,13 +109,34 @@ public class ReservationController {
                 .body(ApiResponse.error(500, "결제 처리 중 오류가 발생했습니다.", 
                     servletRequest.getRequestURI()));
         }
-    }    
+    }        
+    
+    /**
+     * 내 예약 목록 조회 (구매자)
+     * GET /api/studio/reservation/me?status=전체&startDate=2025-01-01&endDate=2025-12-31
+     */
+    @GetMapping("/me")
+    public ResponseEntity<ApiResponse<List<MyReservationResponseDTO>>> getMyReservations(
+    		@RequestParam(required = false, defaultValue = "all") String status,
+    		@RequestParam(required = false) String startDate,
+    		@RequestParam(required = false) String endDate,
+    		@AuthenticationPrincipal CustomUserDetails userDetails,
+    		HttpServletRequest request) {
+    	
+    	Long memberId = userDetails.getMemberInfo().getMemberId();
+    	List<MyReservationResponseDTO> responseDTO = reservationService.getMyReservations(
+    			memberId, status, startDate, endDate
+    			);
+    	
+    	return ResponseEntity.ok(ApiResponse.success(responseDTO, request.getRequestURI()));
+    }
+
     
     /**
      * 예약 상세 조회
-     * GET /api/studio/reservations/{reservationSn}
+     * GET /api/studio/reservation/{reservationSn}
      */
-    @GetMapping("/reservations/{reservationSn}")
+    @GetMapping("/{reservationSn}")
     public ResponseEntity<ApiResponse<ReservationDetailResponseDTO>> getReservationDetail(
             @PathVariable Long reservationSn,
             @AuthenticationPrincipal CustomUserDetails userDetails,
@@ -134,48 +155,27 @@ public class ReservationController {
         
         return ResponseEntity.ok(ApiResponse.success(responseDTO, request.getRequestURI()));
     }
-    
-    
-    /**
-     * 내 예약 목록 조회 (구매자)
-     * GET /api/studio/reservations/my?status=전체&startDate=2025-01-01&endDate=2025-12-31
-     */
-    @GetMapping("/reservations/my")
-    public ResponseEntity<ApiResponse<List<MyReservationResponseDTO>>> getMyReservations(
-            @RequestParam(required = false, defaultValue = "전체") String status,
-            @RequestParam(required = false) String startDate,
-            @RequestParam(required = false) String endDate,
-            @AuthenticationPrincipal CustomUserDetails userDetails,
-            HttpServletRequest request) {
-        
-        Long memberId = userDetails.getMemberInfo().getMemberId();
-        List<MyReservationResponseDTO> responseDTO = reservationService.getMyReservations(
-            memberId, status, startDate, endDate
-        );
-        
-        return ResponseEntity.ok(ApiResponse.success(responseDTO, request.getRequestURI()));
-    }
 
     /**
      * 스튜디오별 예약 목록 조회 (판매자)
      * GET /api/studio/{studioSn}/reservations?status=전체&date=2025-11-19&roomSn=1
      */
-    @GetMapping("/{studioSn}/reservations")
-    public ResponseEntity<ApiResponse<StudioReservationListResponseDTO>> getStudioReservations(
-            @PathVariable Long studioSn,
-            @RequestParam(required = false, defaultValue = "전체") String status,
-            @RequestParam(required = false) String date,
-            @RequestParam(required = false) Long roomSn,
-            @AuthenticationPrincipal CustomUserDetails userDetails,
-            HttpServletRequest request) {
-        
-        Long memberId = userDetails.getMemberInfo().getMemberId();
-        StudioReservationListResponseDTO responseDTO = reservationService.getStudioReservations(
-            studioSn, memberId, status, date, roomSn
-        );
-        
-        return ResponseEntity.ok(ApiResponse.success(responseDTO, request.getRequestURI()));
-    }
+//    @GetMapping("/{studioSn}/reservations")
+//    public ResponseEntity<ApiResponse<StudioReservationListResponseDTO>> getStudioReservations(
+//            @PathVariable Long studioSn,
+//            @RequestParam(required = false, defaultValue = "전체") String status,
+//            @RequestParam(required = false) String date,
+//            @RequestParam(required = false) Long roomSn,
+//            @AuthenticationPrincipal CustomUserDetails userDetails,
+//            HttpServletRequest request) {
+//        
+//        Long memberId = userDetails.getMemberInfo().getMemberId();
+//        StudioReservationListResponseDTO responseDTO = reservationService.getStudioReservations(
+//            studioSn, memberId, status, date, roomSn
+//        );
+//        
+//        return ResponseEntity.ok(ApiResponse.success(responseDTO, request.getRequestURI()));
+//    }
 
     /**
      * 예약 취소
