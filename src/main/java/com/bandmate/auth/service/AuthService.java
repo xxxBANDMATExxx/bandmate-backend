@@ -44,13 +44,13 @@ public class AuthService {
 		
 		String password = account.getMemberPassword();
 		String nickName = account.getMemberNickname();
-		
-		int existingAccount = memberMapper.findMemberNickname(nickName);
-		
-		if(existingAccount > 0) {
-			throw new CustomException(ErrorCode.DUPLICATE_NICKNAME);
-		}
-	
+//		
+//		int existingAccount = memberMapper.findMemberNickname(nickName);
+//		
+//		if(existingAccount > 0) {
+//			throw new CustomException(ErrorCode.DUPLICATE_NICKNAME);
+//		}
+//	
 				
 		var saveAccount = Account.builder()
 								 .memberEmail(account.getMemberEmail())
