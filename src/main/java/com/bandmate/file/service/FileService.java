@@ -7,8 +7,10 @@ import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.bandmate.exception.CustomException;
@@ -30,6 +32,12 @@ public class FileService {
 
 	private final FilesUtils filesUtils;
 	private final FileMapper fileMapper;
+	
+	@Value("${file.upload.path}")
+	private String fileRealPath;
+	
+	@Value("${file.upload.driver}")
+	private String fileRealDriver;
 
 	/**
 	 * 단일 파일 저장
@@ -204,8 +212,12 @@ public class FileService {
 	 * 실제 파일 삭제
 	 */
 	private void deletePhysicalFile(String filePath) {
-	    try {
-	        Path path = Paths.get(filePath);
+	    try {	    	
+	    	filePath = fileRealPath + filePath;
+	    	String os = System.getProperty("os.name").toLowerCase();
+	    	if(StringUtils.hasLength(os) && os.contains("win")) filePath = fileRealDriver + ":" + filePath;
+	        
+	    	Path path = Paths.get(filePath);
 	        if (Files.exists(path)) {
 	            Files.delete(path);
 	            log.info("물리적 파일 삭제 완료: {}", filePath);
@@ -252,5 +264,5 @@ public class FileService {
             return new ArrayList<>();
         }
     }
-	
+    
 }

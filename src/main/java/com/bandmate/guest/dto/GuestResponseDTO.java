@@ -17,12 +17,12 @@ public class GuestResponseDTO {
     
     // 기본 정보
     private Long guestRecruitmentPostNo;        // 게스트 모집글 번호
-    private Long postNO;                        // 게시글 번호
+    private Long postNo;                        // 게시글 번호
     private String postTitle;                   // 제목
     private String postContent;                 // 내용
     
     // 작성자 정보
-    private Long writerMbrId;                   // 작성자 ID
+    private Long mbrId;
     private String writerNickname;              // 작성자 닉네임
     private String writerProfileImg;            // 작성자 프로필 이미지
     private String writerEmail;					// 작성자 이메일

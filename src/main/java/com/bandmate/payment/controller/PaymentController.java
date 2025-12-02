@@ -9,12 +9,12 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.bandmate.common.response.ApiResponse;
-import com.bandmate.payment.dto.PaymentConfirmRequestDTO;
-import com.bandmate.payment.dto.PaymentConfirmResponseDTO;
 import com.bandmate.payment.dto.RefundRequestDTO;
 import com.bandmate.payment.dto.RefundResponseDTO;
 import com.bandmate.payment.service.PaymentService;
 import com.bandmate.security.model.CustomUserDetails;
+import com.bandmate.studio.dto.reservation.PaymentConfirmRequestDTO;
+import com.bandmate.studio.dto.reservation.PaymentConfirmResponseDTO;
 
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
@@ -31,61 +31,7 @@ public class PaymentController {
     
     private final PaymentService paymentService;
     
-    /**
-     * 결제 승인
-     * 
-     * POST /api/studio/reservations/payment/confirm
-     * 
-     * Frontend에서 TossPayments 결제 완료 후 호출
-     * 
-     * @param request 결제 승인 요청
-     * @param servletRequest HTTP 요청
-     * @return 결제 승인 응답
-     */
-    @PostMapping("/confirm")
-    public ResponseEntity<ApiResponse<PaymentConfirmResponseDTO>> confirmPayment(
-            @RequestBody PaymentConfirmRequestDTO request,
-            HttpServletRequest servletRequest) {
-        
-        try {
-            log.info("결제 승인 요청: orderId={}, amount={}", 
-                     request.getOrderId(), request.getAmount());
-            
-            PaymentConfirmResponseDTO response = paymentService.confirmPayment(
-                request.getOrderId(),
-                request.getPaymentKey(),
-                request.getAmount()
-            );
-            
-            log.info("결제 승인 완료: reservationSn={}", response.getReservationSn());
-            
-            return ResponseEntity.ok(
-                ApiResponse.success(response, "결제가 완료되었습니다.")
-            );
-            
-        } catch (IllegalArgumentException e) {
-            // 잘못된 입력 (예약 없음, 금액 불일치 등)
-            log.error("결제 승인 실패 (잘못된 요청): {}", e.getMessage());
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(ApiResponse.error(400, e.getMessage(), 
-                    servletRequest.getRequestURI()));
-                    
-        } catch (IllegalStateException e) {
-            // 잘못된 상태 (이미 결제 완료 등)
-            log.error("결제 승인 실패 (잘못된 상태): {}", e.getMessage());
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(ApiResponse.error(400, e.getMessage(), 
-                    servletRequest.getRequestURI()));
-                    
-        } catch (Exception e) {
-            // 기타 오류 (TossPayments API 오류 등)
-            log.error("결제 승인 실패 (내부 오류): {}", e.getMessage(), e);
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(ApiResponse.error(500, "결제 처리 중 오류가 발생했습니다.", 
-                    servletRequest.getRequestURI()));
-        }
-    }
-    
+ 
     /**
      * 환불 처리
      * 

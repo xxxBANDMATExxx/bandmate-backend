@@ -125,28 +125,42 @@
          ====================================== -->
     
     <!-- 4-1. COMTNBBS 등록 (컬럼명 수정됨, DEL_YN 제거) -->
-    <insert id="writeComtnBbs" parameterType="com.bandmate.guest.entity.GuestRcrmtBbs" 
-            useGeneratedKeys="true" keyProperty="postNo">
+    <insert id="writeComtnBbs" parameterType="com.bandmate.guest.dto.GuestRequestDTO" useGeneratedKeys="true" keyProperty="postNo">
         INSERT INTO COMTNBBS (
-            BBS_SE_CD, POST_TTL, POST_CN, WRTR_MBR_ID, 
-            INQ_CNT, FRST_REG_DT
+            BBS_SE_CD,
+            POST_TTL,
+            POST_CN,
+            WRTR_MBR_ID, 
+            INQ_CNT,
+            FRST_REG_DT
         ) VALUES (
-            'bbs_se_cd_11', #{postTitle}, #{postContent}, #{mbrId},
-            0, NOW()
+            'bbs_se_cd_11',
+            #{postTitle},
+            #{postContent},
+            #{mbrId},
+            0,
+            NOW()
         )
     </insert>
 
     <!-- 4-2. GUESTRCRMTBBS 등록 -->
-    <insert id="writeGuestRcrmtBbs" parameterType="com.bandmate.guest.entity.GuestRcrmtBbs" 
-            useGeneratedKeys="true" keyProperty="guestRecruitmentPostNo">
-        INSERT INTO GUESTRCRMTBBS (
-            POST_NO, PRF_BGNG_AGE_CD, PRF_END_AGE_CD, 
-            AREA_CD, ACT_YMD, PRF_SEXDSTN_CD
-        ) VALUES (
-            #{postNo}, #{preferBeginAgeCd}, #{preferEndAgeCd},
-            #{areaCd}, #{actYmd}, #{prfSexdstnCd}
-        )
-    </insert>
+	<insert id="writeGuestRcrmtBbs" useGeneratedKeys="true" keyProperty="guestRecruitmentPostNo" parameterType="com.bandmate.guest.dto.GuestRequestDTO">
+	    INSERT INTO GUESTRCRMTBBS (
+	        POST_NO,
+	        PRF_BGNG_AGE_CD,
+	        PRF_END_AGE_CD, 
+	        AREA_CD,
+	        ACT_YMD,
+	        PRF_SEXDSTN_CD
+	    ) VALUES (
+	        #{postNo},
+	        #{preferBeginAgeCd},
+	        #{preferEndAgeCd},
+	        #{areaCd},
+	        #{scheduledDate},
+	        #{gender}
+	    )
+	</insert>
 
     <!-- 4-3. 포지션 등록 (GUESTRCRMTPOSITION 테이블 사용) -->
     <insert id="writeRcrmtPosition" parameterType="com.bandmate.guest.entity.GuestRcrmtPosition">
@@ -183,12 +197,24 @@
     <!-- ======================================
          6. 모집글 삭제 (Delete)
          ====================================== -->
+         
+    <delete id="deleteGuestAplyByGuestPostNo" parameterType="long">
+    	DELETE FROM GUESTAPLY
+    	WHERE GUEST_RCRMT_POST_NO = #{guestRecruitmentPostNo}
+    </delete>
     
     <delete id="deletePositionsByGuestPostNo">
         DELETE FROM GUESTRCRMTPOSITION
         WHERE GUEST_RCRMT_POST_NO = #{guestRecruitmentPostNo}
     </delete>
 
+    <delete id="deleteRcrmtPositionGuestByGuestPostNo" parameterType="long">
+        DELETE FROM RCRMTPOSITIONGUEST
+        WHERE GUEST_APLY_ID IN (
+            SELECT GUEST_APLY_ID FROM GUESTAPLY
+            WHERE GUEST_RCRMT_POST_NO = #{guestRecruitmentPostNo}
+        )
+    </delete>
     <delete id="deleteGuestRcrmtBbs">
         DELETE FROM GUESTRCRMTBBS
         WHERE GUEST_RCRMT_POST_NO = #{guestRecruitmentPostNo}

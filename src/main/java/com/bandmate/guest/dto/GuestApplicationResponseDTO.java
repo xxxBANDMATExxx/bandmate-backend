@@ -16,9 +16,10 @@ public class GuestApplicationResponseDTO {
     
     // 신청 기본 정보
     private Long guestAplyId;                   // 신청 ID
-    private Long guestRecruitmentPostNo;              // 모집글 번호
+    private Long guestRecruitmentPostNo;        // 모집글 번호
     private String postTitle;                   // 모집글 제목
-    
+    private String areaCd;						// 모집글 활동지역
+    private LocalDate actYmd;					// 모집글 활동 예정일
     // 신청자 정보
     private Long mbrId;                         // 신청자 ID
     private String applicantNickname;           // 신청자 닉네임

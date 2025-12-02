@@ -9,12 +9,12 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.bandmate.payment.dto.PaymentConfirmResponseDTO;
 import com.bandmate.payment.dto.RefundResponseDTO;
 import com.bandmate.payment.dto.TossCancelResponse;
-import com.bandmate.payment.dto.TossPaymentResponse;
-import com.bandmate.payment.entity.Payment;
+import com.bandmate.payment.dto.TossPaymentResponseDTO;
 import com.bandmate.payment.mapper.PaymentMapper;
+import com.bandmate.studio.dto.reservation.PaymentConfirmResponseDTO;
+import com.bandmate.studio.entity.Payment;
 import com.bandmate.studio.entity.Reservation;
 import com.bandmate.studio.entity.ReservationTimeDetail;
 import com.bandmate.studio.entity.Studio;
@@ -38,47 +38,6 @@ public class PaymentService {
     private final PaymentMapper paymentMapper;
     private final StudioMapper studioMapper;
     private final TossPaymentsService tossPaymentsService;
-    
-    /**
-     * 결제 승인
-     * 
-     * 흐름:
-     * 1. 예약 검증 (존재, 상태, 금액)
-     * 2. TossPayments API 호출 (최종 승인)
-     * 3. 예약 상태 변경 (PENDING_PAYMENT → CONFIRMED)
-     * 4. 결제 정보 저장
-     * 5. 응답 DTO 생성
-     * 
-     * @param orderId 주문 ID
-     * @param paymentKey TossPayments 결제 키
-     * @param amount 결제 금액
-     * @return 결제 승인 응답
-     */
-    public PaymentConfirmResponseDTO confirmPayment(
-            String orderId, String paymentKey, int amount) {
-        
-        // 1. 예약 검증
-        Reservation reservation = validateReservationForPayment(orderId, amount);
-        
-        // 2. TossPayments API 호출 (최종 승인)
-        TossPaymentResponse tossResponse = tossPaymentsService.confirmPayment(
-            paymentKey, orderId, amount
-        );
-        
-        // 3. 예약 상태 변경 (PENDING_PAYMENT → CONFIRMED)
-        reservation.setReservationStatusCode("CONFIRMED");
-        reservationMapper.updateReservation(reservation);
-        log.info("예약 상태 변경 완료: reservationSn={}, status=CONFIRMED", 
-                 reservation.getReservationSn());
-        
-        // 4. 결제 정보 저장
-        Payment payment = createPaymentFromTossResponse(reservation, tossResponse);
-        paymentMapper.insertPayment(payment);
-        log.info("결제 정보 저장 완료: paymentSn={}", payment.getPaymentSerialNumber());
-        
-        // 5. 응답 DTO 생성
-        return convertToPaymentConfirmDTO(reservation, payment);
-    }
     
     /**
      * 환불 처리
@@ -127,7 +86,7 @@ public class PaymentService {
         payment.setSettlementStatusCode("REFUNDED");
         payment.setRefundDateTime(LocalDateTime.now());
         paymentMapper.updatePayment(payment);
-        log.info("환불 처리 완료: paymentSn={}", payment.getPaymentSerialNumber());
+        log.info("환불 처리 완료: paymentSn={}", payment.getSettlementSn());
         
         // 6. 응답 DTO 생성
         return new RefundResponseDTO(
@@ -225,10 +184,10 @@ public class PaymentService {
      * @return Payment Entity
      */
     private Payment createPaymentFromTossResponse(
-            Reservation reservation, TossPaymentResponse tossResponse) {
+            Reservation reservation, TossPaymentResponseDTO tossResponse) {
         
         Payment payment = new Payment();
-        payment.setReservationSerialNumber(reservation.getReservationSn());
+        payment.setReservationSn(reservation.getReservationSn());
         payment.setOrderId(tossResponse.getOrderId());
         payment.setPaymentKey(tossResponse.getPaymentKey());
         payment.setTransactionId(tossResponse.getTransactionKey());
@@ -282,69 +241,5 @@ public class PaymentService {
             return LocalDateTime.now();
         }
     }
-    
-    /**
-     * 결제 승인 응답 DTO 생성
-     * 
-     * @param reservation 예약
-     * @param payment 결제
-     * @return 결제 승인 응답 DTO
-     */
-    private PaymentConfirmResponseDTO convertToPaymentConfirmDTO(
-            Reservation reservation, Payment payment) {
-        
-        // 예약 시간 상세 조회
-        List<ReservationTimeDetail> timeDetails = 
-            reservationMapper.getReservationTimeDetailsByReservationSn(
-                reservation.getReservationSn()
-            );
-        
-        // 시간 블록 변환
-        List<PaymentConfirmResponseDTO.TimeBlock> timeBlocks = timeDetails.stream()
-            .map(detail -> new PaymentConfirmResponseDTO.TimeBlock(
-                detail.getReservationBeginningTime().toString(),
-                detail.getReservationEndTime().toString()
-            ))
-            .collect(Collectors.toList());
-        
-        // 방 정보 조회
-        Long roomSn = reservation.getRoomSn();
-        List<StudioRoom> rooms = studioMapper.getStudioRoomsInfoById(roomSn);
-        StudioRoom room = rooms.get(0);
-        
-        // 스튜디오 정보 조회
-        Studio studio = studioMapper.getStudioInfoById(room.getStudioSn());
-        String studioName = studio.getStudioName();
-        
-        // 결제 정보
-        PaymentConfirmResponseDTO.PaymentInfo paymentInfo = 
-            new PaymentConfirmResponseDTO.PaymentInfo(
-                payment.getPaymentSerialNumber(),
-                payment.getPaymentKey(),
-                payment.getTransactionId(),
-                payment.getSettlementAmount(),
-                payment.getSettlementMethodCode(),
-                payment.getSettlementStatusCode(),
-                payment.getApprovalDateTime()
-            );
-        
-        // 예약 정보
-        PaymentConfirmResponseDTO.ReservationInfo reservationInfo = 
-            new PaymentConfirmResponseDTO.ReservationInfo(
-                reservation.getReservationSn(),
-                room.getRoomName(),
-                studioName,
-                reservation.getReservationDate(),
-                timeBlocks,
-                reservation.getTotalAmount()
-            );
-        
-        return new PaymentConfirmResponseDTO(
-            reservation.getReservationSn(),
-            reservation.getOrderId(),
-            reservation.getReservationStatusCode(),
-            paymentInfo,
-            reservationInfo
-        );
-    }
+
 }

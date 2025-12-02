@@ -76,7 +76,7 @@ public class GuestApplicationService {
 
         // 3. [핵심] 로그인한 사람(memberId)과 글 작성자(post.getWriterId)가 같은지 비교
         if (!post.getMbrId().equals(memberId)) {
-            throw new CustomException(ErrorCode.LOGIN_REQUIRED); 
+            throw new CustomException(ErrorCode.FORBIDDEN); 
         }
 
         // 4. 검증 통과 시 목록 반환

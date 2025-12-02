@@ -14,6 +14,7 @@ import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.bandmate.file.entity.ComtnFile;
@@ -26,6 +27,10 @@ public class FilesUtils {
 
 	@Value("${file.upload.path}")
 	private String fileRealPath;
+	
+	@Value("${file.upload.driver}")
+	private String fileRealDriver;
+	
 	
 	private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyyMMdd");
 	// 파일인덱스 생성
@@ -130,7 +135,10 @@ public class FilesUtils {
 	}
 	
 	public boolean deleteFileByPath(String filePath) {
-		Path deletePath = Paths.get(fileRealPath, filePath);
+		String os = System.getProperty("os.name").toLowerCase();
+    	if(StringUtils.hasLength(os) && os.contains("win")) filePath += fileRealDriver + ":";
+    	
+		Path deletePath = Paths.get(fileRealPath , filePath);
 		try {
 			log.info("파일 삭제 경로 : {}", deletePath);
 			return Files.deleteIfExists(deletePath);
@@ -141,6 +149,7 @@ public class FilesUtils {
 		}
 		
 	}
+	
 }
 
 
