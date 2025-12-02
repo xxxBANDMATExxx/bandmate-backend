@@ -262,6 +262,13 @@ public interface BandMapper {
      * @param bandRcrmtPostNo 밴드 모집글 번호
      */
     void completeBandRecruit(@Param("bandRcrmtPostNo") Long bandRcrmtPostNo);
+    
+    /**
+     * 특정 모집글에 대한 '신청 중' 상태의 신청 건들을 '거절' 상태로 일괄 변경
+     * @param bandRcrmtPostNo 모집글 번호
+     * @return 업데이트된 신청 건 수
+     */
+    int rejectPendingApplicationsByPostNo(Long bandRcrmtPostNo);
 
     /**
      * 마스터 위임 (기존 마스터 직책 변경 및 새 마스터 직책 부여)

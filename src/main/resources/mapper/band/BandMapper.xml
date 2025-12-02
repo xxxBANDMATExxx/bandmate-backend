@@ -249,6 +249,16 @@
 	    WHERE POST_NO = #{postNo};
 	</update> -->
 	
+	<!-- 모집글 미처리 신청자 일괄 거절 처리 -->
+	<update id="rejectPendingApplicationsByPostNo">
+        /* 모집글 미처리 신청자 일괄 거절 처리 */
+        UPDATE BANDJOINAPLY
+        SET
+            JOIN_STTS_CD = 'join_stts_cd_03'   WHERE
+            BAND_RCRMT_POST_NO = #{bandRcrmtPostNo}
+            AND JOIN_STTS_CD = 'join_stts_cd_01'
+	</update>
+	
 	<insert id="createViewsBandHistory">
     /* 조회 기록 등록 */
 	    INSERT IGNORE INTO COMTNPOSTREADLOG (
@@ -378,34 +388,35 @@
         )
     </select>
 
-   <!-- 내 신청 내역 조회 (✅ 네이밍 수정 완료) -->
-	<select id="getMyApplications" resultType="com.bandmate.band.entity.BandJoinAply">
-	    SELECT 
-	        bja.BAND_JOIN_APLY_SN AS bandJoinAplySn,
-	        bja.BAND_RCRMT_POST_NO AS bandRcrmtPostNo,
-	        bja.MBR_ID AS mbrId,
-	        bja.APPLIED_POSITION_CD AS appliedPositionCd,
-	        bja.JOIN_STTS_CD AS joinSttsCd,
-	        bja.BAND_JOIN_APLY_YMD AS bandJoinAplyYmd,
-	        bja.BAND_JOIN_APLY_CN AS bandJoinAplyCn,
-	        b.BAND_ID AS bandId,
-	        b.BAND_NM AS bandName,
-	        b.RPRS_FILE_IDX AS bandProfileImage,
-	        cbf.FILE_PATH AS bandProfilePath,  <!-- ⭐ 추가 -->
-	        pos.COMTN_CD_NM AS appliedPosition,
-	        status.COMTN_CD_NM AS joinStatus
-	    FROM BANDJOINAPLY bja
-	    INNER JOIN BANDRCRMTBBS brb ON bja.BAND_RCRMT_POST_NO = brb.BAND_RCRMT_POST_NO
-	    INNER JOIN BAND b ON brb.BAND_ID = b.BAND_ID
-	    LEFT JOIN COMTNFILE cbf ON b.RPRS_FILE_IDX = cbf.FILE_IDX  <!-- ⭐ JOIN 추가 -->
-	    LEFT JOIN COMTNCD pos ON bja.APPLIED_POSITION_CD = pos.COMTN_CD
-	    LEFT JOIN COMTNCD status ON bja.JOIN_STTS_CD = status.COMTN_CD
-	    WHERE bja.MBR_ID = #{mbrId}
-	    <if test="status != null and status != ''">
-	        AND bja.JOIN_STTS_CD = #{status}
-	    </if>
-	    ORDER BY bja.BAND_JOIN_APLY_YMD DESC
-	</select>
+   <!-- 내 신청 내역 조회 -->
+<select id="getMyApplications" resultType="com.bandmate.band.entity.BandJoinAply">
+    SELECT 
+        bja.BAND_JOIN_APLY_SN AS bandJoinAplySn,
+        bja.BAND_RCRMT_POST_NO AS bandRcrmtPostNo,
+        bja.MBR_ID AS mbrId,
+        bja.APPLIED_POSITION_CD AS appliedPositionCd,
+        bja.JOIN_STTS_CD AS joinSttsCd,
+        bja.BAND_JOIN_APLY_YMD AS bandJoinAplyYmd,
+        bja.BAND_JOIN_APLY_CN AS bandJoinAplyCn,
+        b.BAND_ID AS bandId,
+        b.BAND_NM AS bandName,
+        b.RPRS_FILE_IDX AS bandProfileImage,
+        cbf.FILE_PATH AS bandProfilePath,
+        pos.COMTN_CD_NM AS appliedPosition,
+        status.COMTN_CD_NM AS joinStatus
+    FROM BANDJOINAPLY bja
+    INNER JOIN BANDRCRMTBBS brb ON bja.BAND_RCRMT_POST_NO = brb.BAND_RCRMT_POST_NO
+    INNER JOIN BAND b ON brb.BAND_ID = b.BAND_ID
+    LEFT JOIN COMTNFILE cbf ON b.RPRS_FILE_IDX = cbf.FILE_IDX
+    LEFT JOIN COMTNCD pos ON bja.APPLIED_POSITION_CD = pos.COMTN_CD AND pos.COMTN_GRP_CD = 'comm_group_08' <!-- 포지션 그룹 -->
+    LEFT JOIN COMTNCD status ON bja.JOIN_STTS_CD = status.COMTN_CD AND status.COMTN_GRP_CD = 'comm_group_09' <!-- 상태 그룹 -->
+    WHERE bja.MBR_ID = #{mbrId}
+    <if test="status != null and status != ''">
+        AND bja.JOIN_STTS_CD = #{status}
+    </if>
+    ORDER BY bja.BAND_JOIN_APLY_YMD DESC
+</select>
+
 
     <!-- 신청 정보 단건 조회 (✅ 네이밍 수정 완료) -->
 	<select id="getBandJoinApplyById" resultType="com.bandmate.band.entity.BandJoinAply">
