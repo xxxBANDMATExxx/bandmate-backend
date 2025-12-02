@@ -11,7 +11,7 @@
             brb.BAND_RCRMT_POST_NO AS id,
             'band' AS postType,
             cb.POST_TTL AS title,
-            COALESCE(cf.FILE_PATH, '/api/files/default-band.jpg') AS thumbnail,
+            COALESCE(cf.FILE_PATH, '') AS thumbnail,
             district.COMTN_CD_NM AS region,
             CONCAT(
                 COALESCE(ageStart.COMTN_CD_NM, ''), 
@@ -51,7 +51,7 @@
             grb.GUEST_RCRMT_POST_NO AS id,
             'guest' AS postType,
             cb.POST_TTL AS title,
-            COALESCE(cf.FILE_PATH, '/api/files/default-guest.jpg') AS thumbnail,
+            COALESCE(cf.FILE_PATH, '') AS thumbnail,
             district.COMTN_CD_NM AS region,
             CONCAT(
                 COALESCE(ageStart.COMTN_CD_NM, ''), 

@@ -81,8 +81,8 @@ public class MemberService {
     }
     public void updateProfileImage(String memberEmail, MultipartFile file) {
         Member member = memberMapper.findByEmail(memberEmail)
-            .orElseThrow(() -> new CustomException(ErrorCode.NOT_FOUND));
-
+            .orElseThrow(() -> new CustomException(ErrorCode.NOT_FOUND));  
+        
         // 1. FileService를 호출하여 파일 저장 (String ID 반환)
         String fileIdx = fileService.saveFiles(
             file, 
@@ -92,8 +92,10 @@ public class MemberService {
         );
 
         // 2. 반환받은 fileIdx를 Member 테이블에 업데이트
-
         int updated = memberMapper.updateProfileFileId(member.getMemberId(), fileIdx);
+        
+        // 3. 기등록되어 있던 db file 삭제
+        fileService.deleteFileById(member.getProfileFileId());
         
         if (updated == 0) {
             throw new CustomException(ErrorCode.INTERNAL_SERVER_ERROR);
