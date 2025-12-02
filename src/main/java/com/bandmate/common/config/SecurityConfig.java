@@ -37,8 +37,9 @@ public class SecurityConfig {
 			"/api/login",
 			"/api/reissue",
 			"/attachment/**",
-			"api/common/**",
-			"api/instequipment/**"
+			"/api/common/**",
+			"/api/instequipment/**",
+			"/api/comment/**"
 	};
 	
 	private final JwtAuthenticationFilter jwtAuthenticationFilter; 

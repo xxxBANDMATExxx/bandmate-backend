@@ -54,7 +54,7 @@ public class BandRecruitConverter {
 		// 4. 작성자 프로필 이미지 경로 생성
 		String writerProfileImage = null;
 		if (recruit.getWriterProfileImage() != null) {
-			writerProfileImage = "/api/files/" + recruit.getWriterProfileImage();
+			writerProfileImage = recruit.getBandProfilePath();
 		}
 		
 		// 5. 응답 DTO로 변환 및 빌더 패턴 사용
