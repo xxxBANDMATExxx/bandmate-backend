@@ -54,8 +54,7 @@
 	            STLM_MTHD_CD,
 	            STLM_STTS_CD,
 	            APRV_DT,
-	            RTRCN_RFND_DT,
-	            FRST_REG_YMD
+	            RTRCN_RFND_DT
 	        ) VALUES (
 	            #{reservationSn},
 	            #{orderId},
@@ -65,8 +64,7 @@
 	            #{settlementMethodCode},
 	            #{settlementStatusCode},
 	            #{approvalDateTime},
-	            #{refundDateTime},
-	            #{firstRegistrationDate}
+	            #{refundDateTime}
 	        )
 	    </insert>
 
