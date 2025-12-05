@@ -109,8 +109,9 @@
            ,NOW()
         )
     </insert>
-
+		
     <select id="findByToken" parameterType="String" resultMap="passwordResultMap">
+    	/* 비밀번호 재설정 토큰을 조회 */
         SELECT
             T.PASSWORD_RESET_TOKEN_SN
            ,T.MBR_ID
