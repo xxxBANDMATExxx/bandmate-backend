@@ -84,7 +84,7 @@ public class BandService {
 		bandMember.setBandId(bandId);
 		bandMember.setMbrId(mbrId);
 		bandMember.setBandJbttlCd("band_jbttl_cd_01"); // 밴드 마스터
-		bandMember.setJoinSttsCd("join_stts_cd_02"); 
+		bandMember.setJoinSttsCd("join_stts_cd_05"); 
 		bandMember.setJoinYmd(LocalDate.now());
 		
 		bandMapper.insertBandMember(bandMember);
@@ -607,7 +607,7 @@ public class BandService {
 		bandMember.setBandId(recruit.getBandId());
 		bandMember.setMbrId(apply.getMbrId());
 		bandMember.setBandJbttlCd("band_jbttl_cd_02");
-		bandMember.setJoinSttsCd("join_stts_cd_02");
+		bandMember.setJoinSttsCd("join_stts_cd_05");
 		bandMember.setJoinYmd(LocalDate.now());
 		
 		bandMapper.insertBandMember(bandMember);
