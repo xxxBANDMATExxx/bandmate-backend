@@ -435,7 +435,7 @@
 	        pos.COMTN_CD_NM AS appliedPosition,
 	        status.COMTN_CD_NM AS joinStatus,
 	        m.NKNM AS memberNickname,
-	        m.PROFILE_FILE_IDX AS memberProfileImage
+	        cbfm.FILE_PATH AS memberProfileImage
 	    FROM BANDJOINAPLY bja
 	    INNER JOIN BANDRCRMTBBS brb ON bja.BAND_RCRMT_POST_NO = brb.BAND_RCRMT_POST_NO
 	    INNER JOIN BAND b ON brb.BAND_ID = b.BAND_ID
@@ -443,6 +443,7 @@
 	    LEFT JOIN COMTNCD pos ON bja.APPLIED_POSITION_CD = pos.COMTN_CD
 	    LEFT JOIN COMTNCD status ON bja.JOIN_STTS_CD = status.COMTN_CD
 	    LEFT JOIN MBR m ON bja.MBR_ID = m.MBR_ID
+	    LEFT JOIN COMTNFILE cbfm ON m.PROFILE_FILE_IDX = cbfm.FILE_IDX
 	    WHERE bja.BAND_JOIN_APLY_SN = #{bandJoinAplySn}
 	</select>
 
@@ -467,6 +468,7 @@
     
     <!-- 특정 모집글의 신청자 목록 조회 (✅ 네이밍 수정 완료) -->
     <select id="getApplicationsByRecruitPost" resultType="com.bandmate.band.entity.BandJoinAply">
+	    /* 특정 모집글의 신청자 목록 조회 */
 	    SELECT 
 	        bja.BAND_JOIN_APLY_SN AS bandJoinAplySn,
 	        bja.BAND_RCRMT_POST_NO AS bandRcrmtPostNo,
@@ -478,7 +480,7 @@
 	        pos.COMTN_CD_NM AS appliedPosition,
 	        status.COMTN_CD_NM AS joinStatus,
 	        m.NKNM AS memberNickname,
-	        m.PROFILE_FILE_IDX AS memberProfileImage,
+	        CF.FILE_PATH AS memberProfileImage,
 	        CASE 
 	            WHEN m.BRDT IS NOT NULL 
 	            THEN CONCAT(YEAR(CURDATE()) - YEAR(m.BRDT), '세')
@@ -491,6 +493,7 @@
 	    LEFT JOIN COMTNCD pos ON bja.APPLIED_POSITION_CD = pos.COMTN_CD
 	    LEFT JOIN COMTNCD status ON bja.JOIN_STTS_CD = status.COMTN_CD
 	    LEFT JOIN MBR m ON bja.MBR_ID = m.MBR_ID
+	    LEFT JOIN COMTNFILE CF ON m.PROFILE_FILE_IDX = CF.FILE_IDX
 	    LEFT JOIN COMTNCD genderCode ON m.SEXDSTN_CD = genderCode.COMTN_CD
 	    LEFT JOIN COMTNCD location ON m.ACT_AREA_CD = location.COMTN_CD
 	    LEFT JOIN COMTNCD instrument ON m.POSITION_CD = instrument.COMTN_CD

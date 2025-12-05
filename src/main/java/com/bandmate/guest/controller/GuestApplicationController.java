@@ -68,7 +68,7 @@ public class GuestApplicationController {
     }
 
     // 3. 내 게스트 신청 내역 조회 (신청자용 - 내가 게스트로 지원한 내역)
-    @GetMapping("guest/applications/my") 
+    @GetMapping("/guest/applications/my") 
     public ResponseEntity<ApiResponse<List<GuestApplicationResponseDTO>>> getMyApplications(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             HttpServletRequest request) {
@@ -81,7 +81,7 @@ public class GuestApplicationController {
     }
 
     
-    @GetMapping("guest/my-status/{guestRecruitmentPostNo}")
+    @GetMapping("/guest/my-status/{guestRecruitmentPostNo}")
     public ResponseEntity<ApiResponse<GuestApplicationResponseDTO>> getMyApplication(
             @PathVariable Long guestRecruitmentPostNo,
             @AuthenticationPrincipal CustomUserDetails userDetails,
@@ -114,7 +114,7 @@ public class GuestApplicationController {
     }
 
     // 5. 게스트 신청 승인
-    @PutMapping("guest/application/{id}/accept")
+    @PutMapping("/guest/application/{id}/accept")
     public ResponseEntity<ApiResponse<Void>> acceptApplication(
             @PathVariable Long guestAplyId,
             @AuthenticationPrincipal CustomUserDetails userDetails,
@@ -125,7 +125,7 @@ public class GuestApplicationController {
     }
 
     // 6. 게스트 신청 거절
-    @PutMapping("guest/application/{id}/reject")
+    @PutMapping("/guest/application/{id}/reject")
     public ResponseEntity<ApiResponse<Void>> rejectApplication(
             @PathVariable Long guestAplyId,
             @AuthenticationPrincipal CustomUserDetails userDetails,
@@ -136,7 +136,7 @@ public class GuestApplicationController {
     }
 
     // 7. 게스트 신청 취소
-    @DeleteMapping("guest/application/{id}/cancel")
+    @DeleteMapping("/guest/application/{id}/cancel")
     public ResponseEntity<ApiResponse<Void>> cancelApplication(
             @PathVariable Long guestAplyId,
             @AuthenticationPrincipal CustomUserDetails userDetails,

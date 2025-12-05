@@ -562,9 +562,7 @@ public class BandService {
 				dto.setApplyDate(app.getBandJoinAplyYmd());
 				
 				dto.setMemberNickname(app.getMemberNickname());
-				dto.setMemberProfileImage(app.getMemberProfileImage() != null 
-					? "/api/files/" + app.getMemberProfileImage() 
-					: null);
+				dto.setMemberProfileImage(app.getMemberProfileImage());
 				
 				return dto;
 			})
@@ -852,9 +850,7 @@ public class BandService {
 	    response.setApplyDate(apply.getBandJoinAplyYmd());
 	    
 	    response.setMemberNickname(apply.getMemberNickname());
-	    response.setMemberProfileImage(apply.getMemberProfileImage() != null 
-	        ? "/api/files/" + apply.getMemberProfileImage() 
-	        : null);
+	    response.setMemberProfileImage(apply.getMemberProfileImage());
 	    
 	    return response;
 	}

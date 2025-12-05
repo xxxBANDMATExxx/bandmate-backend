@@ -48,6 +48,8 @@ public class MemberController {
         
         MemberProfileResponse profile = memberService.getMemberProfile(memberEmail);
         
+        log.info("프로필 조회 - 응답객체: {}", profile);
+        
         return ResponseEntity.ok(ApiResponse.success(profile, request.getRequestURI()));
     }
     
