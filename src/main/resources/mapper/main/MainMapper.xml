@@ -85,19 +85,22 @@
     <!-- ============================================ -->
     <select id="getRecentStudioPosts" resultType="com.bandmate.main.dto.MainStudioDTO">
         /* 합주실 게시글 최신 5개 */
-        SELECT 
-            sb.STUDIO_BBS_SN AS id,
-            cb.POST_TTL AS title,
-            s.STUDIO_ADDR AS location,
-            r.HR_UNTPRC AS price,
-            district.COMTN_CD_NM AS region
-        FROM STUDIOBBS sb
-        INNER JOIN COMTNBBS cb ON sb.POST_NO = cb.POST_NO
-        INNER JOIN STUDIO s ON sb.STUDIO_SN = s.STUDIO_SN
-        LEFT JOIN STUDIOROOM r ON s.STUDIO_SN = r.STUDIO_SN
-        LEFT JOIN COMTNCD district ON s.REGION_CD = district.COMTN_CD
-        ORDER BY cb.FRST_REG_DT DESC
-        LIMIT 5
+        SELECT
+	               cb.post_no  AS id
+	             , cb.POST_TTL AS title
+	             , MIN(r.HR_UNTPRC) AS price
+	             , district.COMTN_CD_NM AS region
+	          FROM STUDIOBBS sb
+	         INNER JOIN COMTNBBS cb
+	            ON sb.POST_NO = cb.POST_NO
+	         INNER JOIN STUDIO s 
+	            ON sb.STUDIO_SN = s.STUDIO_SN
+	     LEFT JOIN STUDIOROOM r
+	            ON s.STUDIO_SN = r.STUDIO_SN
+	     LEFT JOIN COMTNCD district 
+	            ON s.REGION_CD = district.COMTN_CD
+	         GROUP BY sb.POST_NO
+	         LIMIT 5;
     </select>
 
     <!-- ============================================ -->
