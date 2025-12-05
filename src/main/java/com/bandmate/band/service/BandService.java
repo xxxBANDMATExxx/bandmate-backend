@@ -84,7 +84,7 @@ public class BandService {
 		bandMember.setBandId(bandId);
 		bandMember.setMbrId(mbrId);
 		bandMember.setBandJbttlCd("band_jbttl_cd_01"); // 밴드 마스터
-		bandMember.setJoinSttsCd("join_stts_cd_02"); 
+		bandMember.setJoinSttsCd("join_stts_cd_05"); 
 		bandMember.setJoinYmd(LocalDate.now());
 		
 		bandMapper.insertBandMember(bandMember);
@@ -605,7 +605,7 @@ public class BandService {
 		bandMember.setBandId(recruit.getBandId());
 		bandMember.setMbrId(apply.getMbrId());
 		bandMember.setBandJbttlCd("band_jbttl_cd_02");
-		bandMember.setJoinSttsCd("join_stts_cd_02");
+		bandMember.setJoinSttsCd("join_stts_cd_05");
 		bandMember.setJoinYmd(LocalDate.now());
 		
 		bandMapper.insertBandMember(bandMember);
@@ -659,6 +659,8 @@ public class BandService {
 		if (!recruit.getWrtrMbrId().equals(mbrId)) {
 			throw new IllegalArgumentException("본인의 게시글만 모집 완료할 수 있습니다.");
 		}
+		int rejectedCount = bandMapper.rejectPendingApplicationsByPostNo(bandRcrmtPostNo);
+	    log.info("미처리 신청자 {}건이 일괄 거절 처리되었습니다. - bandRcrmtPostNo: {}", rejectedCount, bandRcrmtPostNo);
 		
 		bandMapper.completeBandRecruit(bandRcrmtPostNo);
 		

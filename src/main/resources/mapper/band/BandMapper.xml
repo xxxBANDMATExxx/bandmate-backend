@@ -73,7 +73,7 @@
         INNER JOIN BANDMBR bm ON b.BAND_ID = bm.BAND_ID
         WHERE bm.MBR_ID = #{mbrId}
           AND bm.BAND_JBTTL_CD = 'band_jbttl_cd_01'
-          AND bm.JOIN_STTS_CD = 'join_stts_cd_02'
+          AND bm.JOIN_STTS_CD = 'join_stts_cd_05'
         ORDER BY b.FRST_REG_YMD DESC
     </select>
     
@@ -84,12 +84,12 @@
             b.BAND_NM AS bandNm,
             b.RPRS_FILE_IDX AS rprsFileIdx,
             c.FILE_PATH AS rprsFilePath,
-            (SELECT COUNT(*) FROM BANDMBR WHERE BAND_ID = b.BAND_ID AND JOIN_STTS_CD = 'join_stts_cd_02') AS memberCount
+            (SELECT COUNT(*) FROM BANDMBR WHERE BAND_ID = b.BAND_ID AND JOIN_STTS_CD = 'join_stts_cd_05') AS memberCount
         FROM BAND b
         LEFT JOIN COMTNFILE c ON b.RPRS_FILE_IDX = c.FILE_IDX
         INNER JOIN BANDMBR bm ON b.BAND_ID = bm.BAND_ID
         WHERE bm.MBR_ID = #{mbrId}
-          AND bm.JOIN_STTS_CD = 'join_stts_cd_02'
+          AND bm.JOIN_STTS_CD = 'join_stts_cd_05'
         ORDER BY b.FRST_REG_YMD DESC
     </select>
     
@@ -227,7 +227,7 @@
             cbf.file_path AS bandProfilePath,
             district.COMTN_CD_NM AS regionFullName,
             province.COMTN_CD_NM AS regionName,
-            (SELECT COUNT(*) FROM BANDMBR bm WHERE bm.BAND_ID = brb.BAND_ID AND bm.JOIN_STTS_CD = 'join_stts_cd_02') AS bandMemberCount,
+            (SELECT COUNT(*) FROM BANDMBR bm WHERE bm.BAND_ID = brb.BAND_ID AND bm.JOIN_STTS_CD = 'join_stts_cd_05') AS bandMemberCount,
             (SELECT GROUP_CONCAT(gc.COMTN_CD_NM SEPARATOR '/') FROM BANDGENRE bg LEFT JOIN COMTNCD gc ON bg.GENRE_CD = gc.COMTN_CD WHERE bg.BAND_ID = brb.BAND_ID) AS bandGenres
         FROM BANDRCRMTBBS brb
         INNER JOIN COMTNBBS cb ON brb.POST_NO = cb.POST_NO
@@ -248,6 +248,16 @@
 	    SET INQ_CNT = INQ_CNT + 1
 	    WHERE POST_NO = #{postNo};
 	</update> -->
+	
+	<!-- 모집글 미처리 신청자 일괄 거절 처리 -->
+	<update id="rejectPendingApplicationsByPostNo">
+        /* 모집글 미처리 신청자 일괄 거절 처리 */
+        UPDATE BANDJOINAPLY
+        SET
+            JOIN_STTS_CD = 'join_stts_cd_03'   WHERE
+            BAND_RCRMT_POST_NO = #{bandRcrmtPostNo}
+            AND JOIN_STTS_CD = 'join_stts_cd_01'
+	</update>
 	
 	<insert id="createViewsBandHistory">
     /* 조회 기록 등록 */
@@ -341,7 +351,7 @@
             WHERE BAND_ID = #{bandId}
               AND MBR_ID = #{mbrId}
               AND BAND_JBTTL_CD = 'band_jbttl_cd_01'
-              AND JOIN_STTS_CD = 'join_stts_cd_02'
+              AND JOIN_STTS_CD = 'join_stts_cd_05'
         )
     </select>
 
@@ -378,34 +388,35 @@
         )
     </select>
 
-   <!-- 내 신청 내역 조회 (✅ 네이밍 수정 완료) -->
-	<select id="getMyApplications" resultType="com.bandmate.band.entity.BandJoinAply">
-	    SELECT 
-	        bja.BAND_JOIN_APLY_SN AS bandJoinAplySn,
-	        bja.BAND_RCRMT_POST_NO AS bandRcrmtPostNo,
-	        bja.MBR_ID AS mbrId,
-	        bja.APPLIED_POSITION_CD AS appliedPositionCd,
-	        bja.JOIN_STTS_CD AS joinSttsCd,
-	        bja.BAND_JOIN_APLY_YMD AS bandJoinAplyYmd,
-	        bja.BAND_JOIN_APLY_CN AS bandJoinAplyCn,
-	        b.BAND_ID AS bandId,
-	        b.BAND_NM AS bandName,
-	        b.RPRS_FILE_IDX AS bandProfileImage,
-	        cbf.FILE_PATH AS bandProfilePath,  <!-- ⭐ 추가 -->
-	        pos.COMTN_CD_NM AS appliedPosition,
-	        status.COMTN_CD_NM AS joinStatus
-	    FROM BANDJOINAPLY bja
-	    INNER JOIN BANDRCRMTBBS brb ON bja.BAND_RCRMT_POST_NO = brb.BAND_RCRMT_POST_NO
-	    INNER JOIN BAND b ON brb.BAND_ID = b.BAND_ID
-	    LEFT JOIN COMTNFILE cbf ON b.RPRS_FILE_IDX = cbf.FILE_IDX  <!-- ⭐ JOIN 추가 -->
-	    LEFT JOIN COMTNCD pos ON bja.APPLIED_POSITION_CD = pos.COMTN_CD
-	    LEFT JOIN COMTNCD status ON bja.JOIN_STTS_CD = status.COMTN_CD
-	    WHERE bja.MBR_ID = #{mbrId}
-	    <if test="status != null and status != ''">
-	        AND bja.JOIN_STTS_CD = #{status}
-	    </if>
-	    ORDER BY bja.BAND_JOIN_APLY_YMD DESC
-	</select>
+   <!-- 내 신청 내역 조회 -->
+<select id="getMyApplications" resultType="com.bandmate.band.entity.BandJoinAply">
+    SELECT 
+        bja.BAND_JOIN_APLY_SN AS bandJoinAplySn,
+        bja.BAND_RCRMT_POST_NO AS bandRcrmtPostNo,
+        bja.MBR_ID AS mbrId,
+        bja.APPLIED_POSITION_CD AS appliedPositionCd,
+        bja.JOIN_STTS_CD AS joinSttsCd,
+        bja.BAND_JOIN_APLY_YMD AS bandJoinAplyYmd,
+        bja.BAND_JOIN_APLY_CN AS bandJoinAplyCn,
+        b.BAND_ID AS bandId,
+        b.BAND_NM AS bandName,
+        b.RPRS_FILE_IDX AS bandProfileImage,
+        cbf.FILE_PATH AS bandProfilePath,
+        pos.COMTN_CD_NM AS appliedPosition,
+        status.COMTN_CD_NM AS joinStatus
+    FROM BANDJOINAPLY bja
+    INNER JOIN BANDRCRMTBBS brb ON bja.BAND_RCRMT_POST_NO = brb.BAND_RCRMT_POST_NO
+    INNER JOIN BAND b ON brb.BAND_ID = b.BAND_ID
+    LEFT JOIN COMTNFILE cbf ON b.RPRS_FILE_IDX = cbf.FILE_IDX
+    LEFT JOIN COMTNCD pos ON bja.APPLIED_POSITION_CD = pos.COMTN_CD AND pos.COMTN_GRP_CD = 'comm_group_08' <!-- 포지션 그룹 -->
+    LEFT JOIN COMTNCD status ON bja.JOIN_STTS_CD = status.COMTN_CD AND status.COMTN_GRP_CD = 'comm_group_09' <!-- 상태 그룹 -->
+    WHERE bja.MBR_ID = #{mbrId}
+    <if test="status != null and status != ''">
+        AND bja.JOIN_STTS_CD = #{status}
+    </if>
+    ORDER BY bja.BAND_JOIN_APLY_YMD DESC
+</select>
+
 
     <!-- 신청 정보 단건 조회 (✅ 네이밍 수정 완료) -->
 	<select id="getBandJoinApplyById" resultType="com.bandmate.band.entity.BandJoinAply">
@@ -543,13 +554,13 @@
 	        (SELECT COUNT(*)
 	         FROM BANDMBR
 	         WHERE BAND_ID = b.BAND_ID
-	         AND JOIN_STTS_CD = 'join_stts_cd_02') AS memberCount,
+	         AND JOIN_STTS_CD = 'join_stts_cd_05') AS memberCount,
 	        CASE 
 	            WHEN EXISTS (
 	                SELECT 1 FROM BANDMBR 
 	                WHERE BAND_ID = b.BAND_ID 
 	                AND MBR_ID = #{mbrId} 
-	                AND JOIN_STTS_CD = 'join_stts_cd_02'
+	                AND JOIN_STTS_CD = 'join_stts_cd_05'
 	                AND BAND_JBTTL_CD = 'band_jbttl_cd_01'
 	            ) THEN TRUE 
 	            ELSE FALSE 
@@ -559,7 +570,7 @@
 	                SELECT 1 FROM BANDMBR
 	                WHERE BAND_ID = b.BAND_ID
 	                AND MBR_ID = #{mbrId} 
-	                AND JOIN_STTS_CD = 'join_stts_cd_02'
+	                AND JOIN_STTS_CD = 'join_stts_cd_05'
 	            ) THEN TRUE
 	            ELSE FALSE
 	        END AS isMember
@@ -590,7 +601,7 @@
 	    INNER JOIN MBR m ON bm.MBR_ID = m.MBR_ID
 	    LEFT JOIN COMTNCD position ON bm.BAND_JBTTL_CD = position.COMTN_CD
 	    WHERE bm.BAND_ID = #{bandId}
-	      AND bm.JOIN_STTS_CD = 'join_stts_cd_02'
+	      AND bm.JOIN_STTS_CD = 'join_stts_cd_05'
 	    ORDER BY 
 	        CASE WHEN bm.BAND_JBTTL_CD = 'band_jbttl_cd_01' THEN 0 ELSE 1 END,
 	        bm.JOIN_YMD ASC
@@ -604,7 +615,7 @@
 	        INNER JOIN BANDRCRMTBBS brb ON bm.BAND_ID = brb.BAND_ID
 	        WHERE brb.BAND_RCRMT_POST_NO = #{bandRcrmtPostNo}
 	          AND bm.MBR_ID = #{mbrId}
-	          AND bm.JOIN_STTS_CD = 'join_stts_cd_02'
+	          AND bm.JOIN_STTS_CD = 'join_stts_cd_05'
 	    )
 	</select>
 	    
@@ -631,7 +642,7 @@
 	    FROM BANDMBR bm
 	    INNER JOIN MBR m ON bm.MBR_ID = m.MBR_ID
 	    WHERE bm.BAND_ID = #{bandId}
-	      AND bm.JOIN_STTS_CD = 'join_stts_cd_02'
+	      AND bm.JOIN_STTS_CD = 'join_stts_cd_05'
 	      AND m.BRDT IS NOT NULL
 	</select>
     
@@ -661,7 +672,7 @@
 	        FROM BANDMBR 
 	        WHERE BAND_ID = #{bandId}
 	          AND MBR_ID = #{mbrId}
-	          AND JOIN_STTS_CD = 'join_stts_cd_02'
+	          AND JOIN_STTS_CD = 'join_stts_cd_05'
 	    )
 	</select>
 	
