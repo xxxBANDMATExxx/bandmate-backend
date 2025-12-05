@@ -108,19 +108,7 @@ public class ReservationService {
             
             log.info("예약된 블록 {}개 조회: {}", bookedBlocks.size(), bookedBlocks);
         }
-        
-        // 3. 운영시간을 정시로 보정
-        LocalTime studioStart = studio.getStudioBeginningTime().toLocalTime()
-            .withMinute(0).withSecond(0);  // 10:27 → 10:00
-        LocalTime studioEnd = studio.getStudioEndTime().toLocalTime()
-            .withMinute(0).withSecond(0);  // 20:48 → 20:00
-        
-        // 만약 원래 시간에 분/초가 있었다면 +1시간 (올림)
-        if (studio.getStudioEndTime().toLocalTime().getMinute() > 0 || 
-            studio.getStudioEndTime().toLocalTime().getSecond() > 0) {
-            studioEnd = studioEnd.plusHours(1);  // 20:48 → 21:00
-        }
-        
+
         // 4. 응답 DTO 생성
         return new BookedTimesResponseDTO(
     	    room.getRoomSn(),
@@ -128,8 +116,8 @@ public class ReservationService {
     	    dateStr,
     	    room.getHourUnitPrice(),
     	    room.getMinimumReservationHourBlock(),
-    	    studioStart.format(TIME_FORMATTER),  // "10:00"
-    	    studioEnd.format(TIME_FORMATTER),    // "21:00"
+    	    studio.getStudioBeginningTime(),  // "10:00"
+    	    studio.getStudioEndTime(),    // "21:00"
     	    bookedBlocks
     	);
     }
@@ -453,14 +441,17 @@ public class ReservationService {
         }
         
         // 4. 운영시간 내 예약인지 확인
-        LocalTime studioStart = studio.getStudioBeginningTime().toLocalTime();
-        LocalTime studioEnd = studio.getStudioEndTime().toLocalTime();
-        
+        String studioStart = studio.getStudioBeginningTime();
+        String studioEnd = studio.getStudioEndTime();
+
         for (TimeBlockRequestDTO block : requestDTO.getTimeBlocks()) {
             LocalTime blockStart = LocalTime.parse(block.getStartTime(), TIME_FORMATTER);
             LocalTime blockEnd = LocalTime.parse(block.getEndTime(), TIME_FORMATTER);
             
-            if (blockStart.isBefore(studioStart) || blockEnd.isAfter(studioEnd)) {
+            LocalTime studioStartTime = LocalTime.parse(studioStart, TIME_FORMATTER);
+            LocalTime studioEndTime = LocalTime.parse(studioEnd, TIME_FORMATTER);
+
+            if (blockStart.isBefore(studioStartTime) || blockEnd.isAfter(studioEndTime)) {
                 throw new IllegalArgumentException("운영시간 내에만 예약 가능합니다.");
             }
         }
