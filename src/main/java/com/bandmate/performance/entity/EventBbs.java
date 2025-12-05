@@ -46,4 +46,5 @@ public class EventBbs {
     // 작성자 정보 (JOIN 시 추가 가능)
     private String wrtrMbrNickname;
     private String wrtrMbrProfileImg;
+    private String wrtrMbrRegion;
 }

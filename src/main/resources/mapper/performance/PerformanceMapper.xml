@@ -125,6 +125,7 @@
             c.POST_CN           AS postCn,
             c.WRTR_MBR_ID       AS wrtrMbrId,
             c.FRST_REG_DT       AS regDt,
+            m.ACT_AREA_CD 	    AS wrtrMbrRegion,
             e.EVENT_POST_NO     AS eventPostNo,
             e.EVENT_PLC_ADDR    AS eventPlcAddr,
             e.EVENT_PLC_DTL_ADDR AS eventPlcDtlAddr,

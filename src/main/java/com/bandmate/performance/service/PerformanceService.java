@@ -257,7 +257,8 @@ public class PerformanceService {
                 status,                         
                 new ArrayList<>(),              
                 eventBbs.getWrtrMbrId(),        
-                eventBbs.getWrtrMbrNickname()
+                eventBbs.getWrtrMbrNickname(),
+                eventBbs.getWrtrMbrRegion()
         );
     }
 
@@ -298,7 +299,8 @@ public class PerformanceService {
                 status,                                                 
                 images,                                                 
                 eventBbs.getWrtrMbrId(),
-                eventBbs.getWrtrMbrNickname()
+                eventBbs.getWrtrMbrNickname(),
+                eventBbs.getWrtrMbrRegion()
             );
     }
 }
