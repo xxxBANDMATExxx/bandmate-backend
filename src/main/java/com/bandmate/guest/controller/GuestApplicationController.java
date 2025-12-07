@@ -114,7 +114,7 @@ public class GuestApplicationController {
     }
 
     // 5. 게스트 신청 승인
-    @PutMapping("/guest/application/{id}/accept")
+    @PutMapping("/guest/application/{guestAplyId}/accept")
     public ResponseEntity<ApiResponse<Void>> acceptApplication(
             @PathVariable Long guestAplyId,
             @AuthenticationPrincipal CustomUserDetails userDetails,
@@ -125,7 +125,7 @@ public class GuestApplicationController {
     }
 
     // 6. 게스트 신청 거절
-    @PutMapping("/guest/application/{id}/reject")
+    @PutMapping("/guest/application/{guestAplyId}/reject")
     public ResponseEntity<ApiResponse<Void>> rejectApplication(
             @PathVariable Long guestAplyId,
             @AuthenticationPrincipal CustomUserDetails userDetails,
@@ -136,7 +136,7 @@ public class GuestApplicationController {
     }
 
     // 7. 게스트 신청 취소
-    @DeleteMapping("/guest/application/{id}/cancel")
+    @DeleteMapping("/guest/application/{guestAplyId}/cancel")
     public ResponseEntity<ApiResponse<Void>> cancelApplication(
             @PathVariable Long guestAplyId,
             @AuthenticationPrincipal CustomUserDetails userDetails,

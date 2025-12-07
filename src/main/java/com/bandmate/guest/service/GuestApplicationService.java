@@ -25,9 +25,9 @@ import lombok.extern.slf4j.Slf4j;
 @Service("guestApplicationService") 
 public class GuestApplicationService { 
 
-    private static final String STATUS_PENDING = "pending";
-    private static final String STATUS_ACCEPTED = "accepted";
-    private static final String STATUS_REJECTED = "rejected";
+    private static final String STATUS_PENDING = "join_stts_cd_01";
+    private static final String STATUS_ACCEPTED = "join_stts_cd_04";
+    private static final String STATUS_REJECTED = "join_stts_cd_03";
 
     private final GuestApplicationMapper applicationMapper;
     private final GuestMapper guestMapper;
