@@ -22,7 +22,8 @@ public class GuestRcrmtBbs {
     private String preferEndAgeCd;         // PRF_END_AGE_CD
     private String areaCd;                 // AREA_CD
     private LocalDate actYmd;              // ACT_YMD
-    private String prfSexdstnCd;           // PRF_SEXDSTN_CD   
+    private String prfSexdstnCd;           // PRF_SEXDSTN_CD
+    private String rcrmtCmplYn;
     
     // ======================================
     // 2. COMTNBBS (공통 게시판 - JOIN용)

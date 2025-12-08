@@ -26,7 +26,7 @@ public class GuestApplicationResponseDTO {
     private String applicantProfileImg;         // 신청자 프로필 이미지
     private String applicantGender;             // 신청자 성별
     private String applicantLocation;           // 신청자 활동 지역
-    
+    private String rcrmtCmplYn;
     // 신청 내용
     private String guestAplyCn;             // 신청 내용
     private List<RcrmtPositionGuest> appliedDetails;	// 신청 포지션 상세 정보

@@ -24,7 +24,7 @@
         <result property="areaCd" column="AREA_CD"/>
         <result property="actYmd" column="ACT_YMD"/>
         <result property="postTitle" column="POST_TTL"/>
-
+		<result property="rcrmtCmplYn" column="RCRMT_CMPL_YN"/>
         <!-- MBR (신청자 정보) -->
         <result property="applicantNickname" column="NKNM"/>
         <result property="applicantProfileImg" column="PROFILE_FILE_IDX"/>
@@ -47,7 +47,7 @@
         <result property="actYmd" column="ACT_YMD"/>
         <result property="areaCd" column="AREA_CD"/>
         <result property="firstRegDate" column="FRST_REG_DT"/>
-        
+        <result property="rcrmtCmplYn" column="RCRMT_CMPL_YN"/>
         <!-- 모집 포지션 정보 (1:N 관계) -->
         <collection property="positions" ofType="com.bandmate.guest.dto.PositionInfoDTO">
             <id property="positionCd" column="POSITION_CD"/>
@@ -102,7 +102,8 @@
 	        T6.COMTN_CD_NM          AS POSITION_NM,
 	        T4.POST_TTL             AS POST_TTL,
 	        T3.ACT_YMD              AS ACT_YMD,
-	        T3.AREA_CD              AS AREA_CD
+	        T3.AREA_CD              AS AREA_CD,
+	        T3.RCRMT_CMPL_YN        AS RCRMT_CMPL_YN
 	    FROM GUESTAPLY T1
 	    JOIN MBR T2 ON T1.MBR_ID = T2.MBR_ID
 	    JOIN GUESTRCRMTBBS T3 ON T1.GUEST_RCRMT_POST_NO = T3.GUEST_RCRMT_POST_NO
@@ -131,6 +132,7 @@
             T3.ACT_YMD              AS ACT_YMD,
             T3.AREA_CD              AS AREA_CD,
             T4.POST_TTL             AS POST_TTL,
+            T3.RCRMT_CMPL_YN        AS RCRMT_CMPL_YN,
             
             -- 포지션 상세 정보 (1:N 컬렉션 매핑을 위해 필요)
             T5.RCRMT_POSITION_SN    AS RCRMT_POSITION_SN,
@@ -157,6 +159,7 @@
             T1.POST_NO,
             T1.ACT_YMD              AS ACT_YMD,
             T1.AREA_CD              AS AREA_CD,
+            T1.RCRMT_CMPL_YN        AS RCRMT_CMPL_YN,
             T2.POST_TTL             AS POST_TTL,
             T2.FRST_REG_DT          AS FRST_REG_DT,
             
@@ -233,7 +236,8 @@
             T4.POST_NO             AS POST_NO,
             T4.POST_TTL             AS POST_TTL,
             T3.ACT_YMD              AS ACT_YMD,
-            T3.AREA_CD              AS AREA_CD
+            T3.AREA_CD              AS AREA_CD,
+            T3.RCRMT_CMPL_YN     	AS RCRMT_CMPL_YN
         FROM GUESTAPLY T1
         JOIN MBR T2 ON T1.MBR_ID = T2.MBR_ID
         JOIN GUESTRCRMTBBS T3 ON T1.GUEST_RCRMT_POST_NO = T3.GUEST_RCRMT_POST_NO
@@ -242,5 +246,11 @@
         LEFT JOIN COMTNCD T6 ON T5.POSITION_CD = T6.COMTN_CD
         WHERE T1.GUEST_RCRMT_POST_NO = #{guestRecruitmentPostNo}
     </select>
+    
+    <update id="completeGuestRecruitment" parameterType="long">
+    	UPDATE GUESTRCRMTBBS
+    	SET RCRMT_CMPL_YN = 'Y'
+    	WHERE GUEST_RCRMT_POST_NO = #{guestRecruitmentPostNo}
+	</update>
     
 </mapper>

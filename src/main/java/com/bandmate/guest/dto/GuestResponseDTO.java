@@ -20,7 +20,7 @@ public class GuestResponseDTO {
     private Long postNo;                        // 게시글 번호
     private String postTitle;                   // 제목
     private String postContent;                 // 내용
-    
+    private String rcrmtCmplYn;					//  게스트 모집글 마감여부
     // 작성자 정보
     private Long mbrId;
     private String writerNickname;              // 작성자 닉네임

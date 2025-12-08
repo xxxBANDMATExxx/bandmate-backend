@@ -77,7 +77,7 @@
             T1.PRF_END_AGE_CD           AS preferEndAgeCd,
             T1.AREA_CD                  AS areaCd,
             T1.PRF_SEXDSTN_CD           AS prfSexdstnCd,
-            
+            T1.RCRMT_CMPL_YN            AS rcrmtCmplYn,
             /* COMTNBBS (컬럼명 수정됨: POST_TTL, POST_CN, LAST_MDFCN_DT) */
             T2.POST_TTL                 AS postTitle,
             T2.POST_CN                  AS postContent,
@@ -226,5 +226,11 @@
         DELETE FROM COMTNBBS 
         WHERE POST_NO = #{postNo}
     </delete>
+    
+    <update id="completeGuestRecruitment" parameterType="long">
+        UPDATE GUESTRCRMTBBS
+        SET RCRMT_CMPL_YN = 'Y'
+        WHERE GUEST_RCRMT_POST_NO = #{guestRecruitmentPostNo}
+    </update>
 
 </mapper>
