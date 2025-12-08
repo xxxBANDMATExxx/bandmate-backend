@@ -17,11 +17,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
-import com.bandmate.band.dto.BandJoinApplyResponseDTO;
-import com.bandmate.band.dto.BandRecruitRequestDTO;
-import com.bandmate.band.dto.BandRecruitResponseDTO;
 import com.bandmate.common.response.ApiResponse;
-import com.bandmate.file.entity.ComtnFile;
 import com.bandmate.file.util.FilesUtils;
 import com.bandmate.guest.dto.GuestRequestDTO;
 import com.bandmate.guest.dto.GuestResponseDTO;
@@ -133,4 +129,25 @@ public class GuestController {
         guestService.deleteGuestPost(guestRecruitmentPostNo, userDetails.getMemberInfo().getMemberId());
         return ResponseEntity.ok(ApiResponse.success(null, "게스트 모집글이 삭제되었습니다."));
     }
+    
+    // 6. 게스트 모집완료 처리 (수정된 부분)
+    @PutMapping("/{guestRecruitmentPostNo}/complete")
+    public ResponseEntity<ApiResponse<Void>> completeRecruitment(
+            @PathVariable Long guestRecruitmentPostNo,
+            HttpServletRequest request) {
+        try {
+            guestService.completeRecruitment(guestRecruitmentPostNo);
+            
+            // 기존 deleteGuest 등과 동일하게 ApiResponse.success 사용 (데이터는 null, 메시지는 "모집이 완료되었습니다.")
+            return ResponseEntity.ok(ApiResponse.success(null, "모집이 완료되었습니다."));
+            
+        } catch (Exception e) {
+            log.error("모집 완료 처리 중 오류 발생", e);
+            // 에러 발생 시 기존 updateGuest 등과 동일한 포맷으로 에러 응답
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(ApiResponse.error(500, "모집 완료 처리 중 오류가 발생했습니다.", request.getRequestURI()));
+        }
+    }
+    
+    
 }

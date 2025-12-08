@@ -46,4 +46,5 @@ public interface GuestMapper {
     int deleteGuestAplyByGuestPostNo(Long guestRecruitmentPostNo);
     int deleteGuestRcrmtBbs(@Param("guestRecruitmentPostNo") Long guestRecruitmentPostNo);
     int deleteComtnBbs(@Param("postNo") Long postNo);
+    int completeGuestRecruitment(@Param("guestRecruitmentPostNo") Long guestRecruitmentPostNo);
 }

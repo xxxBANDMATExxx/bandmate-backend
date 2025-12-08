@@ -210,6 +210,7 @@ public class GuestService {
         dto.setPostNo(entity.getPostNo());
         dto.setPostTitle(entity.getPostTitle());
         dto.setPostContent(entity.getPostContent());
+        dto.setRcrmtCmplYn(entity.getRcrmtCmplYn() == null ? "N" : entity.getRcrmtCmplYn());
         dto.setMbrId(entity.getMbrId());
         dto.setWriterNickname(entity.getWriterNickname());
         dto.setWriterProfileImg(entity.getWriterProfileImg());
@@ -250,4 +251,16 @@ public class GuestService {
     public List<GuestResponseDTO> getMyGuestPosts(Long memberId) {
         return guestMapper.selectMyGuestPosts(memberId);
     }
+    
+    @Transactional
+    public void completeRecruitment(Long guestRecruitmentPostNo) {
+        // 1. 게시글 존재 확인
+        GuestRcrmtBbs guest = guestMapper.getGuestPostById(guestRecruitmentPostNo);
+        if (guest == null) throw new CustomException(ErrorCode.NOT_FOUND);
+
+        // 2. 모집 완료 상태로 업데이트 (Mapper 호출)
+        guestMapper.completeGuestRecruitment(guestRecruitmentPostNo);
+    }
+    
+    
 }
