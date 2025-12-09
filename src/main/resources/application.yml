@@ -48,7 +48,7 @@ jwt:
 # file path setting
 file:
   upload:
-    driver: c
+    driver: production-local
     path: /home/bandmate
 
 # Tossbank setting
