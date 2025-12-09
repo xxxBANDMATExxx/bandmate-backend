@@ -2,49 +2,41 @@ package com.bandmate.band.entity;
 
 import java.time.LocalDate;
 
-// 데이터를 저장하는 상자 만들기!
+import lombok.Getter;
+import lombok.Setter;
+import lombok.NoArgsConstructor;
+
+/**
+ * 밴드 멤버 엔티티
+ * 테이블명: BANDMBR
+ */
+@Getter
+@Setter
+@NoArgsConstructor
 public class BandMember {
-
-    // 밴드-회원 고유 번호 (1번, 2번, 3번 이런 느낌)
+    // 밴드-회원 고유 번호 (PK, AUTO_INCREMENT)
     private Long bandMbrSn;
-
-    // 어떤 밴드인지 (밴드 ID)
+    
+    // 밴드 ID (FK)
     private Long bandId;
-
-    // 어떤 회원인지 (회원 ID)
+    
+    // 회원 ID (FK)
     private Long mbrId;
-
-    // 밴드에서 무슨 역할인지 (예: 리더, 멤버)
+    
+    // 밴드 직책 코드 (예: band_jbttl_cd_01)
     private String bandJbttlCd;
-
-    // 지금 상태 (신청 / 확정 / 탈퇴)
+    
+    // 가입 상태 코드 (예: join_stts_cd_05)
     private String joinSttsCd;
-
-    // 언제 들어왔는지?
+    
+    // 가입일
     private LocalDate joinYmd;
-
-    // 언제 나갔는지?
+    
+    // 탈퇴일
     private LocalDate whdwlYmd;
-
-    // 아래는 그냥 getter/setter라고 하는 문들 (자동문처럼 생각하면 돼!)
-    public Long getBandMbrSn() { return bandMbrSn; }
-    public void setBandMbrSn(Long bandMbrSn) { this.bandMbrSn = bandMbrSn; }
-
-    public Long getBandId() { return bandId; }
-    public void setBandId(Long bandId) { this.bandId = bandId; }
-
-    public Long getMbrId() { return mbrId; }
-    public void setMbrId(Long mbrId) { this.mbrId = mbrId; }
-
-    public String getBandJbttlCd() { return bandJbttlCd; }
-    public void setBandJbttlCd(String bandJbttlCd) { this.bandJbttlCd = bandJbttlCd; }
-
-    public String getJoinSttsCd() { return joinSttsCd; }
-    public void setJoinSttsCd(String joinSttsCd) { this.joinSttsCd = joinSttsCd; }
-
-    public LocalDate getJoinYmd() { return joinYmd; }
-    public void setJoinYmd(LocalDate joinYmd) { this.joinYmd = joinYmd; }
-
-    public LocalDate getWhdwlYmd() { return whdwlYmd; }
-    public void setWhdwlYmd(LocalDate whdwlYmd) { this.whdwlYmd = whdwlYmd; }
+    
+    // 조회용 추가 필드 (JOIN 결과)
+    private String memberNickname;       // 멤버 닉네임
+    private String memberProfileImage;   // 멤버 프로필 이미지
+    private String positionName;         // 직책명 (변환)
 }

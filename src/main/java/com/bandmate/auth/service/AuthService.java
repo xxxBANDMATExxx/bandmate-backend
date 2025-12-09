@@ -38,18 +38,25 @@ public class AuthService {
 	private final MemberMapper memberMapper;
 	private final AuthMapper authMapper;
 	private final JwtProvider jwtProvider;
-	private final AuthenticationManager authenticationManager;
 	private final EmailService emailService;
 	
 	public Account join(Account account) {
 		
 		String password = account.getMemberPassword();
+		String nickName = account.getMemberNickname();
 		
+		int existingAccount = memberMapper.findMemberNickname(nickName);
+		
+		if(existingAccount > 0) {
+			throw new CustomException(ErrorCode.DUPLICATE_NICKNAME);
+		}
+	
+				
 		var saveAccount = Account.builder()
 								 .memberEmail(account.getMemberEmail())
 								 .memberPassword(passwordEncoder.encode(password))
-								 .nickname(account.getNickname())
-								 .birthDate(account.getBirthDate())
+								 .memberNickname(account.getMemberNickname())
+								 .memberBirthDate(account.getMemberBirthDate())
 								 .build();
 		memberMapper.saveAccount(saveAccount);
 		

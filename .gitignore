@@ -12,7 +12,10 @@ target/
 .settings
 .springBeans
 .sts4-cache
+.yml
 .metadata
+
+./src/main/resources/application.yml
 
 ### IntelliJ IDEA ###
 .idea

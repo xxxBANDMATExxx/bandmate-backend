@@ -33,6 +33,10 @@ import com.bandmate.security.utils.JwtProvider;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.bind.annotation.GetMapping;
+import java.util.Map;
+
 
 @RestController
 @RequestMapping("/api/auth")
@@ -64,6 +68,7 @@ public class AuthController {
 		var principal = (CustomUserDetails) authentication.getPrincipal();
 		
 		var memberEmail = principal.getUsername();
+		var memberNickName = principal.getMemberInfo().getMemberNickname();
 		var role = authentication.getAuthorities().stream().map(GrantedAuthority::getAuthority)
 														   .collect(Collectors.joining(","));
 		String jwtAccessToken = jwtProvider.createAccessToken(memberEmail , role);
@@ -78,7 +83,7 @@ public class AuthController {
 		return ResponseEntity
 					  .ok()
 					  .header("Authorization", "Bearer " + jwtAccessToken)
-					  .body(ApiResponse.success( LoginResponse.of(jwtAccessToken ,"Bearer", memberEmail, role , jwtRefreshToken) , "로그인 성공"));
+					  .body(ApiResponse.success( LoginResponse.of(jwtAccessToken ,"Bearer", memberEmail, role, memberNickName, jwtRefreshToken) , "로그인 성공"));
 	}
 	@PostMapping("/logout")
 	public ResponseEntity<?> logout(HttpServletRequest request){
@@ -115,10 +120,24 @@ public class AuthController {
 		return ResponseEntity.ok("비밀번호 재설정 이메일을 발송했습니다.");
 	}
 	// 비밀번호 재설정
-	@PatchMapping("reset-password")
+	@PatchMapping("/reset-password")
 	public ResponseEntity<?> resetPassword(@RequestBody @Valid ResetPassword resetPassword){
 		authService.resetPassword(resetPassword);
 		return ResponseEntity.ok("비밀번호가 성공적으로 재설정되었습니다.");
+	}
+	
+	
+	@GetMapping("/me")
+	public ResponseEntity<?> getCurrentUser() {
+	    Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+	    CustomUserDetails userDetails = (CustomUserDetails) authentication.getPrincipal();
+	    
+	    Long memberId = userDetails.getMemberInfo().getMemberId();
+	    
+	    Map<String, Object> userInfo = Map.of("memberId", memberId);
+	    
+	    return ResponseEntity.ok()
+	        .body(ApiResponse.success(userInfo, "현재 사용자 정보"));
 	}
 	
 }

@@ -48,6 +48,8 @@ public class MemberController {
         
         MemberProfileResponse profile = memberService.getMemberProfile(memberEmail);
         
+        log.info("프로필 조회 - 응답객체: {}", profile);
+        
         return ResponseEntity.ok(ApiResponse.success(profile, request.getRequestURI()));
     }
     
@@ -115,15 +117,7 @@ public class MemberController {
         
         log.info("프로필 이미지 업로드 - 인증받은 객체: {}", memberInfo);
         
-        // TODO: 팀원의 FileService 사용하여 이미지 업로드
-        // List<String> fileNos = fileService.saveFiles(
-        //     Arrays.asList(file),
-        //     String.valueOf(memberId),
-        //     "MEMBER_PROFILE",
-        //     "COMMON"
-        // );
-        // Long profileFileId = Long.parseLong(fileNos.get(0));
-        // memberService.updateProfileFileId(memberEmail, profileFileId);
+        memberService.updateProfileImage(memberEmail, file);
         
         var response = new HashMap<String, Object>();
         response.put("success", true);
@@ -131,6 +125,22 @@ public class MemberController {
         // response.put("profileFileId", profileFileId);
         
         return ResponseEntity.ok(ApiResponse.success(response, request.getRequestURI()));
+    }
+    
+    /**
+     * 특정 회원 프로필 조회 (공개 정보)
+     * GET /api/member/{mbrId}
+     */
+    @GetMapping("/{mbrId}")
+    public ResponseEntity<ApiResponse<MemberProfileResponse>> getMemberById(
+            @PathVariable Long mbrId,
+            HttpServletRequest request) {
+        
+        log.info("회원 프로필 조회 - mbrId: {}", mbrId);
+        
+        MemberProfileResponse profile = memberService.getMemberProfileById(mbrId);
+        
+        return ResponseEntity.ok(ApiResponse.success(profile, request.getRequestURI()));
     }
     
     

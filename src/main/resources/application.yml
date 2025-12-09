@@ -45,9 +45,13 @@ jwt:
   expiration-min: 1440
   refresh-expiration-days: 7	
 
-
-
 # file path setting
 file:
   upload:
+    driver: c
     path: /home/bandmate
+
+# Tossbank setting
+toss:
+  payment:
+    secret-key: test_gsk_docs_OaPz8L5KdmQXkzRz3y47BMw6

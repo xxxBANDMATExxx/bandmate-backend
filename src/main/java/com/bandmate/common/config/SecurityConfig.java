@@ -5,6 +5,7 @@ import java.util.Arrays;
 import org.springframework.boot.autoconfigure.security.servlet.PathRequest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -32,17 +33,13 @@ import lombok.RequiredArgsConstructor;
 public class SecurityConfig {
 	
 	private static String[] PERMIT_REQUSET_URI = {
-			 "/api/join"
-			,"/api/login"
-			,"/api/auth/login"
-			,"/api/reissue"
-			,"/mapper/**"
-			,"/api/band/**"
-			,"/api/performance/**"
-			,"/api/studio/**"
-			,"/api/guest/**"
-			,"/api/auth/password-reset-request"
-			,"/api/auth/reset-password"
+			"/api/auth/**",
+			"/api/login",
+			"/api/reissue",
+			"/attachment/**",
+			"/api/common/**",
+			"/api/instequipment/**",
+			"/api/comment/**"
 	};
 	
 	private final JwtAuthenticationFilter jwtAuthenticationFilter; 
@@ -64,6 +61,7 @@ public class SecurityConfig {
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))  // CORS 설정
             .authorizeHttpRequests(auth -> auth
             	.requestMatchers(PERMIT_REQUSET_URI).permitAll()
+            	.requestMatchers(HttpMethod.GET,"/api/main/**","/api/trade/**", "/api/band/**", "/api/performance/**","/api/studio/**","/api/guest/**").permitAll()
             	.requestMatchers("/api/auth/logout").authenticated()
                 .anyRequest().authenticated()  // 허용된 주소외에는 인증설정	
             )
@@ -112,6 +110,6 @@ public class SecurityConfig {
     public WebSecurityCustomizer webSecurityCustomizer() {
         return (web) -> web.ignoring()
                 .requestMatchers(PathRequest.toStaticResources().atCommonLocations()) // 정적 리소스 기본 위치 (css, js, images 등)
-                .requestMatchers("/favicon.*", "/resources/**", "/error");
+                .requestMatchers("/favicon.*", "/resources/**", "/error", "/attachment/**");
     }
 }

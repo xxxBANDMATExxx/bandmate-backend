@@ -4,6 +4,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 import com.bandmate.exception.CustomException;
 import com.bandmate.exception.ErrorCode;
@@ -23,8 +24,13 @@ public class EmailService {
 	private String fromAddress;
 	
 	public void sendPasswordResetEmail(String toEmail, String token) {
+		String osName = System.getProperty("os.name");
 		
-		String resetUrl = "http://localhost:5173/auth/forgot-password?token=" + token;
+		String domain = "http://localhost:5173";
+		if(!StringUtils.hasLength(osName) && osName.toLowerCase().contains("linux")) {
+			domain = "https://bandmate.store";
+		}
+		String resetUrl = domain + "/auth/reset-password?token=" + token;
 		
 		String subject = "[Bandmate] 비밀번호 재설정 링크입니다.";
 		String content = buildResetEmailHtml(resetUrl);

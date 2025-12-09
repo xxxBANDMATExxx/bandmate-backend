@@ -29,39 +29,57 @@
 			,MBR_PSWD
 			,NKNM
 			,BRDT
+			,MBR_GRD_CD
+			,WHDWL_YN
+			,JOIN_DT
 		) VALUES (
 			 #{memberEmail}
 			,#{memberPassword}
-			,#{nickname}
-			,#{birthDate}
+			,#{memberNickname}
+			,#{memberBirthDate}
+			,'grade_02'
+			,'N'
+			,NOW()
 		);
 	</insert>
 	
+    <!-- 회원가입시 닉네임 중복확인 -->
+    <select id="findMemberNickname" resultType="int">
+        SELECT
+        	COUNT(*)
+        FROM
+        	MBR
+        WHERE
+        	NKNM = #{memberNickname}
+    </select>
+    
+
+	<!-- ✅ 수정: 포지션/지역 변환 추가 -->
 	<select id="findByEmail" parameterType="string" resultMap="memberResultMap">
 		/* 회원 조회 */
     	SELECT
-        	MBR_ID,
-        	MBR_PSWD,
-        	MBR_EML,
-        	MBR_GRD_CD,
-        	NKNM,
-        	BRDT,
-        	WHDWL_YN,
-        	ACT_AREA_CD,
-        	SEXDSTN_CD,
-        	JOIN_DT,
-        	LAST_LGN_DT,
-        	POSITION_CD,
-        	GENRE_CD,
-        	INTRO_CN,
-        	PROFILE_FILE_IDX
+        	m.MBR_ID,
+        	m.MBR_PSWD,
+        	m.MBR_EML,
+        	m.MBR_GRD_CD,
+        	m.NKNM,
+        	m.BRDT,
+        	m.WHDWL_YN,
+        	m.ACT_AREA_CD,
+        	m.SEXDSTN_CD,
+        	m.JOIN_DT,
+        	m.LAST_LGN_DT,
+        	m.POSITION_CD,
+        	m.GENRE_CD,
+        	m.INTRO_CN,
+        	m.PROFILE_FILE_IDX
     	FROM
-    		MBR
+    		MBR m
    		WHERE
-   			MBR_EML = #{memberEmail}
-      		AND WHDWL_YN = false
+   			m.MBR_EML = #{memberEmail}
+      		AND m.WHDWL_YN = false
 	</select>
-	
+
 	<update id="resetPassword">
 		UPDATE
 			MBR
@@ -96,7 +114,6 @@
            BRDT = #{request.memberBirthDate},
            SEXDSTN_CD = #{request.genderCode},
            POSITION_CD = #{request.positionCode},
-           GENRE_CD = #{request.genreCode},
            ACT_AREA_CD = #{request.activityAreaCode},
            INTRO_CN = #{request.introContent},
            <if test="request.profileFileId != null">
@@ -123,4 +140,26 @@
             LAST_LGN_DT = NOW()
         WHERE MBR_ID = #{memberId}
     </update>
+    
+    <!-- 회원 ID로 조회 -->
+	<select id="findById" resultType="com.bandmate.member.entity.Member">
+	    SELECT 
+	        MBR_ID as memberId,
+	        MBR_PSWD as memberPassword,
+	        MBR_EML as memberEmail,
+	        MBR_GRD_CD as memberGradeCode,
+	        NKNM as memberNickname,
+	        BRDT as memberBirthDate,
+	        WHDWL_YN as memberWithdrawalYn,
+	        PROFILE_FILE_IDX as profileFileId,
+	        ACT_AREA_CD as activityAreaCode,
+	        SEXDSTN_CD as genderCode,
+	        JOIN_DT as joinDate,
+	        LAST_LGN_DT as lastLoginDate,
+	        POSITION_CD as positionCode,
+	        INTRO_CN as introContent,
+	        GENRE_CD as genreCode
+	    FROM MBR
+	    WHERE MBR_ID = #{memberId}
+	</select>
 </mapper>

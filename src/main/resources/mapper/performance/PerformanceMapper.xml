@@ -52,45 +52,80 @@
 
     <!-- ========== SELECT ========== -->
     
-    <!-- 목록 조회 -->
-    <select id="getEventBbsList" resultType="com.bandmate.performance.entity.EventBbs">
-        SELECT 
-            c.POST_NO           AS postNo,
-            c.POST_TTL          AS postTtl,
-            c.POST_CN           AS postCn,
-            c.WRTR_MBR_ID       AS wrtrMbrId,
-            c.BBS_SE_CD         AS bbsSeCd,
-            e.EVENT_POST_NO     AS eventPostNo,
-            e.EVENT_PLC_ADDR    AS eventPlcAddr,
-            e.EVENT_PLC_DTL_ADDR AS eventPlcDtlAddr,
-            e.EVENT_BGNG_DT     AS eventBgngDt,
-            e.EVENT_END_DT      AS eventEndDt,
-            e.EVENT_FEE_AMT     AS eventFeeAmt,
-            g.GENRE_CD          AS genreCd,
-            cd.COMTN_CD_NM      AS genreName
-        FROM EVENTBBS e
-        INNER JOIN COMTNBBS c ON e.POST_NO = c.POST_NO
-        LEFT JOIN EVENTGENRE g ON e.EVENT_POST_NO = g.EVENT_POST_NO
-        LEFT JOIN COMTNCD cd ON g.GENRE_CD = cd.COMTN_CD
-        WHERE c.BBS_SE_CD IN ('bbs_se_cd_04', 'bbs_se_cd_05', 'bbs_se_cd_06')
-        <if test="genreCd != null and genreCd != ''">
+    
+    <!-- 목록 조회 (작성자 닉네임/프로필 ID 포함) -->
+<select id="getEventBbsList" resultType="com.bandmate.performance.entity.EventBbs">
+    /* 글목록조회: COMTNBBS 및 MBR 테이블 조인하여 작성자 정보 추가 */
+    SELECT
+        c.POST_NO           AS postNo,
+        c.POST_TTL          AS postTtl,
+        c.POST_CN           AS postCn,
+        c.WRTR_MBR_ID       AS wrtrMbrId,
+        c.BBS_SE_CD         AS bbsSeCd,
+        c.FRST_REG_DT       AS regDt,
+        e.EVENT_POST_NO     AS eventPostNo,
+        e.EVENT_PLC_ADDR    AS eventPlcAddr,
+        e.EVENT_PLC_DTL_ADDR AS eventPlcDtlAddr,
+        e.EVENT_BGNG_DT     AS eventBgngDt,
+        e.EVENT_END_DT      AS eventEndDt,
+        e.EVENT_FEE_AMT     AS eventFeeAmt,
+        
+        -- ⭐ MBR 테이블에서 작성자 정보 추가 ⭐
+        m.NKNM              AS wrtrMbrNickname,
+        m.PROFILE_FILE_IDX  AS wrtrMbrProfileImg,
+        
+        (SELECT GROUP_CONCAT(GENRE_CD)
+         FROM EVENTGENRE 
+         WHERE EVENT_POST_NO = e.EVENT_POST_NO) AS genreCd,
+        (SELECT GROUP_CONCAT(cd.COMTN_CD_NM)
+         FROM EVENTGENRE g
+         LEFT JOIN COMTNCD cd ON g.GENRE_CD = cd.COMTN_CD
+         WHERE g.EVENT_POST_NO = e.EVENT_POST_NO) AS genreName
+    FROM EVENTBBS e
+    INNER JOIN COMTNBBS c ON e.POST_NO = c.POST_NO
+    -- COMTNBBS의 WRTR_MBR_ID를 MBR 테이블의 MBR_ID와 조인
+    LEFT JOIN MBR m ON c.WRTR_MBR_ID = m.MBR_ID
+    WHERE c.BBS_SE_CD IN ('bbs_se_cd_04', 'bbs_se_cd_05', 'bbs_se_cd_06')
+    <if test="genreCd != null and genreCd != ''">
+        AND EXISTS (
+            SELECT 1 FROM EVENTGENRE g 
+            WHERE g.EVENT_POST_NO = e.EVENT_POST_NO 
             AND g.GENRE_CD = #{genreCd}
-        </if>
-        <if test="startDate != null and endDate != null">
-            AND e.EVENT_BGNG_DT BETWEEN #{startDate} AND #{endDate}
-        </if>
-        ORDER BY e.EVENT_POST_NO DESC
-    </select>
+        )
+    </if>
+    <if test="startDate != null and endDate != null">
+        AND e.EVENT_BGNG_DT BETWEEN #{startDate} AND #{endDate}
+    </if>
+    <if test="status != null and status != ''">
+        <choose>
+            <when test="status == '공연중'">
+                AND e.EVENT_END_DT >= NOW()
+            </when>
+            <when test="status == '공연종료'">
+                AND e.EVENT_END_DT &lt; NOW()
+            </when>
+        </choose>
+    </if>
+    <if test="region != null and region != ''">
+        AND (
+            <foreach collection="region.split(',')" item="item" separator=" OR " open="" close="">
+                e.EVENT_PLC_ADDR LIKE CONCAT('%', #{item}, '%')
+            </foreach>
+        )
+    </if>
+    ORDER BY c.FRST_REG_DT DESC
+</select>
 
-    <!-- 상세 조회 -->
+    <!-- 상세 조회 (작성자 닉네임/프로필 ID 포함) -->
     <select id="getEventBbsById" resultType="com.bandmate.performance.entity.EventBbs">
+        /* 상세글조회: COMTNBBS 및 MBR 테이블 조인하여 작성자 정보 추가 */
         SELECT 
             c.POST_NO           AS postNo,
             c.POST_TTL          AS postTtl,
             c.POST_CN           AS postCn,
             c.WRTR_MBR_ID       AS wrtrMbrId,
-            c.BBS_SE_CD         AS bbsSeCd,
             c.FRST_REG_DT       AS regDt,
+            m.ACT_AREA_CD 	    AS wrtrMbrRegion,
             e.EVENT_POST_NO     AS eventPostNo,
             e.EVENT_PLC_ADDR    AS eventPlcAddr,
             e.EVENT_PLC_DTL_ADDR AS eventPlcDtlAddr,
@@ -98,11 +133,16 @@
             e.EVENT_END_DT      AS eventEndDt,
             e.EVENT_FEE_AMT     AS eventFeeAmt,
             g.GENRE_CD          AS genreCd,
-            cd.COMTN_CD_NM      AS genreName
+            cd.COMTN_CD_NM      AS genreName,
+            -- ⭐ MBR 테이블에서 작성자 정보 추가 ⭐
+            m.NKNM              AS wrtrMbrNickname,
+            m.PROFILE_FILE_IDX  AS wrtrMbrProfileImg
         FROM EVENTBBS e
         INNER JOIN COMTNBBS c ON e.POST_NO = c.POST_NO
         LEFT JOIN EVENTGENRE g ON e.EVENT_POST_NO = g.EVENT_POST_NO
         LEFT JOIN COMTNCD cd ON g.GENRE_CD = cd.COMTN_CD
+        -- COMTNBBS의 WRTR_MBR_ID를 MBR 테이블의 MBR_ID와 조인
+        LEFT JOIN MBR m ON c.WRTR_MBR_ID = m.MBR_ID
         WHERE e.EVENT_POST_NO = #{eventPostNo}
     </select>
 

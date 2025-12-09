@@ -24,5 +24,10 @@ public class PerformanceResponseDTO {
     private LocalDateTime eventEndDt;           // 종료일시
     private Integer eventFeeAmt;                // 입장료
     private String genreCd;                     // 장르코드
+    private String genreName;					// 장르이름
+    private String status;
     private List<FileResponseDTO> images;       // 이미지 목록
+    private Long writerMbrId;					// 게시글 작성자 아이디
+    private String writerNickname;				// 게시글 작성자 닉네임
+    private String writerRegion;				// 게시글 작성자 주소
 }

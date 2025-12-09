@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.bandmate.main.mapper.MainMapper">
+
+    <!-- ============================================ -->
+    <!-- 인기 밴드 모집글 조회 (조회수 TOP 3) -->
+    <!-- ============================================ -->
+    <select id="getPopularBandPosts" resultType="com.bandmate.main.dto.MainPopularPostDTO">
+        /* 인기 밴드 모집글 조회 (조회수 TOP 3) */
+        SELECT 
+            brb.BAND_RCRMT_POST_NO AS id,
+            'band' AS postType,
+            cb.POST_TTL AS title,
+            COALESCE(cf.FILE_PATH, '') AS thumbnail,
+            district.COMTN_CD_NM AS region,
+            CONCAT(
+                COALESCE(ageStart.COMTN_CD_NM, ''), 
+                ' ~ ', 
+                COALESCE(ageEnd.COMTN_CD_NM, '')
+            ) AS ages,
+            gender.COMTN_CD_NM AS gender,
+            m.NKNM AS author,
+            COALESCE(cb.INQ_CNT, 0) AS views,
+            b.BAND_NM AS bandName
+        FROM BANDRCRMTBBS brb
+        INNER JOIN COMTNBBS cb ON brb.POST_NO = cb.POST_NO
+        INNER JOIN BAND b ON brb.BAND_ID = b.BAND_ID
+        INNER JOIN MBR m ON cb.WRTR_MBR_ID = m.MBR_ID
+        LEFT JOIN COMTNCD district ON brb.AREA_CD = district.COMTN_CD
+        LEFT JOIN COMTNCD ageStart ON brb.PRF_BGNG_AGE_CD = ageStart.COMTN_CD
+        LEFT JOIN COMTNCD ageEnd ON brb.PRF_END_AGE_CD = ageEnd.COMTN_CD
+        LEFT JOIN COMTNCD gender ON brb.SEXDSTN_CD = gender.COMTN_CD
+        LEFT JOIN (
+            SELECT TRGT_TYPE_ID, MIN(FILE_IDX) AS FILE_IDX
+            FROM COMTNFILEREL
+            WHERE TBL_NM = 'BANDRCRMTBBS'
+            GROUP BY TRGT_TYPE_ID
+        ) fr ON brb.BAND_RCRMT_POST_NO = fr.TRGT_TYPE_ID
+        LEFT JOIN COMTNFILE cf ON fr.FILE_IDX = cf.FILE_IDX
+        WHERE brb.USE_YN = 'Y'
+        ORDER BY cb.INQ_CNT DESC, cb.FRST_REG_DT DESC
+        LIMIT 3
+    </select>
+
+    <!-- ============================================ -->
+    <!-- 최신 게스트 모집글 조회 (최신순 3개) -->
+    <!-- ============================================ -->
+    <select id="getRecentGuestPosts" resultType="com.bandmate.main.dto.MainPopularPostDTO">
+        /* 최신 게스트 모집글 조회 (최신순 3개) */
+        SELECT 
+            grb.GUEST_RCRMT_POST_NO AS id,
+            'guest' AS postType,
+            cb.POST_TTL AS title,
+            COALESCE(cf.FILE_PATH, '') AS thumbnail,
+            district.COMTN_CD_NM AS region,
+            CONCAT(
+                COALESCE(ageStart.COMTN_CD_NM, ''), 
+                ' ~ ', 
+                COALESCE(ageEnd.COMTN_CD_NM, '')
+            ) AS ages,
+            gender.COMTN_CD_NM AS gender,
+            m.NKNM AS author,
+            COALESCE(cb.INQ_CNT, 0) AS views,
+            NULL AS bandName
+        FROM GUESTRCRMTBBS grb
+        INNER JOIN COMTNBBS cb ON grb.POST_NO = cb.POST_NO
+        INNER JOIN MBR m ON cb.WRTR_MBR_ID = m.MBR_ID
+        LEFT JOIN COMTNCD district ON grb.AREA_CD = district.COMTN_CD
+        LEFT JOIN COMTNCD ageStart ON grb.PRF_BGNG_AGE_CD = ageStart.COMTN_CD
+        LEFT JOIN COMTNCD ageEnd ON grb.PRF_END_AGE_CD = ageEnd.COMTN_CD
+        LEFT JOIN COMTNCD gender ON grb.PRF_SEXDSTN_CD = gender.COMTN_CD
+        LEFT JOIN (
+            SELECT TRGT_TYPE_ID, MIN(FILE_IDX) AS FILE_IDX
+            FROM COMTNFILEREL
+            WHERE TBL_NM = 'GUESTRCRMTBBS'
+            GROUP BY TRGT_TYPE_ID
+        ) fr ON grb.GUEST_RCRMT_POST_NO = fr.TRGT_TYPE_ID
+        LEFT JOIN COMTNFILE cf ON fr.FILE_IDX = cf.FILE_IDX
+        ORDER BY cb.FRST_REG_DT DESC
+        LIMIT 3
+    </select>
+
+    <!-- ============================================ -->
+    <!-- 합주실 게시글 최신 5개 -->
+    <!-- ============================================ -->
+    <select id="getRecentStudioPosts" resultType="com.bandmate.main.dto.MainStudioDTO">
+        /* 합주실 게시글 최신 5개 */
+        SELECT
+	               cb.post_no  AS id
+	             , cb.POST_TTL AS title
+	             , MIN(r.HR_UNTPRC) AS price
+	             , district.COMTN_CD_NM AS region
+	          FROM STUDIOBBS sb
+	         INNER JOIN COMTNBBS cb
+	            ON sb.POST_NO = cb.POST_NO
+	         INNER JOIN STUDIO s 
+	            ON sb.STUDIO_SN = s.STUDIO_SN
+	     LEFT JOIN STUDIOROOM r
+	            ON s.STUDIO_SN = r.STUDIO_SN
+	     LEFT JOIN COMTNCD district 
+	            ON s.REGION_CD = district.COMTN_CD
+	         GROUP BY sb.POST_NO
+	         LIMIT 5;
+    </select>
+
+    <!-- ============================================ -->
+    <!-- 공연안내 게시글 최신 5개 -->
+    <!-- ============================================ -->
+    <select id="getRecentPerformancePosts" resultType="com.bandmate.main.dto.MainPerformanceDTO">
+        /* 공연안내 게시글 최신 5개 */
+        SELECT 
+            eb.EVENT_POST_NO AS id,
+            cb.POST_TTL AS title,
+            eb.EVENT_PLC_ADDR AS location,
+            eb.EVENT_BGNG_DT AS date,
+            eb.EVENT_FEE_AMT AS fee,
+            NULL AS region
+        FROM EVENTBBS eb
+        INNER JOIN COMTNBBS cb ON eb.POST_NO = cb.POST_NO
+        ORDER BY cb.FRST_REG_DT DESC
+        LIMIT 5
+    </select>
+
+    <!-- ============================================ -->
+    <!-- 중고악기 게시글 최신 5개 -->
+    <!-- ============================================ -->
+    <select id="getRecentTradePosts" resultType="com.bandmate.main.dto.MainTradeDTO">
+        /* 중고악기 게시글 최신 5개 */
+        SELECT 
+            tb.TRADE_POST_NO AS id,
+            cb.POST_TTL AS title,
+            tb.DLNG_HOPE_PRC AS price,
+            district.COMTN_CD_NM AS location,
+            district.COMTN_CD_NM AS region
+        FROM TRADEBBS tb
+        INNER JOIN COMTNBBS cb ON tb.POST_NO = cb.POST_NO
+        LEFT JOIN COMTNCD district ON tb.DLNG_WISH_AREA_CD = district.COMTN_CD
+        ORDER BY cb.FRST_REG_DT DESC
+        LIMIT 5
+    </select>
+
+</mapper>
