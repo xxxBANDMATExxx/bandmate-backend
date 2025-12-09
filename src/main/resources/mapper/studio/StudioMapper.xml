@@ -199,7 +199,7 @@
 	        STUDIO_ADDR 	= #{studioAddress},
 	        STUDIO_DTL_ADDR = #{studioDetailAddress},
 	        STUDIO_STTS_CD 	= #{studioStatusCode},
-	        REGION_CD		= #{region_cd}
+	        REGION_CD		= #{regionCode}
 	    WHERE STUDIO_SN = #{studioSn};
 	</update>
 	
