@@ -15,7 +15,7 @@ target/
 .yml
 .metadata
 
-./src/main/resources/application.yml
+!src/main/resources/application.yml
 
 ### IntelliJ IDEA ###
 .idea
@@ -35,3 +35,8 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### ★ Secret Config ###
+src/main/resources/application-secret.yml
+application-secret.yml
+
