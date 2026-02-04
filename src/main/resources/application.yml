@@ -1,26 +1,32 @@
-# DB Setting
+# ==========================================
+# ★ 핵심: 비밀 설정 파일(application-secret.yml)을 가져오는 설정
 spring:
+  profiles:
+    include: secret
+# ==========================================
+
   application:
     name: bandmate-backend
   web:
     resources:
       add-mappings: false
+
+  # DB Setting
   datasource:
     driver-class-name: net.sf.log4jdbc.sql.jdbcapi.DriverSpy
     url: jdbc:log4jdbc:mysql://168.107.8.210:3306/bandmatedb?serverTimezone=UTC&characterEncoding=UTF-8
-    username: ks56team02id
-    password: ks56team02pw
+
   servlet:
     multipart:
       enabled: true
       max-file-size: 10MB
       max-request-size: 50MB
       file-size-threshold: 1MB
+
+  # Mail Setting
   mail:
     host: smtp.gmail.com
     port: 587
-    username: mieinx322@gmail.com
-    password: huxbtxsgvhporwyz
     properties:
       mail:
         smtp:
@@ -31,7 +37,7 @@ spring:
             trust: "*"
             checkserveridentity: false
 
-# Server Port	
+# Server Port
 server:
   port: 8080
 
@@ -41,17 +47,11 @@ mybatis:
 
 # jwt 설정
 jwt:
-  secret-key: tYXJlo8h5kCzp5mu1Adqknp6MmniITZ2UUjKUFyAtnMPXsMLtqmeEKh+a2uX+YfkqLLo5Xw3pzGWRLre5hsJqQ==
   expiration-min: 1440
-  refresh-expiration-days: 7	
+  refresh-expiration-days: 7
 
 # file path setting
 file:
   upload:
     driver: c
     path: /home/bandmate
-
-# Tossbank setting
-toss:
-  payment:
-    secret-key: test_gsk_docs_OaPz8L5KdmQXkzRz3y47BMw6
